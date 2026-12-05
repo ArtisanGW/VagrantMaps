@@ -15,7 +15,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
   Rock (default), Parchment, Strata, Lantern or Washes
 - Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
 - Climb path opacity: how strongly they show (30-100%, 45% by default)
-- Map grain: paper grain over the map (none, 20, 50, 70%)
+- Map grain: paper grain over the map, 0-100% (default 45%)
 - Zone map zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
 - Zone map size: the zone map size, also by the drag handle in its bottom right corner
 - Free map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style

@@ -349,6 +349,31 @@ harness.addon.RefreshWalkMap()
 check(walkOverlay.shown, "walk map: on the minimap back on, drawn again")
 
 -- Off again: nothing over the minimap or on the zone map, the game's own wheel steps.
+-- Map grain: one full-strength texture, its alpha the slider's percent; hidden at 0%.
+local function grainTextures()
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if file and file:find("WalkMap\\grain_shade.png", 1, true) then found[#found + 1] = texture end
+        end
+    end
+    return found
+end
+check(WayfarerMapDB.walkMapGrain == 45 and #grainTextures() > 0 and grainTextures()[1].alpha == 0.45,
+    "map grain: 45% by default, the grain at alpha 0.45")
+WayfarerMapDB.walkMapGrain = 0
+harness.addon.RefreshWalkMap()
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
+local grainHidden = true
+for _, grain in ipairs(grainTextures()) do grainHidden = grainHidden and not grain.shown end
+check(grainHidden, "map grain: 0%, no grain")
+WayfarerMapDB.walkMapGrain = 100
+harness.addon.RefreshWalkMap()
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
+check(grainTextures()[1].shown and grainTextures()[1].alpha == 1, "map grain: 100%, full strength")
+WayfarerMapDB.walkMapGrain = 45
+
 WayfarerMapDB.walkMap = false
 harness.addon.RefreshWalkMap()
 check(not walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
@@ -475,6 +500,7 @@ WayfarerMapDB.freeMap = false
 harness.addon.RefreshFreeMap()
 check(not freeMapButton.shown and not freeMapFrame.shown, "free map: off, button and free map hidden")
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
+
 
 if failures > 0 then
     print(failures .. " test(s) failed")

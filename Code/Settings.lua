@@ -50,12 +50,9 @@ function addon.RegisterSettings()
     addSlider(category, "climbPathsOpacity", "Climb path opacity",
         "How strongly the climb paths show over the map (Climb paths on).", 0.3, 1, 0.05,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.RefreshWalkMap)
-    addSlider(category, "walkMapGrainStep", "Map grain",
-        "The paper grain over the walk map: none, 20, 50 or 70% (Walk map on).", 0, #addon.GRAIN_STRENGTHS, 1,
-        function(value)
-            local strength = addon.GRAIN_STRENGTHS[value]
-            return strength and strength .. "%" or "None"
-        end, addon.RefreshWalkMap)
+    addSlider(category, "walkMapGrain", "Map grain",
+        "How strong the paper grain over the walk map is (Walk map on).", 0, 100, 5,
+        function(value) return string.format("%d%%", value) end, addon.RefreshWalkMap)
     addSlider(category, "zoneMapZoomOut", "Zone map zoom out",
         "How many times farther out than the minimap the zone map opens, centered on you (Walk map on).",
         addon.ZONE_MAP_ZOOM_OUT_MIN, addon.ZONE_MAP_ZOOM_OUT_MAX, 1,

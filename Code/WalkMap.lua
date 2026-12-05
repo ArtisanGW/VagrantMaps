@@ -29,19 +29,13 @@ local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW_TEXTURE = "Interface\\Minimap\\MinimapArrow"
 local ARROW_SIZE = 24
 local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
--- Paper grain is a tiled texture laid over the map (not baked into the tiles). The Map grain slider
--- picks none or one of GRAIN_STRENGTHS, each its own texture (GRAIN_TEXTURES) with the strength baked in
--- (DevTools terrain_map/make_grain.py): black with the shade in its alpha, drawn with the normal
+-- Paper grain is a tiled texture laid over the map (not baked into the tiles): GRAIN_TEXTURE, built at
+-- full strength (DevTools terrain_map/make_grain.py), its alpha set to the Map grain slider's 0-100%.
+-- Black with the shade in its alpha, drawn with the normal
 -- blend, so it darkens the map under it. Not "MOD": MOD ignores alpha, so the round minimap mask
 -- could not cut it and the grain showed square. GRAIN_TILE_PIXELS is how many canvas pixels one
 -- grain tile spans (map-fixed).
-local GRAIN_STRENGTHS = { 20, 50, 70 }
-local GRAIN_TEXTURES = {
-    [20] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_20.png",
-    [50] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_50.png",
-    [70] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_70.png",
-}
-addon.GRAIN_STRENGTHS = GRAIN_STRENGTHS
+local GRAIN_TEXTURE = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade.png"
 local GRAIN_TILE_PIXELS = 170
 -- The pin pictures (DevTools terrain_map/export_wayfarermap.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
@@ -97,15 +91,13 @@ local function Zones()
     return addon.walkMapZones or {}
 end
 
--- Tile the grain texture of the strength the Map grain slider picks over a map canvas; hidden at none.
+-- Tile the grain texture over a map canvas at the Map grain slider's strength; hidden at 0%.
 local function ApplyGrain(grain, mapCanvas)
-    local strength = GRAIN_STRENGTHS[addon.Settings().walkMapGrainStep]
-    grain:SetShown(strength ~= nil)
-    if not strength then return end
-    if grain.strength ~= strength then
-        grain:SetTexture(GRAIN_TEXTURES[strength], "REPEAT", "REPEAT")
-        grain.strength = strength
-    end
+    local strength = addon.Settings().walkMapGrain
+    grain:SetShown(strength > 0)
+    if strength == 0 then return end
+    if not grain:GetTexture() then grain:SetTexture(GRAIN_TEXTURE, "REPEAT", "REPEAT") end
+    grain:SetAlpha(strength / 100)
     grain:SetAllPoints(mapCanvas)
     local repeats = mapCanvas:GetWidth() / GRAIN_TILE_PIXELS
     grain:SetTexCoord(0, repeats, 0, repeats)
