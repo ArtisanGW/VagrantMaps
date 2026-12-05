@@ -3,5 +3,5 @@ Code/Media/WalkMap/*.tga
 
 # Feature worktrees (<repo>/.worktrees/<branch>)
 .worktrees/
-# Art work (renders, A/B sheets), kept out of git like Hearts & Rupees Art/
+# Map art work (references, renders, swatches, tools): local only, never shipped.
 Art/
