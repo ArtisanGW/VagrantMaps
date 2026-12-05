@@ -238,12 +238,20 @@ WayfarerMapDB.caveViewLook = 4
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
 WayfarerMapDB.caveViewLook = 1
+Minimap.zoom = 4  -- leaving, the game says outdoors before it zooms back out
 harness.indoors = false
-walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.05)
+check(math.abs(shownCavePin().width - outdoorPinWidth) < 1e-6,
+    "cave insides: leaving, the game still zoomed in, the cave pins keep the outdoor size")
+Minimap.zoom = 0
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.05)
 local leavingExit, leavingCavePin = shownCaveExits()[1], shownCavePin()
 check(leavingCavePin and math.abs(leavingExit.alpha - 0.75) < 1e-9 and math.abs(leavingCavePin.alpha - (1 - 0.75 ^ 3)) < 1e-9
     and math.abs(leavingCavePin.width - leavingExit.width) < 1e-9,
     "cave insides: leaving, the exit pins turn back into the cave pins under them, the same size")
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.3)
+check(math.abs(shownCavePin().width - outdoorPinWidth) < 1e-6,
+    "cave insides: out, the zoom still easing back, the cave pins keep the outdoor size")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: out again, the outdoor picture back")

@@ -135,6 +135,9 @@ end
 -- The minimap's width in yards outdoors, kept while the player is outdoors: indoors the game zooms its
 -- minimap in, and the cave exit pins keep the size the cave pins have outdoors.
 local outdoorMinimapYards
+-- True from a cave fade's start until its zoom has eased back out: the game says outdoors a frame or two
+-- before it zooms back out, and its zoomed-in width must not count as the outdoor one.
+local caveZoomSettling = false
 local function OutdoorMinimapYards()
     if outdoorMinimapYards then return outdoorMinimapYards end
     -- Logged in indoors: the outdoor zoom level the game keeps.
@@ -338,7 +341,6 @@ local function Follow(_, elapsed)
     ShowZoneTiles(zone, mapID)
     view:Show()
     local minimapYards = MinimapYards()
-    if not IsIndoors() then outdoorMinimapYards = minimapYards end
     local pixelsPerCell = overlay:GetWidth() / (EasedMinimapYards(minimapYards, elapsed) / zone.cellSize)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)
@@ -359,6 +361,12 @@ local function Follow(_, elapsed)
     -- In a cave, the fade dips through the cave's rock: what lies above ground fades to it in the fade's
     -- first half, the in-cave view fades in from it in the second. Both at once showed the view's square.
     local inCave = caveMinimap:IsShown() and caveMinimap.fade or 0
+    if inCave > 0 then
+        caveZoomSettling = true
+    elseif minimapZoom.progress == 1 and not IsIndoors() then
+        caveZoomSettling = false
+    end
+    if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     caveMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
@@ -368,7 +376,7 @@ local function Follow(_, elapsed)
     for _, pin in ipairs(minimapPins) do
         if pin.isCave then
             pin:SetAlpha(1 - inCave ^ 3)
-            if inCave > 0 then pin:SetSize(exitPinSize, exitPinSize) end
+            if caveZoomSettling then pin:SetSize(exitPinSize, exitPinSize) end
         else
             pin:SetAlpha(1 - outdoorFade)
         end
