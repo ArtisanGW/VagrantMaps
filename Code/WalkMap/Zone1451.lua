@@ -1,0 +1,79 @@
+-- Made by DevTools terrain_map/export_wayfarermap.py 1451; don't edit.
+local _, addon = ...
+addon.walkMapZones = addon.walkMapZones or {}
+addon.walkMapZones[1451] = {
+    -- The zone map's world rectangle (UiMapAssignment): map position 0-1 to world yards.
+    region = { minX = -8281.25, maxX = -5958.333984375, minY = -945.833984375, maxY = 2537.5 },
+    -- The picture: one pixel per cell (a cell is cellSize yards); its top left cell on the world grid.
+    cellSize = 0.8333333333333334,
+    worldTop = 17066.666666666668,
+    firstRow = 27150,
+    firstColumn = 16955,
+    width = 5140,
+    height = 3745,
+    tileSize = 1024,
+    tileRows = 4,
+    tileColumns = 6,
+    tilePath = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Zone1451_",
+    -- Tiles of one flat color, not shipped: the addon draws the color (red, green, blue, alpha).
+    flatTiles = {
+    },
+    -- Dungeon and raid entrances: where their pins go, in cells from the picture's top left.
+    dungeons = {
+        { row = 3067.4, column = 1693.4, kind = "raid" },
+        { row = 3064.1, column = 1692.9, kind = "raid" },
+    },
+    -- Campfires, bonfires, pyres and ground braziers: where their pins go, in cells from the picture's top left.
+    fires = {
+        { row = 2826.1, column = 1336.5 },
+        { row = 2876.9, column = 1265.6 },
+        { row = 2864.0, column = 1290.5 },
+        { row = 2860.4, column = 1351.7 },
+        { row = 2878.8, column = 1240.6 },
+        { row = 2851.8, column = 1215.5 },
+        { row = 2779.6, column = 1209.4 },
+        { row = 2798.3, column = 1285.8 },
+        { row = 2812.4, column = 1315.8 },
+        { row = 2772.5, column = 1290.9 },
+        { row = 2747.2, column = 1256.9 },
+        { row = 2801.6, column = 1225.6 },
+        { row = 2819.5, column = 1216.7 },
+        { row = 2751.2, column = 1287.6 },
+        { row = 2767.0, column = 1243.6 },
+        { row = 2876.1, column = 1317.8 },
+        { row = 2762.8, column = 1218.1 },
+        { row = 2844.2, column = 1294.8 },
+        { row = 2778.9, column = 1235.8 },
+        { row = 2987.4, column = 1558.0 },
+        { row = 3035.7, column = 1554.3 },
+        { row = 610.7, column = 2072.7 },
+        { row = 1361.5, column = 1666.1 },
+        { row = 1735.2, column = 2070.8 },
+        { row = 1944.8, column = 1863.8 },
+        { row = 1771.2, column = 2106.3 },
+        { row = 1921.3, column = 1848.3 },
+        { row = 1766.0, column = 2109.0 },
+        { row = 1676.5, column = 2131.2 },
+        { row = 2394.1, column = 2608.1 },
+        { row = 2412.0, column = 2599.7 },
+        { row = 385.1, column = 4697.2 },
+    },
+    -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
+    caves = {
+        { row = 902.7, column = 3354.8, angle = -74.0 },
+        { row = 2431.0, column = 3248.9, angle = -72.8 },
+        { row = 646.5, column = 4802.2, angle = 52.6 },
+        { row = 1941.9, column = 5073.4, angle = -133.7 },
+    },
+    -- The climb path tiles (tilePath .. "climb_" .. key), over the picture's tiles of the same key.
+    climbTiles = {
+        ["0_1"] = true,
+        ["0_2"] = true,
+        ["1_2"] = true,
+        ["1_3"] = true,
+        ["2_1"] = true,
+        ["2_2"] = true,
+        ["2_3"] = true,
+        ["3_2"] = true,
+    },
+}
