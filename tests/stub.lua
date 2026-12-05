@@ -282,6 +282,11 @@ function harness.loadZoneMap(childWidth)
     function map:GetMapID() return scroll.mapID end
     function map:GetGlobalAlpha() return 1 end
     BattlefieldMapFrame = map
+    local tab = newFrame("Button", UIParent)
+    tab.dragButtons = { "LeftButton" }
+    function tab:RegisterForDrag(...) self.dragButtons = { ... } end
+    function tab:IsUserPlaced() return self.userPlaced == true end
+    BattlefieldMapTab = tab
     scroll:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
     return map

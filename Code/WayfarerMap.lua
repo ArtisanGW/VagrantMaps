@@ -6,6 +6,7 @@
 --   Code/WalkMap/Zone<uiMapID>.lua  each zone: where its picture lies in the world, its dungeon pins
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
+--   Code/ZoneMapTab.lua   the zone map tab: its default spot, dragging it
 --   Code/Settings.lua     the settings page (Options > AddOns), /wfmp
 local addonName, addon = ...
 

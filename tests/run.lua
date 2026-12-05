@@ -262,6 +262,16 @@ harness.cursorX = 300
 sizeHandle.scripts.OnUpdate()
 check(math.abs(WayfarerMapDB.zoneMapSize - 2) < 1e-9, "zone map size: letting go stops resizing")
 
+-- Zone map tab: a top-left default spot, out from under the gamepad UI; no game drag handler.
+local zoneTab = BattlefieldMapTab
+check(#zoneTab.dragButtons == 0, "zone map tab: the game's drag (an error on the map) is off")
+check(#zoneTab.points == 1 and zoneTab.points[1][1] == "CENTER" and zoneTab.points[1][3] == "TOPLEFT",
+    "zone map tab: default spot top left")
+-- A spot the player dragged it to stays.
+zoneTab.points, zoneTab.userPlaced = { { "CENTER", UIParent, "BOTTOMLEFT", 500, 300 } }, true
+harness.addon.PlaceZoneMapTab()
+check(zoneTab.points[1][3] == "BOTTOMLEFT" and zoneTab.points[1][4] == 500, "zone map tab: a dragged spot stays")
+
 if failures > 0 then
     print(failures .. " test(s) failed")
     os.exit(1)
