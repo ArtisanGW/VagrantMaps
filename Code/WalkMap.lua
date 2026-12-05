@@ -192,18 +192,45 @@ local function ShowTile(tile, zone, tileRow, tileColumn, layerName, flatTiles)
     end
 end
 
--- The cave the player is inside (zone.caveInsides), or nil: indoors, over its floor's box. Where boxes
--- overlap, the one whose middle is nearest.
+-- The cave the player went into: kept while they stay indoors over its floor's box, so a cave
+-- whose box overlaps it (one just under or over it) doesn't take its place on the way.
+local enteredCave
+
+local function OverFloor(cave, column, row)
+    return column >= cave.floorLeft and column <= cave.floorRight and row >= cave.floorTop and row <= cave.floorBottom
+end
+
+-- Squared cells from (column, row) to the cave's nearest exit, or to its floor box's middle when it
+-- has none listed.
+local function CaveDistance(cave, column, row)
+    local nearest
+    for _, exit in ipairs(cave.exits or {}) do
+        local distance = (column - exit.column) ^ 2 + (row - exit.row) ^ 2
+        if not nearest or distance < nearest then nearest = distance end
+    end
+    return nearest or (column - (cave.floorLeft + cave.floorRight) / 2) ^ 2
+        + (row - (cave.floorTop + cave.floorBottom) / 2) ^ 2
+end
+
+-- The cave the player is inside (zone.caveInsides), or nil: indoors, over its floor's box. The one
+-- they went into while still over it; else, where boxes overlap, the one whose way out is nearest
+-- (the player has just come in through it).
 local function CaveAt(zone, column, row)
-    if not (column and zone.caveInsides and IsIndoors()) then return nil end
+    if not (column and zone.caveInsides and IsIndoors()) then
+        enteredCave = nil
+        return nil
+    end
+    if enteredCave and enteredCave.zone == zone and OverFloor(enteredCave.cave, column, row) then
+        return enteredCave.cave
+    end
     local found, foundDistance
     for _, cave in ipairs(zone.caveInsides) do
-        if column >= cave.floorLeft and column <= cave.floorRight and row >= cave.floorTop and row <= cave.floorBottom then
-            local distance = (column - (cave.floorLeft + cave.floorRight) / 2) ^ 2
-                + (row - (cave.floorTop + cave.floorBottom) / 2) ^ 2
+        if OverFloor(cave, column, row) then
+            local distance = CaveDistance(cave, column, row)
             if not found or distance < foundDistance then found, foundDistance = cave, distance end
         end
     end
+    enteredCave = found and { zone = zone, cave = found }
     return found
 end
 

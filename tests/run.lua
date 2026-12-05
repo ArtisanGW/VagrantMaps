@@ -261,6 +261,46 @@ check(math.abs(shownCavePin().width - outdoorPinWidth) < 1e-6,
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: out again, the outdoor picture back")
+
+-- Two caves, one just under the other, their floor boxes over the player: the one whose way out the
+-- player came in through, though the other's middle is nearer; kept while walking on inside it.
+local function shownCaveIndexes()
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            local index = texture.shown and file and file:match("WalkMap\\Zone1413_cave(%d+)_rock")
+            if index then found[#found + 1] = tonumber(index) end
+        end
+    end
+    return found
+end
+local upperCave = { index = 7, row = playerRow - 50, column = playerColumn - 60, size = 256,
+    floorTop = playerRow - 50, floorLeft = playerColumn - 50, floorBottom = playerRow + 10, floorRight = playerColumn + 10,
+    exits = { { row = playerRow + 1, column = playerColumn + 1, angle = 90 } } }
+local lowerCave = { index = 8, row = playerRow - 50, column = playerColumn - 60, size = 256,
+    floorTop = playerRow - 10, floorLeft = playerColumn - 12, floorBottom = playerRow + 12, floorRight = playerColumn + 10,
+    exits = { { row = playerRow + 60, column = playerColumn + 60, angle = 90 } } }
+barrensZone.caveInsides = { lowerCave, upperCave }
+harness.indoors = true
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+local entered = shownCaveIndexes()
+check(#entered == 1 and entered[1] == 7, "cave insides: boxes overlap, the cave whose way out the player came in by")
+lowerCave.floorTop, lowerCave.floorLeft, lowerCave.floorBottom, lowerCave.floorRight =
+    playerRow - 5, playerColumn - 5, playerRow + 5, playerColumn + 5
+lowerCave.exits = nil
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+entered = shownCaveIndexes()
+check(#entered == 1 and entered[1] == 7, "cave insides: walking on inside it, the cave under it doesn't take its place")
+harness.indoors = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+harness.indoors = true
+upperCave.exits = { { row = playerRow + 200, column = playerColumn + 200, angle = 90 } }
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+entered = shownCaveIndexes()
+check(#entered == 1 and entered[1] == 8, "cave insides: out and in again, chosen afresh")
+harness.indoors = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 
