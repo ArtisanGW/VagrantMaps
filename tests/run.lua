@@ -209,7 +209,10 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
 local caveViewWidthOut = caveView.width
-Minimap.zoom = 4  -- the game zooms its minimap in indoors
+Minimap.zoom = 4  -- the game zooms its minimap in indoors, at once
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
+check(math.abs(caveView.width / caveViewWidthOut - math.sqrt(466.67 / 200)) < 1e-6,
+    "cave insides: the game zoomed in, ours eases there: halfway in time, halfway in scale")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 local outdoorPinWidth = 35 * WayfarerMapDB.caveSize * walkOverlay:GetWidth() / 466.67
 check(math.abs(shownCaveExits()[1].width - outdoorPinWidth) < 1e-6

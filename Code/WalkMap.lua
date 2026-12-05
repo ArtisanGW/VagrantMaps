@@ -141,6 +141,23 @@ local function OutdoorMinimapYards()
     return MINIMAP_YARDS[tonumber(GetCVar("minimapZoom"))] or MINIMAP_YARDS[0]
 end
 
+-- The yards across our minimap: the game's, eased over CAVE_FADE_SECONDS when it changes. The game zooms its
+-- minimap in at once going indoors (and out leaving): without the ease, the outdoor picture flashed at the
+-- cave's zoom before the cave fade began. Zooming eases the same way.
+local minimapZoom = {}
+local function EasedMinimapYards(targetYards, elapsed)
+    if not minimapZoom.toYards then
+        minimapZoom.fromYards, minimapZoom.toYards, minimapZoom.progress = targetYards, targetYards, 1
+    elseif targetYards ~= minimapZoom.toYards then
+        minimapZoom.fromYards, minimapZoom.toYards, minimapZoom.progress = minimapZoom.shownYards, targetYards, 0
+    end
+    minimapZoom.progress = math.min(1, minimapZoom.progress + (elapsed or CAVE_FADE_SECONDS) / CAVE_FADE_SECONDS)
+    -- Eased in and out, and even in scale (a ratio a step), so zooming in and out look alike.
+    local eased = minimapZoom.progress * minimapZoom.progress * (3 - 2 * minimapZoom.progress)
+    minimapZoom.shownYards = minimapZoom.fromYards * (minimapZoom.toYards / minimapZoom.fromYards) ^ eased
+    return minimapZoom.shownYards
+end
+
 local function MinimapYardsPerScreenPixel()
     return MinimapYards() / (Minimap:GetWidth() * Minimap:GetEffectiveScale())
 end
@@ -321,7 +338,7 @@ local function Follow(_, elapsed)
     view:Show()
     local minimapYards = MinimapYards()
     if not IsIndoors() then outdoorMinimapYards = minimapYards end
-    local pixelsPerCell = overlay:GetWidth() / (minimapYards / zone.cellSize)
+    local pixelsPerCell = overlay:GetWidth() / (EasedMinimapYards(minimapYards, elapsed) / zone.cellSize)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)
     canvas:SetSize(zone.width * pixelsPerCell, zone.height * pixelsPerCell)
