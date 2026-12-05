@@ -1,7 +1,7 @@
 # Wayfarer Map
 
 A hand-painted watercolor map of the ground you can walk on, over the minimap and the zone map
-(Shift+M), with dungeon and raid pins. Split out of Hearts & Rupees (its walk map).
+(Shift+M), with dungeon and raid pins. Split out of Wayfarer UI (its walk map).
 
 ## Settings (Options > AddOns > Map > Wayfarer Map, `/wfmp`)
 
