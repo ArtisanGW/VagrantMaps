@@ -112,6 +112,8 @@ local function newFrame(frameType, parent)
     function frame:GetWidth() return rawget(self, "width") or 0 end
     function frame:GetLeft() return rawget(self, "left") or 0 end
     function frame:GetTop() return rawget(self, "top") or 0 end
+    function frame:EnableMouse(enabled) self.mouse = enabled end
+    function frame:IsMouseEnabled() return rawget(self, "mouse") or false end
     function frame:SetMovable(movable) self.movable = movable end
     function frame:RegisterForDrag(...) self.dragButtons = { ... } end
     function frame:StartMoving() self.moving = true end
@@ -285,6 +287,21 @@ C_Map = {
 GetPlayerFacing = function() return 0 end
 harness.cursorX, harness.cursorY = 0, 0
 GetCursorPosition = function() return harness.cursorX, harness.cursorY end
+harness.speed, harness.altDown, harness.mouseButtons = 0, false, {}
+GetUnitSpeed = function() return harness.speed end
+IsAltKeyDown = function() return harness.altDown end
+IsMouseButtonDown = function(button) return harness.mouseButtons[button] or false end
+-- Key bindings: key -> action; SaveBindings counts its calls.
+harness.bindings, harness.bindingSaves = {}, 0
+GetBindingAction = function(key) return harness.bindings[key] or "" end
+GetBindingKey = function(action)
+    for key, bound in pairs(harness.bindings) do
+        if bound == action then return key end
+    end
+end
+SetBinding = function(key, action) harness.bindings[key] = action end
+GetCurrentBindingSet = function() return 2 end
+SaveBindings = function() harness.bindingSaves = harness.bindingSaves + 1 end
 
 -- Loads the zone map with a canvas childWidth wide, two zoom levels of its own.
 function harness.loadZoneMap(childWidth)

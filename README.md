@@ -18,9 +18,11 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Map grain: paper grain over the map, 0-100% (default 45%)
 - Zone map zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
 - Zone map size: the zone map size, also by the drag handle in its bottom right corner
-- Free map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
+- Wireframe map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
   outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
-- Free map arrow: the size of your arrow on the free map (16-64 px, 40 by default)
+- Wireframe map arrow: the size of your arrow on the wireframe map (16-64 px, 40 by default)
+- Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Wayfarer Map, set once where the
+  game leaves those keys free); standing still, Alt + right drag moves around the zone, walking recenters
 
 ## Where the pictures come from
 

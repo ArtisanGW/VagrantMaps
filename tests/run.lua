@@ -6,7 +6,13 @@ local function check(condition, message)
     if condition then print("ok   " .. message) else failures = failures + 1; print("FAIL " .. message) end
 end
 
+-- Saved before the free map became the wireframe map: its choices carry over, the old keys go.
+WayfarerMapDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11 }
 harness.load()
+check(WayfarerMapDB.wireframeMap == false and WayfarerMapDB.wireframeMapArrowSize == 52
+    and WayfarerMapDB.freeMap == nil and WayfarerMapDB.freeMapArrowSize == nil and WayfarerMapDB.freeMapIcon == nil,
+    "settings: the free map's saved choices move to the wireframe map")
+WayfarerMapDB.wireframeMapArrowSize = 40
 
 -- Walk map: off by default, nothing over the minimap.
 local function minimapChildren()
@@ -418,55 +424,55 @@ harness.addon.SetZoneMapLocked(false)
 check(BattlefieldMapOptions.locked == false and harness.addon.IsZoneMapLocked() == false,
     "zone map tab: unlocking sets the game's lock")
 
--- Free map: off by default, no button on the zone map.
-local freeMapButton
+-- Wireframe map: off by default, no button on the zone map.
+local wireframeMapButton
 for _, frame in ipairs(harness.frames) do
-    if frame.parent == zoneMap and frame.scripts.OnEnter then freeMapButton = frame end
+    if frame.parent == zoneMap and frame.scripts.OnEnter then wireframeMapButton = frame end
 end
-check(WayfarerMapDB.freeMap == false and freeMapButton and not freeMapButton.shown,
-    "free map: off by default, its zone map button hidden")
+check(WayfarerMapDB.wireframeMap == false and wireframeMapButton and not wireframeMapButton.shown,
+    "wireframe map: off by default, its zone map button hidden")
 
 -- On: the button left of the zone map's close button, the letter W by default.
-WayfarerMapDB.freeMap = true
-harness.addon.RefreshFreeMap()
-local buttonPoint, buttonRelative, buttonRelativePoint = freeMapButton:GetPoint(1)
-local buttonLetter = freeMapButton.fontStrings[1]
-check(freeMapButton.shown and buttonPoint == "RIGHT" and buttonRelative == zoneMap.BorderFrame.CloseButton
-    and buttonRelativePoint == "LEFT" and freeMapButton.strata == "HIGH",
-    "free map: on, its button left of the zone map's close button, above the border")
-check(buttonLetter.shown and buttonLetter.text == "W" and #freeMapButton.textures == 1,
-    "free map: the button shows only W on its dark square")
+WayfarerMapDB.wireframeMap = true
+harness.addon.RefreshWireframeMap()
+local buttonPoint, buttonRelative, buttonRelativePoint = wireframeMapButton:GetPoint(1)
+local buttonLetter = wireframeMapButton.fontStrings[1]
+check(wireframeMapButton.shown and buttonPoint == "RIGHT" and buttonRelative == zoneMap.BorderFrame.CloseButton
+    and buttonRelativePoint == "LEFT" and wireframeMapButton.strata == "HIGH",
+    "wireframe map: on, its button left of the zone map's close button, above the border")
+check(buttonLetter.shown and buttonLetter.text == "W" and #wireframeMapButton.textures == 1,
+    "wireframe map: the button shows only W on its dark square")
 
--- A drag moves the button inside the zone map; the click that ends it doesn't open the free map.
+-- A drag moves the button inside the zone map; the click that ends it doesn't open the wireframe map.
 zoneMap.width, zoneMap.height, zoneMap.left, zoneMap.top = 300, 200, 100, 500
-freeMapButton.scripts.OnMouseDown(freeMapButton)
-freeMapButton.scripts.OnDragStart(freeMapButton)
-freeMapButton.left, freeMapButton.top = 150, 460
-freeMapButton.scripts.OnDragStop(freeMapButton)
-freeMapButton.scripts.OnClick(freeMapButton)
-local movedPoint, movedRelative, movedRelativePoint, movedX, movedY = freeMapButton:GetPoint(1)
+wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
+wireframeMapButton.scripts.OnDragStart(wireframeMapButton)
+wireframeMapButton.left, wireframeMapButton.top = 150, 460
+wireframeMapButton.scripts.OnDragStop(wireframeMapButton)
+wireframeMapButton.scripts.OnClick(wireframeMapButton)
+local movedPoint, movedRelative, movedRelativePoint, movedX, movedY = wireframeMapButton:GetPoint(1)
 check(movedPoint == "TOPLEFT" and movedRelative == zoneMap and movedRelativePoint == "TOPLEFT" and movedX == 50 and movedY == -40
-    and WayfarerMapDB.freeMapButtonX == 50 and WayfarerMapDB.freeMapButtonY == -40 and not WayfarerMapDB.freeMapOpen,
-    "free map: dragged, the button stays where dropped, the free map not opened")
-freeMapButton.scripts.OnMouseDown(freeMapButton)
-freeMapButton.scripts.OnDragStart(freeMapButton)
-freeMapButton.left, freeMapButton.top = 500, 900
-freeMapButton.scripts.OnDragStop(freeMapButton)
-local _, _, _, clampedX, clampedY = freeMapButton:GetPoint(1)
-check(clampedX == 300 - 22 and clampedY == 0, "free map: dropped outside, the button kept inside the zone map")
-freeMapButton.scripts.OnMouseDown(freeMapButton)
+    and WayfarerMapDB.wireframeMapButtonX == 50 and WayfarerMapDB.wireframeMapButtonY == -40 and not WayfarerMapDB.wireframeMapOpen,
+    "wireframe map: dragged, the button stays where dropped, the wireframe map not opened")
+wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
+wireframeMapButton.scripts.OnDragStart(wireframeMapButton)
+wireframeMapButton.left, wireframeMapButton.top = 500, 900
+wireframeMapButton.scripts.OnDragStop(wireframeMapButton)
+local _, _, _, clampedX, clampedY = wireframeMapButton:GetPoint(1)
+check(clampedX == 300 - 22 and clampedY == 0, "wireframe map: dropped outside, the button kept inside the zone map")
+wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
 
--- A click: the free map instead of the zone map, the outline tiles of The Barrens around the player.
+-- A click: the wireframe map instead of the zone map, the outline tiles of The Barrens around the player.
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns = 2048, 5, 7
 barrens.outlineFlatTiles = { ["0_0"] = { 0, 0, 0, 0 } }
 zoneMap:Show()
-freeMapButton.scripts.OnClick(freeMapButton)
-local freeMapFrame
+wireframeMapButton.scripts.OnClick(wireframeMapButton)
+local wireframeMapFrame
 for _, frame in ipairs(harness.frames) do
-    if frame.parent == UIParent and frame.strata == "BACKGROUND" then freeMapFrame = frame end
+    if frame.parent == UIParent and frame.strata == "BACKGROUND" then wireframeMapFrame = frame end
 end
-freeMapFrame.width = 720
-freeMapFrame.scripts.OnUpdate()
+wireframeMapFrame.width = 720
+wireframeMapFrame.scripts.OnUpdate()
 local outlineFiles, outlineFlat = 0, 0
 for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
@@ -475,41 +481,96 @@ for _, frame in ipairs(harness.frames) do
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[4] == 0 then outlineFlat = outlineFlat + 1 end
     end
 end
-check(freeMapFrame.shown and not zoneMap.shown and WayfarerMapDB.freeMapOpen == true,
-    "free map: the button opens it and closes the zone map")
-check(outlineFiles == 34 and outlineFlat == 1, "free map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
-check(freeMapFrame.backButton.shown, "free map: its Zone map button shows above it")
-local backPoint = freeMapFrame.backButton.points[1]
-check(backPoint[1] == "BOTTOM" and backPoint[2] == freeMapFrame and backPoint[3] == "TOP",
-    "free map: the Zone map button sits on its top edge, clear of the gamepad UI")
+check(wireframeMapFrame.shown and not zoneMap.shown and WayfarerMapDB.wireframeMapOpen == true,
+    "wireframe map: the button opens it and closes the zone map")
+check(outlineFiles == 34 and outlineFlat == 1, "wireframe map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
+check(wireframeMapFrame.backButton.shown, "wireframe map: its Zone map button shows above it")
+local backPoint = wireframeMapFrame.backButton.points[1]
+check(backPoint[1] == "BOTTOM" and backPoint[2] == wireframeMapFrame and backPoint[3] == "TOP",
+    "wireframe map: the Zone map button sits on its top edge, clear of the gamepad UI")
+
+-- Alt + right drag, standing still: the view moves, the arrow stays on the player; walking recenters.
+local function canvasTopLeft() return wireframeMapFrame.canvas.points[1][4], wireframeMapFrame.canvas.points[1][5] end
+local function arrowOffset()
+    local point = wireframeMapFrame.arrow.points[#wireframeMapFrame.arrow.points]
+    return point[4], point[5]
+end
+local centeredX, centeredY = canvasTopLeft()
+check(not wireframeMapFrame.mouse, "wireframe map: no Alt, the mouse goes through to the world")
+harness.altDown = true
+wireframeMapFrame.scripts.OnUpdate()
+check(wireframeMapFrame.mouse, "wireframe map: Alt held standing still, it takes the mouse")
+harness.cursorX, harness.cursorY = 100, 100
+harness.mouseButtons.RightButton = true
+wireframeMapFrame.scripts.OnMouseDown(wireframeMapFrame, "RightButton")
+harness.cursorX, harness.cursorY = 160, 80
+wireframeMapFrame.scripts.OnUpdate()
+local pannedX, pannedY = canvasTopLeft()
+local arrowX, arrowY = arrowOffset()
+check(math.abs(pannedX - centeredX - 60) < 1e-6 and math.abs(pannedY - centeredY + 20) < 1e-6
+    and math.abs(arrowX - 60) < 1e-6 and math.abs(arrowY + 20) < 1e-6,
+    "wireframe map: Alt + right drag moves the map with the cursor, the arrow with it")
+harness.mouseButtons.RightButton = false
+harness.altDown = false
+wireframeMapFrame.scripts.OnUpdate()
+local keptX = canvasTopLeft()
+check(not wireframeMapFrame.mouse and keptX == pannedX, "wireframe map: released, the view stays, the mouse goes through again")
+harness.altDown = true
+harness.speed = 7
+wireframeMapFrame.scripts.OnUpdate()
+local walkingX, walkingY = canvasTopLeft()
+check(walkingX == centeredX and walkingY == centeredY and not wireframeMapFrame.mouse,
+    "wireframe map: walking brings it back on you, and Alt no longer takes the mouse")
+harness.altDown, harness.speed = false, 0
+
+-- Zoom keys: Alt + mouse wheel bound once at login, where free; each step 1.25x, held in 350-2800 yards.
+harness.bindings["ALT-MOUSEWHEELDOWN"] = "SOMETHING_ELSE"
+harness.fire("PLAYER_LOGIN")
+check(harness.bindings["ALT-MOUSEWHEELUP"] == "WAYFARERMAP_WIREFRAMEMAP_ZOOMIN"
+    and harness.bindings["ALT-MOUSEWHEELDOWN"] == "SOMETHING_ELSE" and harness.bindingSaves == 1
+    and WayfarerMapDB.wireframeMapZoomKeysBound,
+    "wireframe map: Alt + wheel up bound to zoom in; a key the game already uses left alone")
+harness.bindings["ALT-MOUSEWHEELUP"] = nil
+harness.fire("PLAYER_LOGIN")
+check(harness.bindings["ALT-MOUSEWHEELUP"] == nil and harness.bindingSaves == 1,
+    "wireframe map: bound only once; a key the player cleared stays cleared")
+harness.bindings["ALT-MOUSEWHEELDOWN"] = nil
+check(WayfarerMapDB.wireframeMapYards == 1400, "wireframe map: 1400 yards across by default")
+WayfarerMap_ZoomWireframeMap(1)
+check(math.abs(WayfarerMapDB.wireframeMapYards - 1120) < 1e-6, "wireframe map: zoom in, 1.25x closer")
+for _ = 1, 20 do WayfarerMap_ZoomWireframeMap(-1) end
+check(WayfarerMapDB.wireframeMapYards == 2800, "wireframe map: zoom out stops at 2800 yards")
+for _ = 1, 20 do WayfarerMap_ZoomWireframeMap(1) end
+check(WayfarerMapDB.wireframeMapYards == 350, "wireframe map: zoom in stops at 350 yards")
+WayfarerMapDB.wireframeMapYards = 1400
 
 -- A zone exported before the outlines: nothing drawn.
 barrens.outlineTileSize = nil
-freeMapFrame.scripts.OnUpdate()
-check(not freeMapFrame.view.shown, "free map: no outlines for the zone, nothing drawn")
+wireframeMapFrame.scripts.OnUpdate()
+check(not wireframeMapFrame.view.shown, "wireframe map: no outlines for the zone, nothing drawn")
 barrens.outlineTileSize = 2048
-freeMapFrame.scripts.OnUpdate()
+wireframeMapFrame.scripts.OnUpdate()
 
--- Shift+M opens the zone map: the free map gives way.
+-- Shift+M opens the zone map: the wireframe map gives way.
 BattlefieldMap_ToggleUI()
-check(zoneMap.shown and not freeMapFrame.shown and WayfarerMapDB.freeMapOpen == nil and not freeMapFrame.backButton.shown,
-    "free map: Shift+M closes it")
+check(zoneMap.shown and not wireframeMapFrame.shown and WayfarerMapDB.wireframeMapOpen == nil and not wireframeMapFrame.backButton.shown,
+    "wireframe map: Shift+M closes it")
 
 -- Its Zone map button switches back.
-freeMapButton.scripts.OnClick(freeMapButton)
-freeMapFrame.backButton.scripts.OnClick()
-check(zoneMap.shown and not freeMapFrame.shown, "free map: its Zone map button brings the zone map back")
+wireframeMapButton.scripts.OnClick(wireframeMapButton)
+wireframeMapFrame.backButton.scripts.OnClick()
+check(zoneMap.shown and not wireframeMapFrame.shown, "wireframe map: its Zone map button brings the zone map back")
 
--- The Free map arrow slider.
-WayfarerMapDB.freeMapArrowSize = 48
-harness.addon.RefreshFreeMap()
-check(freeMapFrame.arrow.width == 48, "free map: the arrow slider sizes the arrow")
+-- The Wireframe map arrow slider.
+WayfarerMapDB.wireframeMapArrowSize = 48
+harness.addon.RefreshWireframeMap()
+check(wireframeMapFrame.arrow.width == 48, "wireframe map: the arrow slider sizes the arrow")
 
--- Off: no button, no free map.
-freeMapButton.scripts.OnClick(freeMapButton)
-WayfarerMapDB.freeMap = false
-harness.addon.RefreshFreeMap()
-check(not freeMapButton.shown and not freeMapFrame.shown, "free map: off, button and free map hidden")
+-- Off: no button, no wireframe map.
+wireframeMapButton.scripts.OnClick(wireframeMapButton)
+WayfarerMapDB.wireframeMap = false
+harness.addon.RefreshWireframeMap()
+check(not wireframeMapButton.shown and not wireframeMapFrame.shown, "wireframe map: off, button and wireframe map hidden")
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
 
 

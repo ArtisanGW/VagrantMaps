@@ -166,7 +166,7 @@ local function CurrentZone()
 end
 
 -- A tile of one flat color (open sea, empty backdrop) is not shipped: its color is drawn instead.
--- layerName: "" for the painted picture, "outline_" for the free map's outlines (FreeMap.lua);
+-- layerName: "" for the painted picture, "outline_" for the wireframe map's outlines (WireframeMap.lua);
 -- flatTiles: that layer's flat tiles from the zone's Lua.
 local function ShowTile(tile, zone, tileRow, tileColumn, layerName, flatTiles)
     local key = tileRow .. "_" .. tileColumn
@@ -270,7 +270,7 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     for index = #spots + 1, #pins do pins[index]:Hide() end
 end
 
--- Shared with the free map (FreeMap.lua).
+-- Shared with the wireframe map (WireframeMap.lua).
 addon.PlayerCell = PlayerCell
 addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile

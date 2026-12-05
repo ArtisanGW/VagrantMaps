@@ -65,13 +65,13 @@ function addon.RegisterSettings()
         "Lock zone map", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
     Settings.CreateCheckbox(category, lockSetting,
         "Off: hold left click on the Zone Map tab (Shift+M) and drag to move the zone map.")
-    addCheckbox(category, "freeMap", "Free map",
+    addCheckbox(category, "wireframeMap", "Wireframe map",
         "A button on the zone map (Shift+M) switches to outlines of the ground you can walk on, over the world around you.",
-        addon.RefreshFreeMap)
-    addSlider(category, "freeMapArrowSize", "Free map arrow",
-        "The size of your arrow on the free map (Free map on).",
-        addon.FREE_MAP_ARROW_SIZE_MIN, addon.FREE_MAP_ARROW_SIZE_MAX, 4,
-        function(value) return value .. " px" end, addon.RefreshFreeMap)
+        addon.RefreshWireframeMap)
+    addSlider(category, "wireframeMapArrowSize", "Wireframe map arrow",
+        "The size of your arrow on the wireframe map (Wireframe map on).",
+        addon.WIREFRAME_MAP_ARROW_SIZE_MIN, addon.WIREFRAME_MAP_ARROW_SIZE_MAX, 4,
+        function(value) return value .. " px" end, addon.RefreshWireframeMap)
 end
 
 local function openSettings()
