@@ -11,7 +11,7 @@
 -- top left from the map's top left).
 -- Zoom: the Wireframe map zoom in / out keys (Key Bindings > AddOns > Wayfarer Map), Alt + mouse wheel by
 -- default (bound once at login, only where the game left those keys free). Standing still, Alt +
--- right drag moves around the zone; walking brings it back on you. Only while Alt is held does the
+-- left drag moves around the zone; walking brings it back on you. Only while Alt is held does the
 -- wireframe map take the mouse, so plain clicks still reach the world under it.
 local _, addon = ...
 
@@ -76,7 +76,7 @@ local function Follow()
     local moving = GetUnitSpeed("player") > 0
     if moving then wireframeMap.panColumn, wireframeMap.panRow, wireframeMap.panStart = 0, 0, nil end
     local start = wireframeMap.panStart
-    if start and not IsMouseButtonDown("RightButton") then
+    if start and not IsMouseButtonDown("LeftButton") then
         wireframeMap.panStart, start = nil, nil
     elseif start then
         local x, y = GetCursorPosition()
@@ -117,7 +117,7 @@ local function Build()
     wireframeMap:EnableMouse(false)
     wireframeMap.panColumn, wireframeMap.panRow = 0, 0
     wireframeMap:SetScript("OnMouseDown", function(self, button)
-        if button ~= "RightButton" then return end
+        if button ~= "LeftButton" then return end
         local x, y = GetCursorPosition()
         local scale = self:GetEffectiveScale()
         self.panStart = { x = x / scale, y = y / scale, column = self.panColumn, row = self.panRow }

@@ -22,7 +22,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
   outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
 - Wireframe map arrow: the size of your arrow on the wireframe map (16-64 px, 40 by default)
 - Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Wayfarer Map, set once where the
-  game leaves those keys free); standing still, Alt + right drag moves around the zone, walking recenters
+  game leaves those keys free); standing still, Alt + left drag moves around the zone, walking recenters
 
 ## Where the pictures come from
 

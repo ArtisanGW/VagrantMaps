@@ -489,7 +489,7 @@ local backPoint = wireframeMapFrame.backButton.points[1]
 check(backPoint[1] == "BOTTOM" and backPoint[2] == wireframeMapFrame and backPoint[3] == "TOP",
     "wireframe map: the Zone map button sits on its top edge, clear of the gamepad UI")
 
--- Alt + right drag, standing still: the view moves, the arrow stays on the player; walking recenters.
+-- Alt + left drag, standing still: the view moves, the arrow stays on the player; walking recenters.
 local function canvasTopLeft() return wireframeMapFrame.canvas.points[1][4], wireframeMapFrame.canvas.points[1][5] end
 local function arrowOffset()
     local point = wireframeMapFrame.arrow.points[#wireframeMapFrame.arrow.points]
@@ -501,16 +501,16 @@ harness.altDown = true
 wireframeMapFrame.scripts.OnUpdate()
 check(wireframeMapFrame.mouse, "wireframe map: Alt held standing still, it takes the mouse")
 harness.cursorX, harness.cursorY = 100, 100
-harness.mouseButtons.RightButton = true
-wireframeMapFrame.scripts.OnMouseDown(wireframeMapFrame, "RightButton")
+harness.mouseButtons.LeftButton = true
+wireframeMapFrame.scripts.OnMouseDown(wireframeMapFrame, "LeftButton")
 harness.cursorX, harness.cursorY = 160, 80
 wireframeMapFrame.scripts.OnUpdate()
 local pannedX, pannedY = canvasTopLeft()
 local arrowX, arrowY = arrowOffset()
 check(math.abs(pannedX - centeredX - 60) < 1e-6 and math.abs(pannedY - centeredY + 20) < 1e-6
     and math.abs(arrowX - 60) < 1e-6 and math.abs(arrowY + 20) < 1e-6,
-    "wireframe map: Alt + right drag moves the map with the cursor, the arrow with it")
-harness.mouseButtons.RightButton = false
+    "wireframe map: Alt + left drag moves the map with the cursor, the arrow with it")
+harness.mouseButtons.LeftButton = false
 harness.altDown = false
 wireframeMapFrame.scripts.OnUpdate()
 local keptX = canvasTopLeft()
