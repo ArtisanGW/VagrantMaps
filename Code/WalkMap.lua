@@ -264,6 +264,7 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
             pins[index] = pin
         end
         pin:SetTexture(spot.texture)
+        pin.isCave = spot.texture == PIN_TEXTURES.cave
         pin:SetRotation(spot.angle or 0)
         local size = spot.cells * pixelsPerColumn
         pin:ClearAllPoints()
@@ -360,15 +361,23 @@ local function Follow(_, elapsed)
     local inCave = caveMinimap:IsShown() and caveMinimap.fade or 0
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     caveMinimap:SetAlpha(caveFade)
-    for _, tileList in ipairs({ tiles, minimapPins }) do
-        for _, tile in ipairs(tileList) do tile:SetAlpha(1 - outdoorFade) end
+    for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
+    -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
+    -- exit pins' size, fading out late. The other pins fade with the picture.
+    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * overlay:GetWidth() / OutdoorMinimapYards()
+    for _, pin in ipairs(minimapPins) do
+        if pin.isCave then
+            pin:SetAlpha(1 - inCave ^ 3)
+            if inCave > 0 then pin:SetSize(exitPinSize, exitPinSize) end
+        else
+            pin:SetAlpha(1 - outdoorFade)
+        end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
     local shownCave = caveMinimap:IsShown() and caveMinimap.cave
     local exits = shownCave and shownCave.exits or {}
-    local size = CAVE_PIN_YARDS * addon.Settings().caveSize * overlay:GetWidth() / OutdoorMinimapYards()
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
         if not caveExit then
@@ -379,9 +388,9 @@ local function Follow(_, elapsed)
         end
         caveExit:ClearAllPoints()
         caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
-        caveExit:SetSize(size, size)
+        caveExit:SetSize(exitPinSize, exitPinSize)
         caveExit:SetRotation(math.rad(caveExitSpot.angle))
-        caveExit:SetAlpha(caveFade)
+        caveExit:SetAlpha(inCave)
         caveExit:Show()
     end
     for index = #exits + 1, #caveExits do caveExits[index]:Hide() end

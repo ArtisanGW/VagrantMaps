@@ -200,6 +200,18 @@ check(caveView and caveView.alpha == 0 and math.abs(firstTile().alpha - 0.5) < 1
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
 check(math.abs(caveView.alpha - 0.5) < 1e-9 and firstTile().alpha == 0,
     "cave insides: then the in-cave view fades in from the rock")
+local function shownCavePin()
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and texture.isCave and file and file:find("WalkMap\\cave.png", 1, true) then return texture end
+        end
+    end
+end
+local midFadeExit, midFadeCavePin = shownCaveExits()[1], shownCavePin()
+check(midFadeCavePin and math.abs(midFadeExit.alpha - 0.75) < 1e-9 and math.abs(midFadeCavePin.alpha - (1 - 0.75 ^ 3)) < 1e-9
+    and math.abs(midFadeCavePin.width - midFadeExit.width) < 1e-9,
+    "cave insides: the cave pins turn into the exit pins over them, the same size, no dip")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
