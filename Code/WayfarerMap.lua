@@ -12,7 +12,7 @@
 local addonName, addon = ...
 
 local DEFAULTS = {
-    walkMap = false, walkMapOnMinimap = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
+    walkMap = false, walkMapOnMinimap = true, wholeMap = false, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrainStep = 2, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, caveSize = 1,
     -- freeMapIcon 11: the letter W, the last of FreeMap.lua's icons.
     freeMap = false, freeMapIcon = 11, freeMapArrowSize = 40,

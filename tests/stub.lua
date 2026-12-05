@@ -20,6 +20,10 @@ local function newRegion()
     function region:Hide() self.shown = false end
     function region:IsShown() return self.shown end
     function region:SetTexture(file) self.texture, self.colorTexture = file, nil end
+    function region:AddMaskTexture(mask)
+        self.masks = rawget(self, "masks") or {}
+        self.masks[#self.masks + 1] = mask
+    end
     function region:SetRotation(radians) self.rotation = radians end
     function region:SetColorTexture(r, g, b, a) self.texture, self.colorTexture = nil, { r, g, b, a } end
     function region:GetTexture() return rawget(self, "texture") end
@@ -159,7 +163,7 @@ function harness.setCombat(value)
 end
 geterrorhandler = function() return error end
 
-Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 } }
+Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 } }
 PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 1, g = 0, b = 0 }, ENERGY = { r = 1, g = 1, b = 0 } }
 local powerType, powerToken = Enum.PowerType.Mana, "MANA"
 UnitPowerType = function() return powerType, powerToken end
@@ -252,6 +256,13 @@ end
 MapCanvasDataProviderMixin = {}
 function MapCanvasDataProviderMixin:OnAdded(map) self.owningMap = map end
 function MapCanvasDataProviderMixin:GetMap() return self.owningMap end
+function MapCanvasDataProviderMixin:RegisterEvent(event)
+    self.events = self.events or {}
+    self.events[event] = true
+end
+function MapCanvasDataProviderMixin:UnregisterEvent(event) if self.events then self.events[event] = nil end end
+-- harness.explored[mapID]: the discovered areas C_MapExplorationInfo gives (the game's format); nil: none.
+C_MapExplorationInfo = { GetExploredMapTextures = function(mapID) return harness.explored and harness.explored[mapID] end }
 local addOnLoadedCallbacks = {}
 C_AddOns = { IsAddOnLoaded = function() return true end, LoadAddOn = function() end }
 EventUtil = { ContinueOnAddOnLoaded = function(name, callback)
@@ -265,7 +276,12 @@ function Minimap:GetZoom() return self.zoom end
 -- harness.mapID: the map the player is on; harness.mapPosition: { x, y } on it (0-1).
 C_Map = {
     GetBestMapForUnit = function() return harness.mapID end,
-    GetMapInfo = function() return nil end,
+    -- harness.mapInfo[mapID]: C_Map.GetMapInfo; harness.mapRects[mapID]: { left, right, top, bottom }
+    -- on its continent; harness.mapChildren[mapID]: its child maps. nil: no continent, no neighbours.
+    GetMapInfo = function(mapID) return harness.mapInfo and harness.mapInfo[mapID] end,
+    GetMapRectOnMap = function(mapID) return unpack(harness.mapRects[mapID]) end,
+    GetMapChildrenInfo = function(mapID) return harness.mapChildren[mapID] end,
+    GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end,
     GetPlayerMapPosition = function(mapID)
         if mapID ~= harness.mapID or not harness.mapPosition then return nil end
         return { x = harness.mapPosition[1], y = harness.mapPosition[2] }
@@ -297,10 +313,15 @@ function harness.loadZoneMap(childWidth)
         self.scale, self.panTarget = scale, { panX, panY }
     end
     function scroll:SetPanTarget(panX, panY) self.panTarget = { panX, panY } end
+    function scroll:GetCurrentLayerIndex() return 1 end
     scroll.scrollXExtentsMin, scroll.scrollXExtentsMax, scroll.scrollYExtentsMin, scroll.scrollYExtentsMax = 0, 1, 0, 1
     map.ScrollContainer = scroll
-    function map:AddDataProvider(provider) provider:OnAdded(self) end
+    function map:AddDataProvider(provider)
+        self.dataProvider = provider
+        provider:OnAdded(self)
+    end
     function map:GetCanvas() return self.canvas end
+    function map:GetCanvasContainer() return scroll end
     function map:GetPinFrameLevelsManager() return { GetValidFrameLevel = function() return 3 end } end
     function map:GetMapID() return scroll.mapID end
     function map:GetGlobalAlpha() return 1 end
