@@ -111,6 +111,11 @@ local function newFrame(frameType, parent)
     function frame:CreateMaskTexture() return newRegion() end
     function frame:GetWidth() return rawget(self, "width") or 0 end
     function frame:GetLeft() return rawget(self, "left") or 0 end
+    function frame:GetTop() return rawget(self, "top") or 0 end
+    function frame:SetMovable(movable) self.movable = movable end
+    function frame:RegisterForDrag(...) self.dragButtons = { ... } end
+    function frame:StartMoving() self.moving = true end
+    function frame:StopMovingOrSizing() self.moving = false end
     function frame:CreateFontString()
         local fontString = newRegion()
         self.fontStrings[#self.fontStrings + 1] = fontString

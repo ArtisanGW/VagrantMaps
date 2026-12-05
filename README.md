@@ -20,7 +20,6 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Zone map size: the zone map size, also by the drag handle in its bottom right corner
 - Free map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
   outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
-- Button icon: the free map button's picture: the letter W (default) or a game icon
 - Free map arrow: the size of your arrow on the free map (16-64 px, 40 by default)
 
 ## Where the pictures come from

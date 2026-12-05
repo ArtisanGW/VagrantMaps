@@ -18,8 +18,7 @@ local DEFAULTS = {
     caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
-    -- freeMapIcon 11: the letter W, the last of FreeMap.lua's icons.
-    freeMap = false, freeMapIcon = 11, freeMapArrowSize = 40,
+    freeMap = false, freeMapArrowSize = 40,
 }
 addon.DEFAULTS = DEFAULTS
 

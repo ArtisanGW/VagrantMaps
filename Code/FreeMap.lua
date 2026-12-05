@@ -5,8 +5,9 @@
 -- DevTools terrain_map/export_wayfarermap.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
 -- size. Clicks go through it to the world.
 -- A small button on the zone map (Shift+M), left of its close button, switches to it; a Zone map
--- button above it switches back, and Shift+M opening the zone map closes it too. The Button icon
--- slider picks the button's picture: a game icon or the letter W.
+-- button above it switches back, and Shift+M opening the zone map closes it too. The button shows
+-- the letter W; a drag moves it anywhere inside the zone map (freeMapButtonX, freeMapButtonY: its
+-- top left from the map's top left).
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -18,21 +19,6 @@ local YARDS_ACROSS = 1400
 local ALPHA = 0.85
 local BUTTON_SIZE = 22
 local BACK_BUTTON_HEIGHT = 22
--- The Button icon slider's choices, in its order; the last one is the letter W (no file).
-local ICONS = {
-    { name = "Far Sight", file = "Interface\\Icons\\Spell_Nature_FarSight" },
-    { name = "Pathfinding", file = "Interface\\Icons\\Ability_Hunter_Pathfinding" },
-    { name = "Spyglass", file = "Interface\\Icons\\INV_Misc_Spyglass_03" },
-    { name = "Eagle Eye", file = "Interface\\Icons\\Ability_Hunter_EagleEye" },
-    { name = "Tracking", file = "Interface\\Icons\\Ability_Tracking" },
-    { name = "Map", file = "Interface\\Icons\\INV_Misc_Map02" },
-    { name = "Old map", file = "Interface\\Icons\\INV_Misc_Map_01" },
-    { name = "Mind Vision", file = "Interface\\Icons\\Spell_Holy_MindVision" },
-    { name = "Town Watch", file = "Interface\\Icons\\Ability_TownWatch" },
-    { name = "Grid", file = "Interface\\Icons\\INV_Misc_PunchCards_Blue" },
-    { name = "W" },
-}
-addon.FREE_MAP_ICONS = ICONS
 addon.FREE_MAP_ARROW_SIZE_MIN = 16
 addon.FREE_MAP_ARROW_SIZE_MAX = 64
 
@@ -149,50 +135,66 @@ end
 
 -- The button on the zone map ----------------------------------------------
 
-local function ApplyButtonIcon()
-    local icon = ICONS[addon.Settings().freeMapIcon] or ICONS[#ICONS]
-    zoneMapButton.icon:SetShown(icon.file ~= nil)
-    zoneMapButton.letter:SetShown(icon.file == nil)
-    if icon.file then zoneMapButton.icon:SetTexture(icon.file) end
+-- Left of the close button until first dragged; then where it was dropped, kept inside the map.
+local function PlaceZoneMapButton()
+    local settings = addon.Settings()
+    zoneMapButton:ClearAllPoints()
+    if not settings.freeMapButtonX then
+        zoneMapButton:SetPoint("RIGHT", BattlefieldMapFrame.BorderFrame.CloseButton, "LEFT", 2, 0)
+        return
+    end
+    local x = math.max(0, math.min(settings.freeMapButtonX, BattlefieldMapFrame:GetWidth() - BUTTON_SIZE))
+    local y = math.min(0, math.max(settings.freeMapButtonY, BUTTON_SIZE - BattlefieldMapFrame:GetHeight()))
+    zoneMapButton:SetPoint("TOPLEFT", BattlefieldMapFrame, "TOPLEFT", x, y)
 end
 
--- A small square like the game's own: the icon with its edge trimmed (or a gold W on dark), the
--- square highlight, and the pressed look. Above the map's border (its close button's level).
+-- A small square like the game's own: a gold W on dark, the square highlight, and the pressed
+-- look. Above the map's border (its close button's level).
 local function BuildZoneMapButton()
     local closeButton = BattlefieldMapFrame.BorderFrame.CloseButton
     zoneMapButton = CreateFrame("Button", nil, BattlefieldMapFrame)
     zoneMapButton:SetSize(BUTTON_SIZE, BUTTON_SIZE)
     zoneMapButton:SetFrameStrata(BattlefieldMapFrame.BorderFrame:GetFrameStrata())
     zoneMapButton:SetFrameLevel(closeButton:GetFrameLevel())
-    zoneMapButton:SetPoint("RIGHT", closeButton, "LEFT", 2, 0)
     local background = zoneMapButton:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(zoneMapButton)
     background:SetColorTexture(0, 0, 0, 0.75)
-    zoneMapButton.icon = zoneMapButton:CreateTexture(nil, "ARTWORK")
-    zoneMapButton.icon:SetAllPoints(zoneMapButton)
-    zoneMapButton.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    zoneMapButton.letter = zoneMapButton:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    zoneMapButton.letter:SetPoint("CENTER", zoneMapButton, "CENTER", 1, 0)
-    zoneMapButton.letter:SetText("W")
+    local letter = zoneMapButton:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    letter:SetPoint("CENTER", zoneMapButton, "CENTER", 1, 0)
+    letter:SetText("W")
     zoneMapButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     zoneMapButton:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
-    zoneMapButton:SetScript("OnClick", function() ShowFreeMap(true) end)
+    zoneMapButton:SetMovable(true)
+    zoneMapButton:RegisterForDrag("LeftButton")
+    zoneMapButton:SetScript("OnDragStart", function(self)
+        self.dragged = true
+        self:StartMoving()
+    end)
+    zoneMapButton:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local settings = addon.Settings()
+        settings.freeMapButtonX = self:GetLeft() - BattlefieldMapFrame:GetLeft()
+        settings.freeMapButtonY = self:GetTop() - BattlefieldMapFrame:GetTop()
+        PlaceZoneMapButton()
+    end)
+    -- A drag ends in a click too: that one doesn't open the free map.
+    zoneMapButton:SetScript("OnMouseDown", function(self) self.dragged = false end)
+    zoneMapButton:SetScript("OnClick", function(self)
+        if not self.dragged then ShowFreeMap(true) end
+    end)
     zoneMapButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("Free map")
         GameTooltip:Show()
     end)
     zoneMapButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    ApplyButtonIcon()
+    PlaceZoneMapButton()
 end
 
--- The Free map checkbox, Button icon and Free map arrow sliders, and at login.
+-- The Free map checkbox and Free map arrow slider, and at login.
 function addon.RefreshFreeMap()
     local settings = addon.Settings()
-    if zoneMapButton then
-        zoneMapButton:SetShown(settings.freeMap)
-        ApplyButtonIcon()
-    end
+    if zoneMapButton then zoneMapButton:SetShown(settings.freeMap) end
     if freeMap then
         ApplyArrowSize()
         freeMap:SetShown(settings.freeMap and settings.freeMapOpen or false)

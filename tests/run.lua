@@ -423,27 +423,38 @@ local freeMapButton
 for _, frame in ipairs(harness.frames) do
     if frame.parent == zoneMap and frame.scripts.OnEnter then freeMapButton = frame end
 end
-check(WayfarerMapDB.freeMap == false and WayfarerMapDB.freeMapIcon == 11 and freeMapButton and not freeMapButton.shown,
+check(WayfarerMapDB.freeMap == false and freeMapButton and not freeMapButton.shown,
     "free map: off by default, its zone map button hidden")
 
 -- On: the button left of the zone map's close button, the letter W by default.
 WayfarerMapDB.freeMap = true
 harness.addon.RefreshFreeMap()
 local buttonPoint, buttonRelative, buttonRelativePoint = freeMapButton:GetPoint(1)
-local buttonIcon, buttonLetter = freeMapButton.textures[2], freeMapButton.fontStrings[1]
+local buttonLetter = freeMapButton.fontStrings[1]
 check(freeMapButton.shown and buttonPoint == "RIGHT" and buttonRelative == zoneMap.BorderFrame.CloseButton
     and buttonRelativePoint == "LEFT" and freeMapButton.strata == "HIGH",
     "free map: on, its button left of the zone map's close button, above the border")
-check(buttonLetter.shown and buttonLetter.text == "W" and not buttonIcon.shown, "free map: the button shows W by default")
+check(buttonLetter.shown and buttonLetter.text == "W" and #freeMapButton.textures == 1,
+    "free map: the button shows only W on its dark square")
 
--- The Button icon slider: a game icon instead of the W.
-WayfarerMapDB.freeMapIcon = 2
-harness.addon.RefreshFreeMap()
-check(buttonIcon.shown and not buttonLetter.shown and buttonIcon.texture == "Interface\\Icons\\Ability_Hunter_Pathfinding",
-    "free map: Button icon 2 shows Pathfinding")
-check(harness.addon.FREE_MAP_ICONS[#harness.addon.FREE_MAP_ICONS].name == "W"
-    and #harness.addon.FREE_MAP_ICONS == 11,
-    "free map: 11 icon choices, the last the letter W")
+-- A drag moves the button inside the zone map; the click that ends it doesn't open the free map.
+zoneMap.width, zoneMap.height, zoneMap.left, zoneMap.top = 300, 200, 100, 500
+freeMapButton.scripts.OnMouseDown(freeMapButton)
+freeMapButton.scripts.OnDragStart(freeMapButton)
+freeMapButton.left, freeMapButton.top = 150, 460
+freeMapButton.scripts.OnDragStop(freeMapButton)
+freeMapButton.scripts.OnClick(freeMapButton)
+local movedPoint, movedRelative, movedRelativePoint, movedX, movedY = freeMapButton:GetPoint(1)
+check(movedPoint == "TOPLEFT" and movedRelative == zoneMap and movedRelativePoint == "TOPLEFT" and movedX == 50 and movedY == -40
+    and WayfarerMapDB.freeMapButtonX == 50 and WayfarerMapDB.freeMapButtonY == -40 and not WayfarerMapDB.freeMapOpen,
+    "free map: dragged, the button stays where dropped, the free map not opened")
+freeMapButton.scripts.OnMouseDown(freeMapButton)
+freeMapButton.scripts.OnDragStart(freeMapButton)
+freeMapButton.left, freeMapButton.top = 500, 900
+freeMapButton.scripts.OnDragStop(freeMapButton)
+local _, _, _, clampedX, clampedY = freeMapButton:GetPoint(1)
+check(clampedX == 300 - 22 and clampedY == 0, "free map: dropped outside, the button kept inside the zone map")
+freeMapButton.scripts.OnMouseDown(freeMapButton)
 
 -- A click: the free map instead of the zone map, the outline tiles of The Barrens around the player.
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns = 2048, 5, 7
