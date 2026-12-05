@@ -402,6 +402,23 @@ local function zoneMapFog()
     end
 end
 check(WayfarerMapDB.wholeMap == false, "fog of war: on by default, Whole map off")
+local canvas = zoneMap:GetCanvas()
+local canvasWidth, canvasHeight = canvas.width, canvas.height
+canvas.width, canvas.height = 0, 0
+local texCoordsInRange = true
+for _, texture in ipairs(zoneLayer.textures) do
+    local originalSetTexCoord = texture.SetTexCoord
+    texture.SetTexCoord = function(self, ...)
+        for _, value in ipairs({ ... }) do
+            if value ~= value then texCoordsInRange = false end
+        end
+        return originalSetTexCoord(self, ...)
+    end
+end
+harness.addon.RefreshWalkMap()
+check(texCoordsInRange and not zoneLayer.shown, "fog of war: a map canvas with no size yet, nothing drawn")
+for _, texture in ipairs(zoneLayer.textures) do texture.SetTexCoord = nil end
+canvas.width, canvas.height = canvasWidth, canvasHeight
 WayfarerMapDB.wholeMap = true
 harness.addon.RefreshWalkMap()
 local plainTiles, maskedTiles = zoneMapTiles()

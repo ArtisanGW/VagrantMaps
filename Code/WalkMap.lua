@@ -674,11 +674,13 @@ function zoneMapProvider:RefreshAllData()
         for _, tile in ipairs(slot.tiles) do tile:Hide() end
     end
     for _, pin in ipairs(self.pins) do pin:Hide() end
-    if not (settings.walkMap and zone) then
+    local mapWidth, mapHeight = map:GetCanvas():GetSize()
+    -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
+    -- by zero); OnCanvasSizeChanged draws it once it has one.
+    if not (settings.walkMap and zone and mapWidth > 0) then
         self.layer:Hide()
         return
     end
-    local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local tileWidth, tileHeight = zone.tileSize * cellWidth * mapWidth, zone.tileSize * cellHeight * mapHeight
     local places = {}
