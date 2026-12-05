@@ -23,6 +23,13 @@ addon.walkMapZones[1421] = {
         ["2_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
         ["3_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
     },
+    -- The free map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
+    -- outlineTileSize cells wide; the flat ones (one color) not shipped.
+    outlineTileSize = 2048,
+    outlineTileRows = 3,
+    outlineTileColumns = 3,
+    outlineFlatTiles = {
+    },
     -- Dungeon and raid entrances: where their pins go, in cells from the picture's top left.
     dungeons = {
         { row = 2757.2, column = 2734.1, kind = "dungeon" },

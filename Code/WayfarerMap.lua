@@ -5,6 +5,7 @@
 --   Code/WayfarerMap.lua  saved settings, events
 --   Code/WalkMap/Zone<uiMapID>.lua  each zone: where its picture lies in the world, its dungeon pins
 --   Code/WalkMap.lua      the map on the minimap and the zone map
+--   Code/FreeMap.lua      the free map (outlines over the world) and its button on the zone map
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
 --   Code/Settings.lua     the settings page (Options > AddOns), /wfmp
 local addonName, addon = ...
@@ -12,6 +13,8 @@ local addonName, addon = ...
 local DEFAULTS = {
     walkMap = false, walkMapOnMinimap = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrainStep = 2, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, caveSize = 1,
+    -- freeMapIcon 11: the letter W, the last of FreeMap.lua's icons.
+    freeMap = false, freeMapIcon = 11, freeMapArrowSize = 40,
 }
 addon.DEFAULTS = DEFAULTS
 
@@ -34,4 +37,5 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedName)
         return
     end
     addon.RefreshWalkMap()
+    addon.RefreshFreeMap()
 end)
