@@ -5,7 +5,7 @@
 -- DevTools terrain_map/export_wayfarermap.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
 -- size. Clicks go through it to the world.
 -- A small button on the zone map (Shift+M), left of its close button, switches to it; a Zone map
--- button under it switches back, and Shift+M opening the zone map closes it too. The Button icon
+-- button above it switches back, and Shift+M opening the zone map closes it too. The Button icon
 -- slider picks the button's picture: a game icon or the letter W.
 local _, addon = ...
 
@@ -117,12 +117,12 @@ local function Build()
     freeMap.arrow:SetTexture(ARROW_TEXTURE)
     freeMap.arrow:SetPoint("CENTER", freeMap, "CENTER")
     freeMap:SetScript("OnUpdate", Follow)
-    -- Outside the round view (it clips its children), right under it.
+    -- Outside the round view (it clips its children), right above it: under it, the gamepad UI covers it.
     local backButton = CreateFrame("Button", nil, UIParent, "UIPanelButtonTemplate")
     backButton:SetText("Zone map")
     backButton:SetSize(backButton:GetFontString():GetStringWidth() + 24, BACK_BUTTON_HEIGHT)
     backButton:SetScript("OnClick", function() ShowFreeMap(false) end)
-    backButton:SetPoint("TOP", freeMap, "BOTTOM", 0, -4)
+    backButton:SetPoint("BOTTOM", freeMap, "TOP", 0, 4)
     backButton:SetFrameStrata("LOW")
     backButton:Hide()
     freeMap.backButton = backButton

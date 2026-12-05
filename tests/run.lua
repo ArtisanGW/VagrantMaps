@@ -311,7 +311,10 @@ end
 check(freeMapFrame.shown and not zoneMap.shown and WayfarerMapDB.freeMapOpen == true,
     "free map: the button opens it and closes the zone map")
 check(outlineFiles == 34 and outlineFlat == 1, "free map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
-check(freeMapFrame.backButton.shown, "free map: its Zone map button shows under it")
+check(freeMapFrame.backButton.shown, "free map: its Zone map button shows above it")
+local backPoint = freeMapFrame.backButton.points[1]
+check(backPoint[1] == "BOTTOM" and backPoint[2] == freeMapFrame and backPoint[3] == "TOP",
+    "free map: the Zone map button sits on its top edge, clear of the gamepad UI")
 
 -- A zone exported before the outlines: nothing drawn.
 barrens.outlineTileSize = nil
