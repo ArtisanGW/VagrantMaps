@@ -327,12 +327,12 @@ zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("hill") == 0, "cave insides: zone map, outdoors, no cave drawn")
 harness.indoors = true
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
-check(WayfarerMapDB.caveLook == 4 and #shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
+check(WayfarerMapDB.caveLook == 3 and #shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
 WayfarerMapDB.caveLook = 1
 harness.addon.RefreshWalkMap()
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cave insides: zone map, the Cutaway look")
-WayfarerMapDB.caveLook = 4
+WayfarerMapDB.caveLook = 3
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
 harness.addon.RefreshWalkMap()

@@ -42,7 +42,7 @@ function addon.RegisterSettings()
         "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.", 1, #addon.CAVE_VIEW_LOOKS, 1,
         function(value) return addon.CAVE_VIEW_LOOKS[value].name end, addon.RefreshWalkMap)
     addSlider(category, "caveLook", "Cave look",
-        "How the cave you are in shows on the zone map (Shift+M): Cutaway, Plan, Depth or Hill.", 1, #addon.CAVE_LOOKS, 1,
+        "How the cave you are in shows on the zone map (Shift+M): Cutaway, Depth or Hill.", 1, #addon.CAVE_LOOKS, 1,
         function(value) return addon.CAVE_LOOKS[value].name end, addon.RefreshWalkMap)
     addCheckbox(category, "climbPaths", "Climb paths",
         "Thin brown lines on the minimap: the ways up the mountains you can walk (Walk map on).",

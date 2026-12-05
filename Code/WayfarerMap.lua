@@ -14,8 +14,8 @@ local addonName, addon = ...
 local DEFAULTS = {
     walkMap = false, walkMapOnMinimap = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrainStep = 2, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, caveSize = 1,
-    -- caveLook 4: Hill, the fourth of WalkMap.lua's cave looks (V5 "under the hill", picked 2026-12-05).
-    caveLook = 4,
+    -- caveLook 3: Hill, the third of WalkMap.lua's cave looks (V5 "under the hill", picked 2026-12-05).
+    caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
     -- freeMapIcon 11: the letter W, the last of FreeMap.lua's icons.

@@ -71,7 +71,6 @@ local CAVE_VIEW_LOOKS = {
 addon.CAVE_VIEW_LOOKS = CAVE_VIEW_LOOKS
 local CAVE_LOOKS = {
     { file = "cutaway", name = "Cutaway" },
-    { file = "plan", name = "Plan" },
     { file = "depth", name = "Depth" },
     { file = "hill", name = "Hill" },
 }
