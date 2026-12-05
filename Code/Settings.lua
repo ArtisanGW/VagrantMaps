@@ -58,6 +58,10 @@ function addon.RegisterSettings()
         "How big the zone map (Shift+M) is. You can also drag the handle in its bottom right corner.",
         addon.ZONE_MAP_SIZE_MIN, addon.ZONE_MAP_SIZE_MAX, 0.1,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.ApplyZoneMapSize)
+    local lockSetting = Settings.RegisterProxySetting(category, "WayfarerMap_zoneMapLocked", Settings.VarType.Boolean,
+        "Lock zone map", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
+    Settings.CreateCheckbox(category, lockSetting,
+        "Off: hold left click on the Zone Map tab (Shift+M) and drag to move the zone map.")
 end
 
 local function openSettings()

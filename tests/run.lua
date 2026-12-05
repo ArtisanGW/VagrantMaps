@@ -262,15 +262,13 @@ harness.cursorX = 300
 sizeHandle.scripts.OnUpdate()
 check(math.abs(WayfarerMapDB.zoneMapSize - 2) < 1e-9, "zone map size: letting go stops resizing")
 
--- Zone map tab: a top-left default spot, out from under the gamepad UI; no game drag handler.
-local zoneTab = BattlefieldMapTab
-check(#zoneTab.dragButtons == 0, "zone map tab: the game's drag (an error on the map) is off")
-check(#zoneTab.points == 1 and zoneTab.points[1][1] == "CENTER" and zoneTab.points[1][3] == "TOPLEFT",
-    "zone map tab: default spot top left")
--- A spot the player dragged it to stays.
-zoneTab.points, zoneTab.userPlaced = { { "CENTER", UIParent, "BOTTOMLEFT", 500, 300 } }, true
-harness.addon.PlaceZoneMapTab()
-check(zoneTab.points[1][3] == "BOTTOMLEFT" and zoneTab.points[1][4] == 500, "zone map tab: a dragged spot stays")
+-- Zone map tab: no game drag handler (an error on the map); the lock is the game's own.
+check(#BattlefieldMapTab.dragButtons == 0, "zone map tab: the game's drag (an error on the map) is off")
+BattlefieldMapOptions = { locked = true }
+check(harness.addon.IsZoneMapLocked() == true, "zone map tab: locked, as in the game")
+harness.addon.SetZoneMapLocked(false)
+check(BattlefieldMapOptions.locked == false and harness.addon.IsZoneMapLocked() == false,
+    "zone map tab: unlocking sets the game's lock")
 
 if failures > 0 then
     print(failures .. " test(s) failed")

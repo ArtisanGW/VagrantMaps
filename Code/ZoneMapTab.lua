@@ -1,24 +1,32 @@
--- The zone map's tab (Shift+M, the "Zone Map" tab above the map), cosmetic:
--- - Its default spot moves to the top left: the game's own (bottom right, above
---   the bag bar) sits under the gamepad UI. A spot the player dragged it to stays.
--- - Dragging it works again. Unlocked (right-click the tab, the game's lock), a
---   held left click on the tab moves it and the map with it; the game's own drag
---   handler then calls StartMoving on the map, which is not movable, an error.
---   Without the drag registration only the tab's click path moves it.
+-- The zone map's tab (Shift+M, the "Zone Map" tab above the map):
+-- - Lock zone map checkbox: the game's own lock (BattlefieldMapOptions.locked, on by
+--   default). Its only switch is the tab's right-click menu, which doesn't open with
+--   the Gamepad UI on.
+-- - Dragging it works. Unlocked, a held left click on the tab moves it and the map
+--   with it; the game's own drag handler then calls StartMoving on the map, which
+--   is not movable, an error. Without the drag registration only the tab's click
+--   path moves it.
 local _, addon = ...
 
-local DEFAULT_SPOT = { point = "CENTER", relativePoint = "TOPLEFT", x = 83, y = -168 }
+local ZONE_MAP_ADDON = "Blizzard_BattlefieldMap"
 
--- The game puts a saved spot back on ADDON_LOADED (and marks the tab user placed);
--- either order with this works: theirs clears our points.
-local function PlaceTab()
-    local tab = BattlefieldMapTab
-    if not tab or tab:IsForbidden() then return end
-    tab:RegisterForDrag()
-    if tab:IsUserPlaced() then return end
-    tab:ClearAllPoints()
-    tab:SetPoint(DEFAULT_SPOT.point, UIParent, DEFAULT_SPOT.relativePoint, DEFAULT_SPOT.x, DEFAULT_SPOT.y)
+-- The lock is saved with the zone map's addon, which loads when the map first opens.
+local function ZoneMapOptions()
+    if not C_AddOns.IsAddOnLoaded(ZONE_MAP_ADDON) then C_AddOns.LoadAddOn(ZONE_MAP_ADDON) end
+    return BattlefieldMapOptions
 end
-addon.PlaceZoneMapTab = PlaceTab
 
-EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", PlaceTab)
+function addon.IsZoneMapLocked()
+    local options = ZoneMapOptions()
+    return not options or options.locked
+end
+
+function addon.SetZoneMapLocked(locked)
+    local options = ZoneMapOptions()
+    if options then options.locked = locked end
+end
+
+EventUtil.ContinueOnAddOnLoaded(ZONE_MAP_ADDON, function()
+    local tab = BattlefieldMapTab
+    if tab and not tab:IsForbidden() then tab:RegisterForDrag() end
+end)

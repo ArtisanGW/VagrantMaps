@@ -231,6 +231,7 @@ MapCanvasDataProviderMixin = {}
 function MapCanvasDataProviderMixin:OnAdded(map) self.owningMap = map end
 function MapCanvasDataProviderMixin:GetMap() return self.owningMap end
 local addOnLoadedCallbacks = {}
+C_AddOns = { IsAddOnLoaded = function() return true end, LoadAddOn = function() end }
 EventUtil = { ContinueOnAddOnLoaded = function(name, callback)
     addOnLoadedCallbacks[name] = addOnLoadedCallbacks[name] or {}
     table.insert(addOnLoadedCallbacks[name], callback)
@@ -285,7 +286,6 @@ function harness.loadZoneMap(childWidth)
     local tab = newFrame("Button", UIParent)
     tab.dragButtons = { "LeftButton" }
     function tab:RegisterForDrag(...) self.dragButtons = { ... } end
-    function tab:IsUserPlaced() return self.userPlaced == true end
     BattlefieldMapTab = tab
     scroll:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
