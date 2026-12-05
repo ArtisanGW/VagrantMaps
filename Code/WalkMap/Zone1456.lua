@@ -37,8 +37,8 @@ addon.walkMapZones[1456] = {
     },
     -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
     caves = {
-        { row = 314.3, column = 432.5, angle = 33.9 },
-        { row = 874.2, column = 277.3, angle = 65.9 },
+        { row = 313.7, column = 429.6, angle = 85.5 },
+        { row = 864.6, column = 256.3, angle = 79.0 },
     },
     -- The climb path tiles (tilePath .. "climb_" .. key), over the picture's tiles of the same key.
     climbTiles = {
@@ -46,9 +46,9 @@ addon.walkMapZones[1456] = {
     },
     -- Cave insides (tilePath .. "cave" .. index .. "_" .. look), shown while the player is in the cave: the
     -- picture's top left cell, its side in cells (a square), the cave floor's box (where the player is inside),
-    -- its exit (the mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
+    -- its exits (each mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
     caveInsides = {
-        { index = 1, row = 132, column = 284, size = 256, floorTop = 163, floorLeft = 314, floorBottom = 324, floorRight = 445, exitRow = 314.3, exitColumn = 432.5, exitAngle = 33.9 },
-        { index = 2, row = 810, column = 191, size = 128, floorTop = 840, floorLeft = 223, floorBottom = 875, floorRight = 270, exitRow = 874.2, exitColumn = 277.3, exitAngle = 65.9 },
+        { index = 1, row = 132, column = 284, size = 256, floorTop = 163, floorLeft = 314, floorBottom = 324, floorRight = 445, exits = { { row = 313.7, column = 429.6, angle = 85.5 }, } },
+        { index = 2, row = 810, column = 191, size = 128, floorTop = 840, floorLeft = 223, floorBottom = 875, floorRight = 270, exits = { { row = 864.6, column = 256.3, angle = 79.0 }, } },
     },
 }

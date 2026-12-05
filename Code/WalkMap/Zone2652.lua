@@ -84,8 +84,8 @@ addon.walkMapZones[2652] = {
     },
     -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
     caves = {
-        { row = 1087.6, column = 2550.6, angle = 70.7 },
-        { row = 29.2, column = 2507.3, angle = 65.9 },
+        { row = 1074.4, column = 2540.0, angle = 75.5 },
+        { row = 19.6, column = 2486.3, angle = 79.0 },
     },
     -- The climb path tiles (tilePath .. "climb_" .. key), over the picture's tiles of the same key.
     climbTiles = {
@@ -96,10 +96,10 @@ addon.walkMapZones[2652] = {
     },
     -- Cave insides (tilePath .. "cave" .. index .. "_" .. look), shown while the player is in the cave: the
     -- picture's top left cell, its side in cells (a square), the cave floor's box (where the player is inside),
-    -- its exit (the mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
+    -- its exits (each mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
     caveInsides = {
-        { index = 1, row = 903, column = 0, size = 512, floorTop = 948, floorLeft = 0, floorBottom = 1131, floorRight = 49, exitRow = 935.4, exitColumn = -91.4, exitAngle = 198.6 },
-        { index = 2, row = 923, column = 2238, size = 512, floorTop = 954, floorLeft = 2269, floorBottom = 1160, floorRight = 2569, exitRow = 1087.6, exitColumn = 2550.6, exitAngle = 70.7 },
-        { index = 3, row = 0, column = 2421, size = 128, floorTop = 1, floorLeft = 2453, floorBottom = 28, floorRight = 2499, exitRow = 29.2, exitColumn = 2507.3, exitAngle = 65.9 },
+        { index = 1, row = 903, column = 0, size = 512, floorTop = 948, floorLeft = 0, floorBottom = 1131, floorRight = 49, exits = { { row = 948.2, column = -86.3, angle = 207.0 }, } },
+        { index = 2, row = 923, column = 2238, size = 512, floorTop = 954, floorLeft = 2269, floorBottom = 1160, floorRight = 2569, exits = { { row = 1074.4, column = 2540.0, angle = 75.5 }, } },
+        { index = 3, row = 0, column = 2421, size = 128, floorTop = 1, floorLeft = 2453, floorBottom = 28, floorRight = 2499, exits = { { row = 19.6, column = 2486.3, angle = 79.0 }, } },
     },
 }

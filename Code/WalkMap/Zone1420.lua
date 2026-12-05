@@ -72,9 +72,9 @@ addon.walkMapZones[1420] = {
     },
     -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
     caves = {
-        { row = 2635.8, column = 1895.0, angle = 90.8 },
-        { row = 3503.3, column = 1762.7, angle = 9.3 },
-        { row = 1417.3, column = 5984.3, angle = 31.5 },
+        { row = 2629.0, column = 1927.7, angle = 101.2 },
+        { row = 3534.6, column = 1774.2, angle = 19.7 },
+        { row = 1450.7, column = 5985.0, angle = 0.7 },
     },
     -- The climb path tiles (tilePath .. "climb_" .. key), over the picture's tiles of the same key.
     climbTiles = {
@@ -92,11 +92,11 @@ addon.walkMapZones[1420] = {
     },
     -- Cave insides (tilePath .. "cave" .. index .. "_" .. look), shown while the player is in the cave: the
     -- picture's top left cell, its side in cells (a square), the cave floor's box (where the player is inside),
-    -- its exit (the mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
+    -- its exits (each mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
     caveInsides = {
-        { index = 1, row = 2541, column = 1693, size = 512, floorTop = 2571, floorLeft = 1725, floorBottom = 2687, floorRight = 1941, exitRow = 2635.8, exitColumn = 1895.0, exitAngle = 90.8 },
-        { index = 2, row = 3305, column = 1666, size = 512, floorTop = 3337, floorLeft = 1697, floorBottom = 3548, floorRight = 1809, exitRow = 3503.3, exitColumn = 1762.7, exitAngle = 9.3 },
-        { index = 3, row = 4387, column = 5276, size = 256, floorTop = 4419, floorLeft = 5341, floorBottom = 4571, floorRight = 5434, exitRow = 4602.7, exitColumn = 5334.3, exitAngle = 330.9 },
-        { index = 4, row = 1311, column = 5912, size = 256, floorTop = 1341, floorLeft = 5943, floorBottom = 1464, floorRight = 5998, exitRow = 1417.3, exitColumn = 5984.3, exitAngle = 31.5 },
+        { index = 1, row = 2541, column = 1693, size = 512, floorTop = 2571, floorLeft = 1725, floorBottom = 2687, floorRight = 1941, exits = { { row = 2629.0, column = 1927.7, angle = 101.2 }, } },
+        { index = 2, row = 3305, column = 1666, size = 512, floorTop = 3337, floorLeft = 1697, floorBottom = 3548, floorRight = 1809, exits = { { row = 3534.6, column = 1774.2, angle = 19.7 }, } },
+        { index = 3, row = 4387, column = 5276, size = 256, floorTop = 4419, floorLeft = 5341, floorBottom = 4571, floorRight = 5434, exits = { { row = 4595.3, column = 5333.4, angle = 329.0 }, } },
+        { index = 4, row = 1311, column = 5912, size = 256, floorTop = 1341, floorLeft = 5943, floorBottom = 1464, floorRight = 5998, exits = { { row = 1450.7, column = 5985.0, angle = 0.7 }, } },
     },
 }
