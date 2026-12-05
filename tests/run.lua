@@ -178,19 +178,24 @@ local function firstTile()
     end
 end
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
-check(#shownCaveInsides("view") == 0 and firstTile().alpha == 1, "cave insides: outdoors over a cave, nothing drawn")
+check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1, "cave insides: outdoors over a cave, nothing drawn")
 harness.indoors = true
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
-local caveView = shownCaveInsides("view")[1]
+local caveView = shownCaveInsides("rock")[1]
 check(caveView and math.abs(caveView.alpha - 0.5) < 1e-9 and math.abs(firstTile().alpha - 0.5) < 1e-9,
     "cave insides: indoors, the in-cave view fades in as the outdoor picture fades out")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
     "cave insides: fully in, only the in-cave view, its picture 256 cells wide")
+check(WayfarerMapDB.caveViewLook == 1, "cave insides: Rock by default")
+WayfarerMapDB.caveViewLook = 4
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
+WayfarerMapDB.caveViewLook = 1
 harness.indoors = false
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
-check(#shownCaveInsides("view") == 0 and firstTile().alpha == 1, "cave insides: out again, the outdoor picture back")
+check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1, "cave insides: out again, the outdoor picture back")
 barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 

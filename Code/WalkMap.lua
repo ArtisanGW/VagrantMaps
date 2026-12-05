@@ -56,11 +56,17 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave view
--- (CAVE_VIEW_LOOK) and the zone map's, one per Cave look slider step. They fade in and out over
--- CAVE_FADE_SECONDS. CAVE_VIEW_ROCK: the in-cave view's rock, drawn around its picture.
-local CAVE_VIEW_LOOK = "view"
-local CAVE_VIEW_ROCK = { red = 0.17, green = 0.12, blue = 0.09 }
+-- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave views,
+-- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
+-- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color, drawn around its picture.
+local CAVE_VIEW_LOOKS = {
+    { file = "rock", name = "Rock", rock = { red = 0.29, green = 0.20, blue = 0.16 } },
+    { file = "parchment", name = "Parchment", rock = { red = 0.96, green = 0.89, blue = 0.70 } },
+    { file = "strata", name = "Strata", rock = { red = 0.35, green = 0.22, blue = 0.09 } },
+    { file = "lantern", name = "Lantern", rock = { red = 0.12, green = 0.09, blue = 0.08 } },
+    { file = "washes", name = "Washes", rock = { red = 0.50, green = 0.38, blue = 0.26 } },
+}
+addon.CAVE_VIEW_LOOKS = CAVE_VIEW_LOOKS
 local CAVE_LOOKS = {
     { file = "cutaway", name = "Cutaway" },
     { file = "plan", name = "Plan" },
@@ -168,8 +174,8 @@ end
 -- (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high, in the look named lookFile. The texture
 -- keeps the cave it shows and fades to it: leaving a cave fades the last one out.
 local function PlaceCave(texture, zone, cave, lookFile, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
-    if cave and cave ~= texture.cave then
-        texture.cave = cave
+    if cave and (cave ~= texture.cave or lookFile ~= texture.lookFile) then
+        texture.cave, texture.lookFile = cave, lookFile
         texture:SetTexture(zone.tilePath .. "cave" .. cave.index .. "_" .. lookFile)
     end
     local step = (elapsed or CAVE_FADE_SECONDS) / CAVE_FADE_SECONDS
@@ -315,7 +321,8 @@ local function Follow(_, elapsed)
             end
         end
     end
-    PlaceCave(caveMinimap, zone, CaveAt(zone, column, row), CAVE_VIEW_LOOK, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
+    local viewLook = CAVE_VIEW_LOOKS[addon.Settings().caveViewLook]
+    PlaceCave(caveMinimap, zone, CaveAt(zone, column, row), viewLook.file, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
     -- In a cave, what lies above ground fades out as the in-cave view fades in, to the cave's rock.
     local inCave = caveMinimap:IsShown() and caveMinimap.fade or 0
@@ -323,8 +330,8 @@ local function Follow(_, elapsed)
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - inCave) end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - inCave)) end
-    view.background:SetColorTexture(Lerp(BACKGROUND.red, CAVE_VIEW_ROCK.red, inCave),
-        Lerp(BACKGROUND.green, CAVE_VIEW_ROCK.green, inCave), Lerp(BACKGROUND.blue, CAVE_VIEW_ROCK.blue, inCave))
+    view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, inCave),
+        Lerp(BACKGROUND.green, viewLook.rock.green, inCave), Lerp(BACKGROUND.blue, viewLook.rock.blue, inCave))
     ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
     if facing then arrow:SetRotation(facing) end

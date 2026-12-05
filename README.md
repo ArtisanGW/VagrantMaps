@@ -11,7 +11,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Campfires: the campfires, bonfires and braziers (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Plan, Depth (default) or Hill.
-  The minimap fades to an in-cave view while you are inside (the game's own indoor picture, painted)
+- Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
+  Rock (default), Parchment, Strata, Lantern or Washes
 - Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
 - Climb path opacity: how strongly they show (30-100%, 45% by default)
 - Map grain: paper grain over the map (none, 20, 50, 70%)

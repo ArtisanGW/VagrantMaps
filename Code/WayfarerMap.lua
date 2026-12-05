@@ -16,6 +16,8 @@ local DEFAULTS = {
     walkMapGrainStep = 2, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, caveSize = 1,
     -- caveLook 3: Depth, the third of WalkMap.lua's cave looks.
     caveLook = 3,
+    -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
+    caveViewLook = 1,
     -- freeMapIcon 11: the letter W, the last of FreeMap.lua's icons.
     freeMap = false, freeMapIcon = 11, freeMapArrowSize = 40,
 }
