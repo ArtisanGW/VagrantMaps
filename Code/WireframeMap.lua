@@ -73,7 +73,9 @@ local function Follow()
     ShowOutlineTiles(zone, mapID)
     wireframeMap.view:Show()
     local pixelsPerCell = wireframeMap:GetWidth() / (addon.Settings().wireframeMapYards / zone.cellSize)
-    local moving = GetUnitSpeed("player") > 0
+    -- Walking: the player's spot changed since the last frame (GetUnitSpeed is a secret value on forever).
+    local moving = column ~= wireframeMap.lastColumn or row ~= wireframeMap.lastRow
+    wireframeMap.lastColumn, wireframeMap.lastRow = column, row
     if moving then wireframeMap.panColumn, wireframeMap.panRow, wireframeMap.panStart = 0, 0, nil end
     local start = wireframeMap.panStart
     if start and not IsMouseButtonDown("LeftButton") then

@@ -605,12 +605,14 @@ wireframeMapFrame.scripts.OnUpdate()
 local keptX = canvasTopLeft()
 check(not wireframeMapFrame.mouse and keptX == pannedX, "wireframe map: released, the view stays, the mouse goes through again")
 harness.altDown = true
-harness.speed = 7
+local standingPosition = harness.mapPosition
+harness.mapPosition = { standingPosition[1] + 0.001, standingPosition[2] }
 wireframeMapFrame.scripts.OnUpdate()
-local walkingX, walkingY = canvasTopLeft()
-check(walkingX == centeredX and walkingY == centeredY and not wireframeMapFrame.mouse,
+local walkingArrowX, walkingArrowY = arrowOffset()
+check(walkingArrowX == 0 and walkingArrowY == 0 and not wireframeMapFrame.mouse,
     "wireframe map: walking brings it back on you, and Alt no longer takes the mouse")
-harness.altDown, harness.speed = false, 0
+harness.altDown, harness.mapPosition = false, standingPosition
+wireframeMapFrame.scripts.OnUpdate()
 
 -- Zoom keys: Alt + mouse wheel bound once at login, where free; each step 1.25x, held in 350-2800 yards.
 harness.bindings["ALT-MOUSEWHEELDOWN"] = "SOMETHING_ELSE"

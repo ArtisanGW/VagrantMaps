@@ -303,8 +303,9 @@ C_Map = {
 GetPlayerFacing = function() return 0 end
 harness.cursorX, harness.cursorY = 0, 0
 GetCursorPosition = function() return harness.cursorX, harness.cursorY end
-harness.speed, harness.altDown, harness.mouseButtons = 0, false, {}
-GetUnitSpeed = function() return harness.speed end
+harness.altDown, harness.mouseButtons = false, {}
+-- A secret value on forever: comparing it is an error.
+GetUnitSpeed = function() return setmetatable({}, { __lt = function() error("attempt to compare a secret number value") end, __le = function() error("attempt to compare a secret number value") end }) end
 IsAltKeyDown = function() return harness.altDown end
 IsMouseButtonDown = function(button) return harness.mouseButtons[button] or false end
 -- Key bindings: key -> action; SaveBindings counts its calls.
