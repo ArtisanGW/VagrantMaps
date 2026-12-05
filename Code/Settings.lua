@@ -38,6 +38,9 @@ function addon.RegisterSettings()
     addSlider(category, "caveSize", "Cave size",
         "How big the cave entrances show on the walk map.", 0.5, 2, 0.1,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.RefreshWalkMap)
+    addSlider(category, "caveLook", "Cave look",
+        "How the cave you are in shows on the zone map (Shift+M): Cutaway, Plan, Depth or Hill. The minimap shows the inside.", 1, #addon.CAVE_LOOKS, 1,
+        function(value) return addon.CAVE_LOOKS[value].name end, addon.RefreshWalkMap)
     addCheckbox(category, "climbPaths", "Climb paths",
         "Thin brown lines on the minimap: the ways up the mountains you can walk (Walk map on).",
         addon.RefreshWalkMap)

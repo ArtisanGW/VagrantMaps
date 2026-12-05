@@ -153,6 +153,47 @@ WayfarerMapDB.caveSize = 1
 barrensZone.caves = shippedCaves
 walkOverlay.scripts.OnUpdate()
 
+-- Cave insides: nothing until the player is indoors over a cave's floor; then the minimap fades to the
+-- in-cave view (the outdoor picture fades out), and leaving fades it back.
+local function shownCaveInsides(look)
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find("WalkMap\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
+        end
+    end
+    return found
+end
+local playerColumn, playerRow = harness.addon.PlayerCell(barrensZone, 1413)
+local shippedCaveInsides = barrensZone.caveInsides
+barrensZone.caveInsides = { { index = 7, row = playerRow - 50, column = playerColumn - 60, size = 256,
+    floorTop = playerRow - 20, floorLeft = playerColumn - 20, floorBottom = playerRow + 20, floorRight = playerColumn + 20 } }
+local function firstTile()
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find("WalkMap\\Zone1413_%d") then return texture end
+        end
+    end
+end
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
+check(#shownCaveInsides("view") == 0 and firstTile().alpha == 1, "cave insides: outdoors over a cave, nothing drawn")
+harness.indoors = true
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
+local caveView = shownCaveInsides("view")[1]
+check(caveView and math.abs(caveView.alpha - 0.5) < 1e-9 and math.abs(firstTile().alpha - 0.5) < 1e-9,
+    "cave insides: indoors, the in-cave view fades in as the outdoor picture fades out")
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(caveView.alpha == 1 and firstTile().alpha == 0
+    and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
+    "cave insides: fully in, only the in-cave view, its picture 256 cells wide")
+harness.indoors = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(#shownCaveInsides("view") == 0 and firstTile().alpha == 1, "cave insides: out again, the outdoor picture back")
+barrensZone.caveInsides = shippedCaveInsides
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
+
 -- Climb paths: off by default; on, one faded tile per climbTiles key over the picture tile of that key.
 local function shownClimbTiles()
     local found = {}
@@ -213,6 +254,24 @@ harness.addon.RefreshWalkMap()
 check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
 check(#shownPins(zoneLayer) == 2, "dungeon pins: on the zone map too")
+
+-- Cave insides on the zone map: only while inside, in the Cave look slider's look (Depth by default).
+local zoneColumn, zoneRow = harness.addon.PlayerCell(barrensZone, 1413)
+barrensZone.caveInsides = { { index = 7, row = zoneRow - 50, column = zoneColumn - 60, size = 256,
+    floorTop = zoneRow - 20, floorLeft = zoneColumn - 20, floorBottom = zoneRow + 20, floorRight = zoneColumn + 20 } }
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+check(#shownCaveInsides("depth") == 0, "cave insides: zone map, outdoors, no cave drawn")
+harness.indoors = true
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+check(WayfarerMapDB.caveLook == 3 and #shownCaveInsides("depth") == 1, "cave insides: zone map, inside, the Depth look")
+WayfarerMapDB.caveLook = 1
+harness.addon.RefreshWalkMap()
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("depth") == 0, "cave insides: zone map, the Cutaway look")
+WayfarerMapDB.caveLook = 3
+harness.indoors = false
+barrensZone.caveInsides = shippedCaveInsides
+harness.addon.RefreshWalkMap()
 barrensZone.dungeons = shippedDungeons
 
 -- On the minimap: on by default; off hides the minimap overlay but leaves the zone map.

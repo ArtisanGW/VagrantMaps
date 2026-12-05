@@ -10,6 +10,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Dungeon pins: the dungeon and raid entrances
 - Campfires: the campfires, bonfires and braziers (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
+- Cave look: how the cave you are in shows on the zone map: Cutaway, Plan, Depth (default) or Hill.
+  The minimap fades to an in-cave view while you are inside (the game's own indoor picture, painted)
 - Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
 - Climb path opacity: how strongly they show (30-100%, 45% by default)
 - Map grain: paper grain over the map (none, 20, 50, 70%)
@@ -24,7 +26,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 
 DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
 cuts it into `Code/Media/WalkMap` tiles (.blp only) and writes `Code/WalkMap/Zone<uiMapID>.lua`
-(where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles), and the free
+(where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
+`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py), and the free
 map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
 
 ## Tests

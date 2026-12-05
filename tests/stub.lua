@@ -244,6 +244,9 @@ end
 
 -- The walk map: the minimap, the player's map position, and the zone map (Shift+M).
 Clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+Lerp = function(startValue, endValue, amount) return startValue + (endValue - startValue) * amount end
+-- harness.indoors: the player is indoors (a cave, a building).
+IsIndoors = function() return harness.indoors == true end
 CreateFromMixins = function(...)
     local object = {}
     for _, mixin in ipairs({ ... }) do for key, value in pairs(mixin) do object[key] = value end end
