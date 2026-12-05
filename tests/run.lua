@@ -544,6 +544,21 @@ for _ = 1, 20 do WayfarerMap_ZoomWireframeMap(1) end
 check(WayfarerMapDB.wireframeMapYards == 350, "wireframe map: zoom in stops at 350 yards")
 WayfarerMapDB.wireframeMapYards = 1400
 
+-- The same pins as the minimap: a cave and a dungeon over the outlines, cut by the round view.
+barrens.caves = { { row = 10, column = 20, angle = 90 } }
+barrens.dungeons = { { row = 30, column = 40, kind = "dungeon" } }
+wireframeMapFrame.scripts.OnUpdate()
+local wireframePins = {}
+for _, texture in ipairs(wireframeMapFrame.canvas.textures) do
+    local file = rawget(texture, "texture")
+    if texture.shown and file and (file:find("WalkMap\\cave.png", 1, true) or file:find("WalkMap\\dungeon.png", 1, true)) then
+        wireframePins[#wireframePins + 1] = texture
+    end
+end
+check(#wireframePins == 2, "wireframe map: the cave and dungeon pins show on it")
+barrens.caves, barrens.dungeons = nil, nil
+wireframeMapFrame.scripts.OnUpdate()
+
 -- A zone exported before the outlines: nothing drawn.
 barrens.outlineTileSize = nil
 wireframeMapFrame.scripts.OnUpdate()

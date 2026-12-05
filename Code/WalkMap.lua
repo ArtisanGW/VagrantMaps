@@ -274,6 +274,7 @@ end
 addon.PlayerCell = PlayerCell
 addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
+addon.PlacePins = PlacePins
 
 -- Minimap ------------------------------------------------------------------
 
