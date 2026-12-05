@@ -355,12 +355,15 @@ local function Follow(_, elapsed)
     local viewLook = CAVE_VIEW_LOOKS[addon.Settings().caveViewLook]
     PlaceCave(caveMinimap, zone, CaveAt(zone, column, row), viewLook.file, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
-    -- In a cave, what lies above ground fades out as the in-cave view fades in, to the cave's rock.
+    -- In a cave, the fade dips through the cave's rock: what lies above ground fades to it in the fade's
+    -- first half, the in-cave view fades in from it in the second. Both at once showed the view's square.
     local inCave = caveMinimap:IsShown() and caveMinimap.fade or 0
+    local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
+    caveMinimap:SetAlpha(caveFade)
     for _, tileList in ipairs({ tiles, minimapPins }) do
-        for _, tile in ipairs(tileList) do tile:SetAlpha(1 - inCave) end
+        for _, tile in ipairs(tileList) do tile:SetAlpha(1 - outdoorFade) end
     end
-    for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - inCave)) end
+    for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
     local shownCave = caveMinimap:IsShown() and caveMinimap.cave
@@ -378,12 +381,12 @@ local function Follow(_, elapsed)
         caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
         caveExit:SetSize(size, size)
         caveExit:SetRotation(math.rad(caveExitSpot.angle))
-        caveExit:SetAlpha(inCave)
+        caveExit:SetAlpha(caveFade)
         caveExit:Show()
     end
     for index = #exits + 1, #caveExits do caveExits[index]:Hide() end
-    view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, inCave),
-        Lerp(BACKGROUND.green, viewLook.rock.green, inCave), Lerp(BACKGROUND.blue, viewLook.rock.blue, inCave))
+    view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, outdoorFade),
+        Lerp(BACKGROUND.green, viewLook.rock.green, outdoorFade), Lerp(BACKGROUND.blue, viewLook.rock.blue, outdoorFade))
     ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
     if facing then arrow:SetRotation(facing) end

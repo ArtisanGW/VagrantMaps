@@ -193,10 +193,13 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: outdoors over a cave, nothing drawn")
 harness.indoors = true
-walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 local caveView = shownCaveInsides("rock")[1]
-check(caveView and math.abs(caveView.alpha - 0.5) < 1e-9 and math.abs(firstTile().alpha - 0.5) < 1e-9,
-    "cave insides: indoors, the in-cave view fades in as the outdoor picture fades out")
+check(caveView and caveView.alpha == 0 and math.abs(firstTile().alpha - 0.5) < 1e-9,
+    "cave insides: indoors, first the outdoor picture fades to the cave's rock")
+walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
+check(math.abs(caveView.alpha - 0.5) < 1e-9 and firstTile().alpha == 0,
+    "cave insides: then the in-cave view fades in from the rock")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
