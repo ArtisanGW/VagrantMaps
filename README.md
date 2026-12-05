@@ -15,12 +15,17 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Map grain: paper grain over the map (none, 20, 50, 70%)
 - Zone map zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
 - Zone map size: the zone map size, also by the drag handle in its bottom right corner
+- Free map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
+  outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
+- Button icon: the free map button's picture: the letter W (default) or a game icon
+- Free map arrow: the size of your arrow on the free map (16-64 px, 40 by default)
 
 ## Where the pictures come from
 
 DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
 cuts it into `Code/Media/WalkMap` tiles (.blp only) and writes `Code/WalkMap/Zone<uiMapID>.lua`
-(where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles). `dev/export_all.py` does every zone.
+(where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles), and the free
+map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
 
 ## Tests
 

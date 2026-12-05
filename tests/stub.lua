@@ -61,8 +61,30 @@ local function newFrame(frameType, parent)
         self.scripts[scriptName] = handler
         if scriptName == "OnEvent" then self.onEvent = handler end
     end
-    function frame:Show() self.shown = true end
-    function frame:Hide() self.shown = false end
+    -- Show and Hide run the OnShow and OnHide scripts (and their hooks) when the state changes.
+    function frame:Show()
+        if not self.shown and self.scripts.OnShow then self.scripts.OnShow(self) end
+        self.shown = true
+    end
+    function frame:Hide()
+        if self.shown and self.scripts.OnHide then self.scripts.OnHide(self) end
+        self.shown = false
+    end
+    function frame:SetShown(shown) if shown then self:Show() else self:Hide() end end
+    function frame:HookScript(scriptName, hook)
+        local original = self.scripts[scriptName]
+        self.scripts[scriptName] = function(...)
+            if original then original(...) end
+            hook(...)
+        end
+    end
+    function frame:GetHeight() return rawget(self, "height") or 0 end
+    function frame:GetFrameStrata() return rawget(self, "strata") or "MEDIUM" end
+    function frame:GetFontString()
+        self.fontString = rawget(self, "fontString") or newRegion()
+        return self.fontString
+    end
+    function frame:SetText(text) self:GetFontString():SetText(text) end
     function frame:GetParent() return self.parent end
     function frame:SetParent(newParent) self.parent = newParent end
     function frame:IsForbidden() return false end
@@ -282,6 +304,9 @@ function harness.loadZoneMap(childWidth)
     function map:GetPinFrameLevelsManager() return { GetValidFrameLevel = function() return 3 end } end
     function map:GetMapID() return scroll.mapID end
     function map:GetGlobalAlpha() return 1 end
+    map.BorderFrame = newFrame("Frame", map)
+    map.BorderFrame.strata = "HIGH"
+    map.BorderFrame.CloseButton = newFrame("Button", map.BorderFrame)
     BattlefieldMapFrame = map
     local tab = newFrame("Button", UIParent)
     tab.dragButtons = { "LeftButton" }
@@ -291,6 +316,11 @@ function harness.loadZoneMap(childWidth)
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
     return map
 end
+
+-- The game's Shift+M: opens the zone map, or closes it.
+BattlefieldMap_ToggleUI = function() BattlefieldMapFrame:SetShown(not BattlefieldMapFrame:IsShown()) end
+GameTooltip = newFrame("Frame", UIParent)
+GameTooltip.shown = false
 
 -- Dragging a frame's Edit Mode box: where the game leaves it after the drag.
 function harness.drag(frame, point, relativePoint, x, y)

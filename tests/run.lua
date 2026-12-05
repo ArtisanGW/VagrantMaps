@@ -270,6 +270,89 @@ harness.addon.SetZoneMapLocked(false)
 check(BattlefieldMapOptions.locked == false and harness.addon.IsZoneMapLocked() == false,
     "zone map tab: unlocking sets the game's lock")
 
+-- Free map: off by default, no button on the zone map.
+local freeMapButton
+for _, frame in ipairs(harness.frames) do
+    if frame.parent == zoneMap and frame.scripts.OnEnter then freeMapButton = frame end
+end
+check(WayfarerMapDB.freeMap == false and WayfarerMapDB.freeMapIcon == 11 and freeMapButton and not freeMapButton.shown,
+    "free map: off by default, its zone map button hidden")
+
+-- On: the button left of the zone map's close button, the letter W by default.
+WayfarerMapDB.freeMap = true
+harness.addon.RefreshFreeMap()
+local buttonPoint, buttonRelative, buttonRelativePoint = freeMapButton:GetPoint(1)
+local buttonIcon, buttonLetter = freeMapButton.textures[2], freeMapButton.fontStrings[1]
+check(freeMapButton.shown and buttonPoint == "RIGHT" and buttonRelative == zoneMap.BorderFrame.CloseButton
+    and buttonRelativePoint == "LEFT" and freeMapButton.strata == "HIGH",
+    "free map: on, its button left of the zone map's close button, above the border")
+check(buttonLetter.shown and buttonLetter.text == "W" and not buttonIcon.shown, "free map: the button shows W by default")
+
+-- The Button icon slider: a game icon instead of the W.
+WayfarerMapDB.freeMapIcon = 2
+harness.addon.RefreshFreeMap()
+check(buttonIcon.shown and not buttonLetter.shown and buttonIcon.texture == "Interface\\Icons\\Ability_Hunter_Pathfinding",
+    "free map: Button icon 2 shows Pathfinding")
+check(harness.addon.FREE_MAP_ICONS[#harness.addon.FREE_MAP_ICONS].name == "W"
+    and #harness.addon.FREE_MAP_ICONS == 11,
+    "free map: 11 icon choices, the last the letter W")
+
+-- A click: the free map instead of the zone map, the outline tiles of The Barrens around the player.
+barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns = 2048, 5, 7
+barrens.outlineFlatTiles = { ["0_0"] = { 0, 0, 0, 0 } }
+zoneMap:Show()
+freeMapButton.scripts.OnClick(freeMapButton)
+local freeMapFrame
+for _, frame in ipairs(harness.frames) do
+    if frame.parent == UIParent and frame.strata == "BACKGROUND" then freeMapFrame = frame end
+end
+freeMapFrame.width = 720
+freeMapFrame.scripts.OnUpdate()
+local outlineFiles, outlineFlat = 0, 0
+for _, frame in ipairs(harness.frames) do
+    for _, texture in ipairs(frame.textures) do
+        local file = rawget(texture, "texture")
+        if texture.shown and file and file:find("WalkMap\\Zone1413_outline_", 1, true) then outlineFiles = outlineFiles + 1 end
+        if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[4] == 0 then outlineFlat = outlineFlat + 1 end
+    end
+end
+check(freeMapFrame.shown and not zoneMap.shown and WayfarerMapDB.freeMapOpen == true,
+    "free map: the button opens it and closes the zone map")
+check(outlineFiles == 34 and outlineFlat == 1, "free map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
+check(freeMapFrame.backButton.shown, "free map: its Zone map button shows above it")
+local backPoint = freeMapFrame.backButton.points[1]
+check(backPoint[1] == "BOTTOM" and backPoint[2] == freeMapFrame and backPoint[3] == "TOP",
+    "free map: the Zone map button sits on its top edge, clear of the gamepad UI")
+
+-- A zone exported before the outlines: nothing drawn.
+barrens.outlineTileSize = nil
+freeMapFrame.scripts.OnUpdate()
+check(not freeMapFrame.view.shown, "free map: no outlines for the zone, nothing drawn")
+barrens.outlineTileSize = 2048
+freeMapFrame.scripts.OnUpdate()
+
+-- Shift+M opens the zone map: the free map gives way.
+BattlefieldMap_ToggleUI()
+check(zoneMap.shown and not freeMapFrame.shown and WayfarerMapDB.freeMapOpen == nil and not freeMapFrame.backButton.shown,
+    "free map: Shift+M closes it")
+
+-- Its Zone map button switches back.
+freeMapButton.scripts.OnClick(freeMapButton)
+freeMapFrame.backButton.scripts.OnClick()
+check(zoneMap.shown and not freeMapFrame.shown, "free map: its Zone map button brings the zone map back")
+
+-- The Free map arrow slider.
+WayfarerMapDB.freeMapArrowSize = 48
+harness.addon.RefreshFreeMap()
+check(freeMapFrame.arrow.width == 48, "free map: the arrow slider sizes the arrow")
+
+-- Off: no button, no free map.
+freeMapButton.scripts.OnClick(freeMapButton)
+WayfarerMapDB.freeMap = false
+harness.addon.RefreshFreeMap()
+check(not freeMapButton.shown and not freeMapFrame.shown, "free map: off, button and free map hidden")
+barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
+
 if failures > 0 then
     print(failures .. " test(s) failed")
     os.exit(1)

@@ -117,13 +117,15 @@ local function CurrentZone()
 end
 
 -- A tile of one flat color (open sea, empty backdrop) is not shipped: its color is drawn instead.
-local function ShowTile(tile, zone, tileRow, tileColumn)
+-- layerName: "" for the painted picture, "outline_" for the free map's outlines (FreeMap.lua);
+-- flatTiles: that layer's flat tiles from the zone's Lua.
+local function ShowTile(tile, zone, tileRow, tileColumn, layerName, flatTiles)
     local key = tileRow .. "_" .. tileColumn
-    local color = zone.flatTiles and zone.flatTiles[key]
+    local color = flatTiles and flatTiles[key]
     if color then
         tile:SetColorTexture(color[1], color[2], color[3], color[4])
     else
-        tile:SetTexture(zone.tilePath .. key)
+        tile:SetTexture(zone.tilePath .. layerName .. key)
     end
 end
 
@@ -179,6 +181,11 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     for index = #spots + 1, #pins do pins[index]:Hide() end
 end
 
+-- Shared with the free map (FreeMap.lua).
+addon.PlayerCell = PlayerCell
+addon.CurrentZone = CurrentZone
+addon.ShowTile = ShowTile
+
 -- Minimap ------------------------------------------------------------------
 
 local function ShowZoneTiles(zone, zoneID)
@@ -195,7 +202,7 @@ local function ShowZoneTiles(zone, zoneID)
                 tile:AddMaskTexture(overlay.mask)
                 tiles[index] = tile
             end
-            ShowTile(tile, zone, tileRow, tileColumn)
+            ShowTile(tile, zone, tileRow, tileColumn, "", zone.flatTiles)
             tile.tileRow, tile.tileColumn = tileRow, tileColumn
             tile:Show()
         end
@@ -341,7 +348,7 @@ function zoneMapProvider:RefreshAllData()
             index = index + 1
             local tile = self.tiles[index] or self.layer:CreateTexture(nil, "ARTWORK")
             self.tiles[index] = tile
-            ShowTile(tile, zone, tileRow, tileColumn)
+            ShowTile(tile, zone, tileRow, tileColumn, "", zone.flatTiles)
             tile:ClearAllPoints()
             tile:SetPoint("TOPLEFT", self.layer, "TOPLEFT",
                 left * mapWidth + tileColumn * tileWidth, -(top * mapHeight + tileRow * tileHeight))

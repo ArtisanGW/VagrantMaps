@@ -61,6 +61,7 @@ Code/WalkMap/Zone2548.lua
 Code/WalkMap/Zone2652.lua
 Code/WalkMap/Zone2665.lua
 Code/WalkMap.lua
+Code/FreeMap.lua
 Code/ZoneMapSize.lua
 Code/ZoneMapTab.lua
 Code/Settings.lua

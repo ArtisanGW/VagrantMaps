@@ -18,6 +18,13 @@ addon.walkMapZones[1418] = {
     -- Tiles of one flat color, not shipped: the addon draws the color (red, green, blue, alpha).
     flatTiles = {
     },
+    -- The free map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
+    -- outlineTileSize cells wide; the flat ones (one color) not shipped.
+    outlineTileSize = 2048,
+    outlineTileRows = 2,
+    outlineTileColumns = 2,
+    outlineFlatTiles = {
+    },
     -- Dungeon and raid entrances: where their pins go, in cells from the picture's top left.
     dungeons = {
         { row = 682.0, column = 1505.0, kind = "dungeon" },
