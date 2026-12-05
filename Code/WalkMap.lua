@@ -25,14 +25,15 @@ local ARROW_SIZE = 24
 local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
 -- Paper grain is a tiled texture laid over the map (not baked into the tiles). The Map grain slider
 -- picks none or one of GRAIN_STRENGTHS, each its own texture (GRAIN_TEXTURES) with the strength baked in
--- (DevTools terrain_map/make_grain.py): drawn with "MOD", each texel multiplies the map under it,
--- and MOD ignores the texture alpha. GRAIN_TILE_PIXELS is how many canvas pixels one grain tile
--- spans (map-fixed).
+-- (DevTools terrain_map/make_grain.py): black with the shade in its alpha, drawn with the normal
+-- blend, so it darkens the map under it. Not "MOD": MOD ignores alpha, so the round minimap mask
+-- could not cut it and the grain showed square. GRAIN_TILE_PIXELS is how many canvas pixels one
+-- grain tile spans (map-fixed).
 local GRAIN_STRENGTHS = { 20, 50, 70 }
 local GRAIN_TEXTURES = {
-    [20] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_20.png",
-    [50] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_50.png",
-    [70] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_70.png",
+    [20] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_20.png",
+    [50] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_50.png",
+    [70] = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade_70.png",
 }
 addon.GRAIN_STRENGTHS = GRAIN_STRENGTHS
 local GRAIN_TILE_PIXELS = 170
@@ -278,9 +279,8 @@ local function Build()
     background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
     background:AddMaskTexture(overlay.mask)
     canvas = CreateFrame("Frame", nil, view)
-    -- Grain over the map tiles, inside the round mask, multiplying what is under it.
+    -- Grain over the map tiles, inside the round mask, darkening what is under it.
     grainMinimap = canvas:CreateTexture(nil, "OVERLAY")
-    grainMinimap:SetBlendMode("MOD")
     grainMinimap:AddMaskTexture(overlay.mask)
     -- Its own frame above the canvas: a child frame draws over its parent's textures.
     local arrowFrame = CreateFrame("Frame", nil, view)
@@ -327,7 +327,6 @@ function zoneMapProvider:OnAdded(map)
     self.tiles = {}
     self.pins = {}
     self.grain = self.layer:CreateTexture(nil, "OVERLAY")
-    self.grain:SetBlendMode("MOD")
 end
 
 function zoneMapProvider:RefreshAllData()
