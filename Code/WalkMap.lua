@@ -132,6 +132,15 @@ local function MinimapYards()
     return MINIMAP_YARDS[Minimap:GetZoom()] or MINIMAP_YARDS[0]
 end
 
+-- The minimap's width in yards outdoors, kept while the player is outdoors: indoors the game zooms its
+-- minimap in, and the cave exit pins keep the size the cave pins have outdoors.
+local outdoorMinimapYards
+local function OutdoorMinimapYards()
+    if outdoorMinimapYards then return outdoorMinimapYards end
+    -- Logged in indoors: the outdoor zoom level the game keeps.
+    return MINIMAP_YARDS[tonumber(GetCVar("minimapZoom"))] or MINIMAP_YARDS[0]
+end
+
 local function MinimapYardsPerScreenPixel()
     return MinimapYards() / (Minimap:GetWidth() * Minimap:GetEffectiveScale())
 end
@@ -310,7 +319,9 @@ local function Follow(_, elapsed)
     if shownZoneID ~= mapID then caveMinimap.cave, caveMinimap.fade = nil, 0 end
     ShowZoneTiles(zone, mapID)
     view:Show()
-    local pixelsPerCell = overlay:GetWidth() / (MinimapYards() / zone.cellSize)
+    local minimapYards = MinimapYards()
+    if not IsIndoors() then outdoorMinimapYards = minimapYards end
+    local pixelsPerCell = overlay:GetWidth() / (minimapYards / zone.cellSize)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)
     canvas:SetSize(zone.width * pixelsPerCell, zone.height * pixelsPerCell)
@@ -333,10 +344,11 @@ local function Follow(_, elapsed)
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - inCave) end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - inCave)) end
-    -- The ways out: the cave's own pin at each of its mouths, in inverted colors.
+    -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
+    -- cave pins outdoors (the minimap zooms in indoors).
     local shownCave = caveMinimap:IsShown() and caveMinimap.cave
     local exits = shownCave and shownCave.exits or {}
-    local size = CAVE_PIN_YARDS * addon.Settings().caveSize / zone.cellSize * pixelsPerCell
+    local size = CAVE_PIN_YARDS * addon.Settings().caveSize * overlay:GetWidth() / OutdoorMinimapYards()
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
         if not caveExit then

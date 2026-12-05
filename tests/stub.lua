@@ -247,6 +247,9 @@ Clamp = function(value, minimum, maximum) return math.min(math.max(value, minimu
 Lerp = function(startValue, endValue, amount) return startValue + (endValue - startValue) * amount end
 -- harness.indoors: the player is indoors (a cave, a building).
 IsIndoors = function() return harness.indoors == true end
+-- harness.cvars: the game's settings by name (strings).
+harness.cvars = {}
+GetCVar = function(name) return harness.cvars[name] end
 CreateFromMixins = function(...)
     local object = {}
     for _, mixin in ipairs({ ... }) do for key, value in pairs(mixin) do object[key] = value end end

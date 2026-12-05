@@ -208,6 +208,14 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
+local caveViewWidthOut = caveView.width
+Minimap.zoom = 4  -- the game zooms its minimap in indoors
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+local outdoorPinWidth = 35 * WayfarerMapDB.caveSize * walkOverlay:GetWidth() / 466.67
+check(math.abs(shownCaveExits()[1].width - outdoorPinWidth) < 1e-6
+    and math.abs(caveView.width / caveViewWidthOut - 466.67 / 200) < 1e-6,
+    "cave insides: the minimap zoomed in, the exit pins keep the outdoor cave pin size")
+Minimap.zoom = 0
 WayfarerMapDB.caveViewLook = 4
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
