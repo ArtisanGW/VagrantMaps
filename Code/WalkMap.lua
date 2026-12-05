@@ -10,6 +10,13 @@
 -- On our zones it opens on the player, zoomed out a set number of times from
 -- the minimap (yards per screen pixel; the Zone map zoom out slider, 2-7x),
 -- and pans after the player as they move (a drag looks around until then).
+-- Fog of war (Whole map checkbox off, its default): as on the game map, only
+-- the parts the character discovered show the picture; the rest is painted fog,
+-- the zone's own and the neighbouring zones' alike. The game says what was
+-- discovered (C_MapExplorationInfo, the pieces of art its own maps draw there);
+-- each piece masks a copy of the picture over the fog. Where no zone map can
+-- ever be discovered (the open sea) there is no fog. The minimap has no fog,
+-- as in the game.
 -- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
 -- painted marks, drawn over the picture instead of painted into it. Campfires,
 -- bonfires, pyres and ground braziers too (Campfires checkbox, off by default),
@@ -37,6 +44,13 @@ local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
 -- grain tile spans (map-fixed).
 local GRAIN_TEXTURE = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade.png"
 local GRAIN_TILE_PIXELS = 170
+-- The painted fog over the undiscovered parts of the zone map (Art/Tools/fog/export_fog.py), bottom to
+-- top: the zone's ground colour, blurred to one wash (FOG_FOLDER Zone<id>_color.png, stretched over the
+-- map); a watercolour wash (wash.png, stretched over the map's width); smaller washes (detail.png,
+-- seamless, FOG_DETAIL_PIXELS canvas pixels a tile, map-fixed). All three are masked by
+-- Zone<id>_explorable.png: where any zone map can be discovered (no fog on the open sea).
+local FOG_FOLDER = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Fog\\"
+local FOG_DETAIL_PIXELS = 590
 -- The pin pictures (DevTools terrain_map/export_wayfarermap.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
 -- FIRE_PIN_YARDS: the fire picture's width in yards, twice the flame's height.
@@ -466,37 +480,203 @@ function zoneMapProvider:OnAdded(map)
     local background = self.layer:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(self.layer)
     background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
+    -- The fog, over the whole picture (BORDER: above the tiles, below the discovered copies).
+    self.explorableMask = self.layer:CreateMaskTexture()
+    self.explorableMask:SetAllPoints(self.layer)
+    self.fogColor = self.layer:CreateTexture(nil, "BORDER", nil, 0)
+    self.fogWash = self.layer:CreateTexture(nil, "BORDER", nil, 1)
+    self.fogWash:SetTexture(FOG_FOLDER .. "wash.png")
+    self.fogDetail = self.layer:CreateTexture(nil, "BORDER", nil, 2)
+    self.fogDetail:SetTexture(FOG_FOLDER .. "detail.png", "REPEAT", "REPEAT")
+    self.fogTextures = { self.fogColor, self.fogWash, self.fogDetail }
+    for _, texture in ipairs(self.fogTextures) do
+        texture:SetAllPoints(self.layer)
+        texture:AddMaskTexture(self.explorableMask)
+    end
     self.tiles = {}
+    -- One per piece of discovered art: its mask, and the copies of our tiles under it.
+    self.exploredPieces = {}
     self.pins = {}
     self.grain = self.layer:CreateTexture(nil, "OVERLAY")
     self.cave = self.layer:CreateTexture(nil, "ARTWORK", nil, 2)
 end
 
+-- A new area discovered while the zone map is open.
+function zoneMapProvider:OnShow()
+    self:RegisterEvent("MAP_EXPLORATION_UPDATED")
+    self:ApplyDefaultZoom()
+end
+
+function zoneMapProvider:OnHide()
+    self:UnregisterEvent("MAP_EXPLORATION_UPDATED")
+end
+
+function zoneMapProvider:OnEvent(event)
+    if event == "MAP_EXPLORATION_UPDATED" then self:RefreshAllData() end
+end
+
+-- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
+local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
+    ShowTile(tile, zone, place.row, place.column, "", zone.flatTiles)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
+    tile:SetSize(tileWidth, tileHeight)
+    tile:Show()
+end
+
+-- The smallest file side (a power of two, 16 at least) that holds a piece this many pixels long:
+-- the game's art pieces are stored in such files, the rest of the file left empty.
+local function FileSide(pixels)
+    local side = 16
+    while side < pixels do side = side * 2 end
+    return side
+end
+
+-- The continent a zone map is on (its rectangle there places the neighbours' pieces); nil if none.
+local function ContinentOf(mapID)
+    local info = C_Map.GetMapInfo(mapID)
+    while info and info.mapType ~= Enum.UIMapType.Continent do
+        info = info.parentMapID and C_Map.GetMapInfo(info.parentMapID)
+    end
+    return info and info.mapID
+end
+
+-- The zone maps whose rectangle overlaps this one's, this one first: each with its rectangle on this
+-- map (0-1, may run past it). Their discovered parts are drawn here too.
+local function OverlappingMaps(mapID)
+    local found = { { mapID = mapID, left = 0, right = 1, top = 0, bottom = 1 } }
+    local continentID = ContinentOf(mapID)
+    local left, right, top, bottom
+    if continentID then left, right, top, bottom = C_Map.GetMapRectOnMap(mapID, continentID) end
+    if left and right > left and bottom > top then
+        for _, child in ipairs(C_Map.GetMapChildrenInfo(continentID, Enum.UIMapType.Zone) or {}) do
+            local otherLeft, otherRight, otherTop, otherBottom = C_Map.GetMapRectOnMap(child.mapID, continentID)
+            if child.mapID ~= mapID and otherLeft and otherLeft < right and left < otherRight
+                and otherTop < bottom and top < otherBottom then
+                local width, height = right - left, bottom - top
+                found[#found + 1] = { mapID = child.mapID,
+                    left = (otherLeft - left) / width, right = (otherRight - left) / width,
+                    top = (otherTop - top) / height, bottom = (otherBottom - top) / height }
+            end
+        end
+    end
+    return found
+end
+
+-- The discovered parts of the map and of its neighbours, as the game's own maps draw them
+-- (MapExplorationDataProvider): each explored area is art cut in tiles of the map art layer's tile
+-- size; one entry per tile, in this map's canvas pixels. Areas shown only under the mouse are left out.
+local function ExploredPieces(map)
+    local pieces = {}
+    local mapWidth, mapHeight = map:GetCanvas():GetSize()
+    for _, other in ipairs(OverlappingMaps(map:GetMapID())) do
+        local explored = C_MapExplorationInfo.GetExploredMapTextures(other.mapID)
+        local layers = C_Map.GetMapArtLayers(other.mapID)
+        local layerIndex = other.mapID == map:GetMapID() and map:GetCanvasContainer():GetCurrentLayerIndex() or 1
+        local layer = explored and layers and layers[layerIndex]
+        if layer then
+            -- The other map's art pixels in this map's canvas pixels.
+            local scaleX = (other.right - other.left) * mapWidth / layer.layerWidth
+            local scaleY = (other.bottom - other.top) * mapHeight / layer.layerHeight
+            local shiftX, shiftY = other.left * mapWidth, other.top * mapHeight
+            for _, area in ipairs(explored) do
+                if not area.isShownByMouseOver then
+                    local columns = math.ceil(area.textureWidth / layer.tileWidth)
+                    local rows = math.ceil(area.textureHeight / layer.tileHeight)
+                    for row = 1, rows do
+                        for column = 1, columns do
+                            local left = area.offsetX + layer.tileWidth * (column - 1)
+                            local top = area.offsetY + layer.tileHeight * (row - 1)
+                            local width = math.min(layer.tileWidth, area.textureWidth - layer.tileWidth * (column - 1))
+                            local height = math.min(layer.tileHeight, area.textureHeight - layer.tileHeight * (row - 1))
+                            pieces[#pieces + 1] = { file = area.fileDataIDs[(row - 1) * columns + column],
+                                left = shiftX + left * scaleX, top = shiftY + top * scaleY,
+                                width = width * scaleX, height = height * scaleY,
+                                fileWidth = FileSide(width) * scaleX, fileHeight = FileSide(height) * scaleY }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return pieces
+end
+
+-- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches.
+function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
+    local index = 0
+    for _, piece in ipairs(ExploredPieces(self:GetMap())) do
+        local touched = {}
+        for _, place in ipairs(places) do
+            if place.left < piece.left + piece.width and piece.left < place.left + tileWidth
+                and place.top < piece.top + piece.height and piece.top < place.top + tileHeight then
+                touched[#touched + 1] = place
+            end
+        end
+        -- A piece past the picture (far in a neighbouring zone) has nothing to show.
+        if #touched > 0 then
+            index = index + 1
+            local slot = self.exploredPieces[index]
+            if not slot then
+                slot = { mask = self.layer:CreateMaskTexture(), tiles = {} }
+                self.exploredPieces[index] = slot
+            end
+            slot.mask:SetTexture(piece.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            slot.mask:ClearAllPoints()
+            slot.mask:SetPoint("TOPLEFT", self.layer, "TOPLEFT", piece.left, -piece.top)
+            slot.mask:SetSize(piece.fileWidth, piece.fileHeight)
+            for count, place in ipairs(touched) do
+                local tile = slot.tiles[count]
+                if not tile then
+                    tile = self.layer:CreateTexture(nil, "ARTWORK")
+                    tile:AddMaskTexture(slot.mask)
+                    slot.tiles[count] = tile
+                end
+                PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
+            end
+        end
+    end
+end
+
 function zoneMapProvider:RefreshAllData()
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
+    local settings = addon.Settings()
     for _, tile in ipairs(self.tiles) do tile:Hide() end
+    for _, slot in ipairs(self.exploredPieces) do
+        for _, tile in ipairs(slot.tiles) do tile:Hide() end
+    end
     for _, pin in ipairs(self.pins) do pin:Hide() end
-    if not (addon.Settings().walkMap and zone) then
+    if not (settings.walkMap and zone) then
         self.layer:Hide()
         return
     end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local tileWidth, tileHeight = zone.tileSize * cellWidth * mapWidth, zone.tileSize * cellHeight * mapHeight
-    local index = 0
+    local places = {}
     for tileRow = 0, zone.tileRows - 1 do
         for tileColumn = 0, zone.tileColumns - 1 do
-            index = index + 1
-            local tile = self.tiles[index] or self.layer:CreateTexture(nil, "ARTWORK")
-            self.tiles[index] = tile
-            ShowTile(tile, zone, tileRow, tileColumn, "", zone.flatTiles)
-            tile:ClearAllPoints()
-            tile:SetPoint("TOPLEFT", self.layer, "TOPLEFT",
-                left * mapWidth + tileColumn * tileWidth, -(top * mapHeight + tileRow * tileHeight))
-            tile:SetSize(tileWidth, tileHeight)
-            tile:Show()
+            places[#places + 1] = { row = tileRow, column = tileColumn,
+                left = left * mapWidth + tileColumn * tileWidth, top = top * mapHeight + tileRow * tileHeight }
         end
+    end
+    for index, place in ipairs(places) do
+        local tile = self.tiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 1)
+        self.tiles[index] = tile
+        PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
+    end
+    for _, texture in ipairs(self.fogTextures) do texture:SetShown(not settings.wholeMap) end
+    if not settings.wholeMap then
+        local mapID = map:GetMapID()
+        self.explorableMask:SetTexture(FOG_FOLDER .. "Zone" .. mapID .. "_explorable.png",
+            "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        self.fogColor:SetTexture(FOG_FOLDER .. "Zone" .. mapID .. "_color.png")
+        -- wash.png is square and spans the map's width; detail.png repeats.
+        self.fogWash:SetTexCoord(0, 1, 0, mapHeight / mapWidth)
+        local repeats = mapWidth / FOG_DETAIL_PIXELS
+        self.fogDetail:SetTexCoord(0, repeats, 0, repeats * mapHeight / mapWidth)
+        self:ShowExplored(zone, places, tileWidth, tileHeight)
     end
     PlacePins(self.pins, self.layer, zone, left * mapWidth, top * mapHeight, cellWidth * mapWidth,
         cellHeight * mapHeight)
@@ -556,7 +736,6 @@ function zoneMapProvider:FollowPlayer(elapsed)
 end
 
 function zoneMapProvider:OnMapChanged() self:RefreshAllData() end
-function zoneMapProvider:OnShow() self:ApplyDefaultZoom() end
 function zoneMapProvider:OnCanvasSizeChanged() self:RefreshAllData() end
 
 -- The map's own see-through setting (its Opacity slider).
@@ -589,7 +768,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The Walk map, Dungeon pins, Campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Walk map, Whole map, Dungeon pins, Campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     ShowOnMinimap()

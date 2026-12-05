@@ -325,7 +325,7 @@ check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
 check(#shownPins(zoneLayer) == 2, "dungeon pins: on the zone map too")
 
--- Cave insides on the zone map: only while inside, in the Cave look slider's look (Depth by default).
+-- Cave insides on the zone map: only while inside, in the Cave look slider's look (Hill by default).
 local zoneColumn, zoneRow = harness.addon.PlayerCell(barrensZone, 1413)
 barrensZone.caveInsides = { { index = 7, row = zoneRow - 50, column = zoneColumn - 60, size = 256,
     floorTop = zoneRow - 20, floorLeft = zoneColumn - 20, floorBottom = zoneRow + 20, floorRight = zoneColumn + 20 } }
@@ -342,6 +342,95 @@ WayfarerMapDB.caveLook = 3
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
 harness.addon.RefreshWalkMap()
+
+-- Fog of war: on by default (Whole map off). Whole map on: every tile on the zone map, no fog.
+local function zoneMapTiles()
+    local plain, masked = {}, {}
+    for _, texture in ipairs(zoneLayer.textures) do
+        local file = rawget(texture, "texture")
+        if texture.shown and (rawget(texture, "colorTexture") and texture ~= zoneLayer.textures[1]
+            or file and file:find("WalkMap\\Zone1413_", 1, true)) then
+            if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
+        end
+    end
+    return plain, masked
+end
+local function zoneMapFog()
+    for _, texture in ipairs(zoneLayer.textures) do
+        local file = rawget(texture, "texture")
+        if file and file:find("WalkMap\\Fog\\Zone1413_color.png", 1, true) then return texture end
+    end
+end
+check(WayfarerMapDB.wholeMap == false, "fog of war: on by default, Whole map off")
+WayfarerMapDB.wholeMap = true
+harness.addon.RefreshWalkMap()
+local plainTiles, maskedTiles = zoneMapTiles()
+check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
+    "fog of war: Whole map on, the 117 tiles, no fog")
+
+-- Off: fog over the zone, our picture only under the discovered art. One area 300x200 at (100, 50):
+-- two pieces of the game's 256 px tiles, 256x200 and 44x200, in 256x256 and 64x256 files.
+harness.explored = { [1413] = { { offsetX = 100, offsetY = 50, textureWidth = 300, textureHeight = 200, fileDataIDs = { 11, 12 } },
+    { offsetX = 600, offsetY = 300, textureWidth = 100, textureHeight = 100, fileDataIDs = { 13 }, isShownByMouseOver = true } } }
+WayfarerMapDB.wholeMap = false
+harness.addon.RefreshWalkMap()
+plainTiles, maskedTiles = zoneMapTiles()
+local fog = zoneMapFog()
+local explorableMask = fog and rawget(fog, "masks") and fog.masks[1]
+check(fog.shown and explorableMask and explorableMask.texture:find("Fog\\Zone1413_explorable.png", 1, true),
+    "fog of war: Whole map off, the zone's fog, none where no map can be discovered")
+local masks, touching = {}, true
+for _, tile in ipairs(maskedTiles) do
+    local mask = tile.masks[1]
+    masks[mask] = true
+    local maskLeft, maskTop = mask.points[1][4], -mask.points[1][5]
+    local tileLeft, tileTop = tile.points[1][4], -tile.points[1][5]
+    local pieceWidth = mask.texture == 11 and 256 or 44
+    if not (tileLeft < maskLeft + pieceWidth and maskLeft < tileLeft + tile.width
+        and tileTop < maskTop + 200 and maskTop < tileTop + tile.height) then touching = false end
+end
+local maskList = {}
+for mask in pairs(masks) do maskList[#maskList + 1] = mask end
+table.sort(maskList, function(first, second) return first.texture < second.texture end)
+check(#plainTiles == 117 and #maskedTiles > 0 and #maskedTiles < 117 and touching,
+    "fog of war: the whole picture under the fog, copies of the tiles under the discovered art over it")
+check(#maskList == 2 and maskList[1].texture == 11 and maskList[1].width == 256 and maskList[1].height == 256
+    and maskList[1].points[1][4] == 100 and maskList[1].points[1][5] == -50
+    and maskList[2].texture == 12 and maskList[2].width == 64 and maskList[2].points[1][4] == 356,
+    "fog of war: the game's art pieces as masks, in their files' sizes; an area shown under the mouse left out")
+
+-- A new area discovered while the map is open: drawn at once.
+zoneMap.dataProvider:OnShow()
+check(zoneMap.dataProvider.events.MAP_EXPLORATION_UPDATED,
+    "fog of war: listens for new discoveries while the zone map shows")
+harness.explored = nil
+zoneMap.dataProvider:OnEvent("MAP_EXPLORATION_UPDATED")
+plainTiles, maskedTiles = zoneMapTiles()
+check(#plainTiles == 117 and #maskedTiles == 0 and zoneMapFog().shown, "fog of war: nothing discovered, all fog")
+
+-- A neighbouring zone's discovered parts show too: its piece at its own (0, 0), on our map where its
+-- rectangle starts (halfway across, a fifth down), at the scale of the two rectangles.
+harness.mapInfo = { [1413] = { mapID = 1413, mapType = 3, parentMapID = 1414 }, [1414] = { mapID = 1414, mapType = 2 },
+    [1411] = { mapID = 1411, mapType = 3, parentMapID = 1414 } }
+harness.mapRects = { [1413] = { 0.2, 0.6, 0.2, 0.6 }, [1411] = { 0.4, 0.6, 0.28, 0.48 }, [1412] = { 0.7, 0.9, 0.2, 0.6 } }
+harness.mapChildren = { [1414] = { { mapID = 1413 }, { mapID = 1411 }, { mapID = 1412 } } }
+harness.explored = { [1411] = { { offsetX = 0, offsetY = 0, textureWidth = 256, textureHeight = 256, fileDataIDs = { 21 } } },
+    [1412] = { { offsetX = 0, offsetY = 0, textureWidth = 256, textureHeight = 256, fileDataIDs = { 22 } } } }
+zoneMap.dataProvider:OnEvent("MAP_EXPLORATION_UPDATED")
+plainTiles, maskedTiles = zoneMapTiles()
+local neighbourMask = maskedTiles[1] and maskedTiles[1].masks[1]
+check(#maskedTiles > 0 and neighbourMask.texture == 21 and math.abs(neighbourMask.points[1][4] - 501) < 1e-6
+    and math.abs(neighbourMask.points[1][5] + 133.6) < 1e-6 and math.abs(neighbourMask.width - 128) < 1e-6,
+    "fog of war: a neighbour's discovered part, placed and scaled from its rectangle; a map not touching ours left out")
+for _, tile in ipairs(maskedTiles) do
+    if tile.masks[1].texture == 22 then check(false, "fog of war: a map not touching ours left out") end
+end
+harness.explored, harness.mapInfo = nil, nil
+WayfarerMapDB.wholeMap = true
+harness.addon.RefreshWalkMap()
+plainTiles, maskedTiles = zoneMapTiles()
+check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog of war: Whole map back on, the whole picture")
+WayfarerMapDB.wholeMap = false
 barrensZone.dungeons = shippedDungeons
 
 -- On the minimap: on by default; off hides the minimap overlay but leaves the zone map.

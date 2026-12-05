@@ -31,6 +31,9 @@ function addon.RegisterSettings()
     addCheckbox(category, "walkMapOnMinimap", "On the minimap",
         "Draws the walk map over the minimap. Off: the game minimap shows (Walk map on).",
         addon.RefreshWalkMap)
+    addCheckbox(category, "wholeMap", "Whole map",
+        "Shows the whole walk map on the zone map (Shift+M). Off: painted fog over the parts you have not discovered yet (Walk map on).",
+        addon.RefreshWalkMap)
     addCheckbox(category, "dungeonPins", "Dungeon pins",
         "Shows the dungeon and raid entrances on the walk map.", addon.RefreshWalkMap)
     addCheckbox(category, "firePins", "Campfires",

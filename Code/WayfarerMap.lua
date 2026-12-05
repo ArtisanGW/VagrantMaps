@@ -12,7 +12,7 @@
 local addonName, addon = ...
 
 local DEFAULTS = {
-    walkMap = false, walkMapOnMinimap = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
+    walkMap = false, walkMapOnMinimap = true, wholeMap = false, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, caveSize = 1,
     -- caveLook 3: Hill, the third of WalkMap.lua's cave looks (V5 "under the hill", picked 2026-12-05).
     caveLook = 3,
