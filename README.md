@@ -10,7 +10,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Dungeon pins: the dungeon and raid entrances
 - Campfires: the campfires, bonfires and braziers (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
-- Cave look: how the cave you are in shows on the zone map: Cutaway, Plan, Depth (default) or Hill.
+- Cave look: how the cave you are in shows on the zone map: Cutaway, Plan, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
 - Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
