@@ -297,6 +297,18 @@ for _, tile in ipairs(maskedTiles) do
     if tile.masks[1].texture == 22 then check(false, "fog of war: a map not touching ours left out") end
 end
 harness.explored, harness.mapInfo = nil, nil
+
+-- At login the map's canvas has no size yet: nothing placed (no texture coordinates from 0 / 0).
+local fogDetail = zoneMap.dataProvider.fogDetail
+fogDetail.texCoord = nil
+zoneMap.canvas.width, zoneMap.canvas.height = 0, 0
+harness.addon.RefreshWalkMap()
+check(rawget(fogDetail, "texCoord") == nil, "fog of war: a canvas with no size yet, nothing placed")
+zoneMap.canvas.width, zoneMap.canvas.height = 1002, 668
+harness.addon.RefreshWalkMap()
+local coordinates = rawget(fogDetail, "texCoord")
+check(coordinates and coordinates[2] == coordinates[2] and math.abs(coordinates[2] - 1002 / 590) < 1e-6,
+    "fog of war: sized, the fog's washes placed")
 WayfarerMapDB.wholeMap = true
 harness.addon.RefreshWalkMap()
 plainTiles, maskedTiles = zoneMapTiles()

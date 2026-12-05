@@ -509,6 +509,8 @@ function zoneMapProvider:RefreshAllData()
         return
     end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
+    -- Not sized yet (at login): OnCanvasSizeChanged draws it once it is.
+    if mapWidth == 0 or mapHeight == 0 then return end
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local tileWidth, tileHeight = zone.tileSize * cellWidth * mapWidth, zone.tileSize * cellHeight * mapHeight
     local places = {}
