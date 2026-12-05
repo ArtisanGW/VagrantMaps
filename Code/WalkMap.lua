@@ -51,6 +51,7 @@ local PIN_TEXTURES = {
     raid = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\raid.png",
     fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
     cave = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave.png",
+    caveExit = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave_exit.png",
 }
 local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
@@ -58,13 +59,14 @@ local FIRE_PIN_YARDS = 32
 local CAVE_PIN_YARDS = 35
 -- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave views,
 -- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
--- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color, drawn around its picture.
+-- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
+-- edge, where it fades out: painted_cave_insides.VIEW_EDGE_FADE).
 local CAVE_VIEW_LOOKS = {
-    { file = "rock", name = "Rock", rock = { red = 0.29, green = 0.20, blue = 0.16 } },
-    { file = "parchment", name = "Parchment", rock = { red = 0.96, green = 0.89, blue = 0.70 } },
-    { file = "strata", name = "Strata", rock = { red = 0.35, green = 0.22, blue = 0.09 } },
-    { file = "lantern", name = "Lantern", rock = { red = 0.12, green = 0.09, blue = 0.08 } },
-    { file = "washes", name = "Washes", rock = { red = 0.50, green = 0.38, blue = 0.26 } },
+    { file = "rock", name = "Rock", rock = { red = 0.36, green = 0.26, blue = 0.16 } },
+    { file = "parchment", name = "Parchment", rock = { red = 0.83, green = 0.74, blue = 0.53 } },
+    { file = "strata", name = "Strata", rock = { red = 0.60, green = 0.45, blue = 0.20 } },
+    { file = "lantern", name = "Lantern", rock = { red = 0.18, green = 0.13, blue = 0.08 } },
+    { file = "washes", name = "Washes", rock = { red = 0.47, green = 0.33, blue = 0.19 } },
 }
 addon.CAVE_VIEW_LOOKS = CAVE_VIEW_LOOKS
 local CAVE_LOOKS = {
@@ -84,7 +86,7 @@ local MINIMAP_YARDS = { [0] = 466.67, 400, 333.33, 266.67, 200, 133.33 }
 addon.ZONE_MAP_ZOOM_OUT_MIN = 2
 addon.ZONE_MAP_ZOOM_OUT_MAX = 7
 
-local overlay, view, canvas, arrow, grainMinimap, caveMinimap
+local overlay, view, canvas, arrow, grainMinimap, caveMinimap, caveExit
 local tiles = {}
 local climbTiles = {}
 local minimapPins = {}
@@ -330,6 +332,19 @@ local function Follow(_, elapsed)
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - inCave) end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - inCave)) end
+    -- The way out: the cave's own pin at its mouth, in inverted colors.
+    local shownCave = caveMinimap:IsShown() and caveMinimap.cave
+    if shownCave and shownCave.exitRow then
+        local size = CAVE_PIN_YARDS * addon.Settings().caveSize / zone.cellSize * pixelsPerCell
+        caveExit:ClearAllPoints()
+        caveExit:SetPoint("CENTER", canvas, "TOPLEFT", shownCave.exitColumn * pixelsPerCell, -shownCave.exitRow * pixelsPerCell)
+        caveExit:SetSize(size, size)
+        caveExit:SetRotation(math.rad(shownCave.exitAngle))
+        caveExit:SetAlpha(inCave)
+        caveExit:Show()
+    else
+        caveExit:Hide()
+    end
     view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, inCave),
         Lerp(BACKGROUND.green, viewLook.rock.green, inCave), Lerp(BACKGROUND.blue, viewLook.rock.blue, inCave))
     ApplyGrain(grainMinimap, canvas)
@@ -360,6 +375,9 @@ local function Build()
     -- The in-cave view: over the picture and the climb paths, under the pins.
     caveMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
     caveMinimap:AddMaskTexture(overlay.mask)
+    caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
+    caveExit:SetTexture(PIN_TEXTURES.caveExit)
+    caveExit:AddMaskTexture(overlay.mask)
     -- Its own frame above the canvas: a child frame draws over its parent's textures.
     local arrowFrame = CreateFrame("Frame", nil, view)
     arrowFrame:SetAllPoints(overlay)
