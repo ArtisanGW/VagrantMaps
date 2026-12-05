@@ -130,4 +130,19 @@ addon.walkMapZones[1449] = {
         ["3_2"] = true,
         ["3_3"] = true,
     },
+    -- Cave insides (tilePath .. "cave" .. index .. "_" .. look), shown while the player is in the cave: the
+    -- picture's top left cell, its side in cells (a square), the cave floor's box (where the player is inside),
+    -- its exit (the mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
+    caveInsides = {
+        { index = 1, row = 754, column = 926, size = 512, floorTop = 784, floorLeft = 957, floorBottom = 928, floorRight = 1191, exitRow = 897.7, exitColumn = 949.8, exitAngle = 286.0 },
+        { index = 2, row = 2366, column = 821, size = 128, floorTop = 2396, floorLeft = 853, floorBottom = 2432, floorRight = 901, exitRow = 2426.0, exitColumn = 843.9, exitAngle = 287.2 },
+        { index = 3, row = 501, column = 2240, size = 256, floorTop = 532, floorLeft = 2270, floorBottom = 688, floorRight = 2423, exitRow = 641.5, exitColumn = 2397.2, exitAngle = 52.6 },
+        { index = 4, row = 0, column = 2964, size = 256, floorTop = 0, floorLeft = 2999, floorBottom = 85, floorRight = 3087, exitRow = -72.5, exitColumn = 3047.8, exitAngle = 175.6 },
+        { index = 5, row = 1910, column = 2638, size = 128, floorTop = 1941, floorLeft = 2668, floorBottom = 1983, floorRight = 2714, exitRow = 1936.9, exitColumn = 2668.4, exitAngle = 226.3 },
+        { index = 6, row = 1916, column = 2739, size = 128, floorTop = 1948, floorLeft = 2770, floorBottom = 1993, floorRight = 2811, exitRow = 2001.1, exitColumn = 2808.0, exitAngle = 30.8 },
+        { index = 7, row = 792, column = 3283, size = 512, floorTop = 823, floorLeft = 3314, floorBottom = 1027, floorRight = 3576, exitRow = 965.8, exitColumn = 3317.2, exitAngle = 281.1 },
+        { index = 8, row = 534, column = 3296, size = 256, floorTop = 565, floorLeft = 3327, floorBottom = 672, floorRight = 3515, exitRow = 606.7, exitColumn = 3362.0, exitAngle = 255.1 },
+        { index = 9, row = 424, column = 3268, size = 256, floorTop = 454, floorLeft = 3300, floorBottom = 616, floorRight = 3443, exitRow = 590.5, exitColumn = 3346.3, exitAngle = 329.1 },
+        { index = 10, row = 704, column = 4727, size = 128, floorTop = 734, floorLeft = 4759, floorBottom = 766, floorRight = 4806, exitRow = 747.9, exitColumn = 4748.2, exitAngle = 266.8 },
+    },
 }

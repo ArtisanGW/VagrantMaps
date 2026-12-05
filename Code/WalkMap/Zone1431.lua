@@ -56,4 +56,14 @@ addon.walkMapZones[1431] = {
         ["2_1"] = true,
         ["2_2"] = true,
     },
+    -- Cave insides (tilePath .. "cave" .. index .. "_" .. look), shown while the player is in the cave: the
+    -- picture's top left cell, its side in cells (a square), the cave floor's box (where the player is inside),
+    -- its exit (the mouth's cell and the cave pin's angle: the addon draws cave_exit there, the pin inverted).
+    caveInsides = {
+        { index = 1, row = 454, column = 1192, size = 256, floorTop = 485, floorLeft = 1224, floorBottom = 665, floorRight = 1393, exitRow = 625.3, exitColumn = 1247.8, exitAngle = 301.8 },
+        { index = 2, row = 2237, column = 2479, size = 128, floorTop = 2269, floorLeft = 2510, floorBottom = 2313, floorRight = 2554, exitRow = 2263.3, exitColumn = 2512.0, exitAngle = 219.9 },
+        { index = 3, row = 2376, column = 2269, size = 512, floorTop = 2407, floorLeft = 2300, floorBottom = 2687, floorRight = 2675, exitRow = 2667.7, exitColumn = 2331.1, exitAngle = 297.3 },
+        { index = 4, row = 1462, column = 3230, size = 128, floorTop = 1494, floorLeft = 3260, floorBottom = 1541, floorRight = 3294, exitRow = 1551.3, exitColumn = 3282.3, exitAngle = 7.5 },
+        { index = 5, row = 2069, column = 2801, size = 256, floorTop = 2099, floorLeft = 2833, floorBottom = 2217, floorRight = 2896, exitRow = 2146.7, exitColumn = 2853.4, exitAngle = 220.5 },
+    },
 }
