@@ -86,8 +86,9 @@ local MINIMAP_YARDS = { [0] = 466.67, 400, 333.33, 266.67, 200, 133.33 }
 addon.ZONE_MAP_ZOOM_OUT_MIN = 2
 addon.ZONE_MAP_ZOOM_OUT_MAX = 7
 
-local overlay, view, canvas, arrow, grainMinimap, caveMinimap, caveExit
+local overlay, view, canvas, arrow, grainMinimap, caveMinimap
 local tiles = {}
+local caveExits = {}
 local climbTiles = {}
 local minimapPins = {}
 local shownZoneID
@@ -332,19 +333,26 @@ local function Follow(_, elapsed)
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - inCave) end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - inCave)) end
-    -- The way out: the cave's own pin at its mouth, in inverted colors.
+    -- The ways out: the cave's own pin at each of its mouths, in inverted colors.
     local shownCave = caveMinimap:IsShown() and caveMinimap.cave
-    if shownCave and shownCave.exitRow then
-        local size = CAVE_PIN_YARDS * addon.Settings().caveSize / zone.cellSize * pixelsPerCell
+    local exits = shownCave and shownCave.exits or {}
+    local size = CAVE_PIN_YARDS * addon.Settings().caveSize / zone.cellSize * pixelsPerCell
+    for index, caveExitSpot in ipairs(exits) do
+        local caveExit = caveExits[index]
+        if not caveExit then
+            caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
+            caveExit:SetTexture(PIN_TEXTURES.caveExit)
+            caveExit:AddMaskTexture(overlay.mask)
+            caveExits[index] = caveExit
+        end
         caveExit:ClearAllPoints()
-        caveExit:SetPoint("CENTER", canvas, "TOPLEFT", shownCave.exitColumn * pixelsPerCell, -shownCave.exitRow * pixelsPerCell)
+        caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
         caveExit:SetSize(size, size)
-        caveExit:SetRotation(math.rad(shownCave.exitAngle))
+        caveExit:SetRotation(math.rad(caveExitSpot.angle))
         caveExit:SetAlpha(inCave)
         caveExit:Show()
-    else
-        caveExit:Hide()
     end
+    for index = #exits + 1, #caveExits do caveExits[index]:Hide() end
     view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, inCave),
         Lerp(BACKGROUND.green, viewLook.rock.green, inCave), Lerp(BACKGROUND.blue, viewLook.rock.blue, inCave))
     ApplyGrain(grainMinimap, canvas)
@@ -375,9 +383,6 @@ local function Build()
     -- The in-cave view: over the picture and the climb paths, under the pins.
     caveMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
     caveMinimap:AddMaskTexture(overlay.mask)
-    caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
-    caveExit:SetTexture(PIN_TEXTURES.caveExit)
-    caveExit:AddMaskTexture(overlay.mask)
     -- Its own frame above the canvas: a child frame draws over its parent's textures.
     local arrowFrame = CreateFrame("Frame", nil, view)
     arrowFrame:SetAllPoints(overlay)

@@ -169,14 +169,17 @@ local playerColumn, playerRow = harness.addon.PlayerCell(barrensZone, 1413)
 local shippedCaveInsides = barrensZone.caveInsides
 barrensZone.caveInsides = { { index = 7, row = playerRow - 50, column = playerColumn - 60, size = 256,
     floorTop = playerRow - 20, floorLeft = playerColumn - 20, floorBottom = playerRow + 20, floorRight = playerColumn + 20,
-    exitRow = playerRow + 18, exitColumn = playerColumn, exitAngle = 90 } }
-local function caveExit()
+    exits = { { row = playerRow + 18, column = playerColumn, angle = 90 },
+        { row = playerRow - 18, column = playerColumn, angle = 270 } } } }
+local function shownCaveExits()
+    local found = {}
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if file and file:find("WalkMap\\cave_exit.png", 1, true) then return texture end
+            if texture.shown and file and file:find("WalkMap\\cave_exit.png", 1, true) then found[#found + 1] = texture end
         end
     end
+    return found
 end
 local function firstTile()
     for _, frame in ipairs(harness.frames) do
@@ -187,7 +190,7 @@ local function firstTile()
     end
 end
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
-check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and not caveExit().shown,
+check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: outdoors over a cave, nothing drawn")
 harness.indoors = true
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
@@ -199,16 +202,19 @@ check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
     "cave insides: fully in, only the in-cave view, its picture 256 cells wide")
 check(WayfarerMapDB.caveViewLook == 1, "cave insides: Rock by default")
-check(caveExit().shown and caveExit().alpha == 1 and math.abs(caveExit().rotation - math.pi / 2) < 1e-9
-    and caveExit().points[1][5] == -(barrensZone.caveInsides[1].exitRow * caveView.width / 256),
-    "cave insides: the way out, the inverted cave pin at the mouth, turned as the cave pin")
+local caveExits = shownCaveExits()
+check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rotation - math.pi / 2) < 1e-9
+    and caveExits[1].points[1][5] == -(barrensZone.caveInsides[1].exits[1].row * caveView.width / 256)
+    and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
+    and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
+    "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
 WayfarerMapDB.caveViewLook = 4
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
 WayfarerMapDB.caveViewLook = 1
 harness.indoors = false
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
-check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and not caveExit().shown,
+check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: out again, the outdoor picture back")
 barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
