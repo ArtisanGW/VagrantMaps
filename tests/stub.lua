@@ -416,9 +416,48 @@ function harness.drag(frame, point, relativePoint, x, y)
     return box
 end
 
--- Loads the addon's files in toc order with one shared addon table, then
--- fires the load events.
-function harness.load()
+-- The Settings API: each page's rows in harness.settingsRows, in order ({ kind = "checkbox", "slider" or
+-- "button", label, buttonText, onClick }).
+harness.settingsRows = {}
+local settingsLayout = { AddInitializer = function(_, initializer) table.insert(harness.settingsRows, initializer) end }
+local function newCategory(name) return { name = name, GetID = function() return name end } end
+local function addSettingsRow(kind) return function(_, setting) table.insert(harness.settingsRows, { kind = kind, label = setting.label }) end end
+Settings = {
+    VarType = { Boolean = "boolean", Number = "number" },
+    RegisterVerticalLayoutCategory = function(name) return newCategory(name), settingsLayout end,
+    RegisterVerticalLayoutSubcategory = function(_, name) return newCategory(name), settingsLayout end,
+    RegisterInitializer = function() end,
+    RegisterAddOnCategory = function() end,
+    RegisterAddOnSetting = function(_, _, _, _, _, label) return { label = label } end,
+    RegisterProxySetting = function(_, _, _, label) return { label = label } end,
+    CreateSliderOptions = function() return { SetLabelFormatter = function() end } end,
+    CreateSlider = addSettingsRow("slider"),
+    CreateCheckbox = addSettingsRow("checkbox"),
+    SetOnValueChangedCallback = function() end,
+    OpenToCategory = function() end,
+}
+MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
+function CreateSettingsButtonInitializer(label, buttonText, onClick)
+    return { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
+end
+
+-- The data packs (Addons_Private/WayfarerMapData, made by DevTools terrain_map): tests/run_both.sh says where.
+harness.DATA_ROOT = os.getenv("WAYFARER_MAP_DATA") or "../WayfarerMapData"
+harness.PACKS = { "Data", "Caves", "Buildings", "Wireframe", "Climb" }
+
+-- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
+function harness.loadPack(packName)
+    local folder = harness.DATA_ROOT .. "/WayfarerMap_" .. packName
+    local pack = {}
+    for line in io.lines(folder .. "/WayfarerMap_" .. packName .. ".toc") do
+        local path = line:match("^([^#%s].-%.lua)%s*$")
+        if path then assert(loadfile(folder .. "/" .. path:gsub("\\", "/")))("WayfarerMap_" .. packName, pack) end
+    end
+end
+
+-- Loads the addon's files in toc order with one shared addon table, then the packs (packNames: the
+-- ones installed, every pack by default), then fires the load events.
+function harness.load(packNames)
     local addon = {}
     for line in io.lines("WayfarerMap.toc") do
         local path = line:match("^(Code[/\\].-%.lua)%s*$")
@@ -426,6 +465,8 @@ function harness.load()
     end
     harness.addon = addon
     harness.fire("ADDON_LOADED", "WayfarerMap")
+    for _, packName in ipairs(packNames or harness.PACKS) do harness.loadPack(packName) end
+    harness.fire("PLAYER_LOGIN")
     harness.fire("PLAYER_ENTERING_WORLD")
     -- The game's on-screen beacon (Blizzard_QuestNavigation): its alpha set each frame by UpdateAlpha.
     SuperTrackedFrame = newFrame("Frame", UIParent)

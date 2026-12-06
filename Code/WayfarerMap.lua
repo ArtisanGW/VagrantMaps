@@ -3,7 +3,8 @@
 -- Files, in load order:
 --   Code/SettingsGroup.lua  one Options > AddOns row for our addons of one system
 --   Code/WayfarerMap.lua  saved settings, events
---   Code/WalkMap/Zone<uiMapID>.lua  each zone: where its picture lies in the world, its dungeon pins
+--   Code/Packs.lua        the data packs (WayfarerMap_Data, _Caves, ...): each zone's pictures and data, merged at login
+--   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing packs)
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/WireframeMap.lua      the wireframe map (outlines over the world) and its button on the zone map
@@ -54,11 +55,17 @@ end
 
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:SetScript("OnEvent", function(_, event, loadedName)
     if event == "ADDON_LOADED" then
-        if loadedName ~= addonName then return end
-        MoveFreeMapSettings()
+        if loadedName == addonName then MoveFreeMapSettings() end
+        return
+    end
+    -- At login every pack has loaded (each is an addon of its own): the zones, then the settings page,
+    -- which leaves out what a missing pack holds. Before the other files' PLAYER_LOGIN (this frame is the first).
+    if event == "PLAYER_LOGIN" then
+        if not addon.walkMapZones then addon.LoadPacks() end
         addon.RegisterSettings()
         return
     end
