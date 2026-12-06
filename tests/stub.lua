@@ -317,6 +317,12 @@ Minimap = newFrame("Frame", UIParent)
 Minimap.width, Minimap.height, Minimap.zoom = 140, 140, 0
 function Minimap:GetWidth() return self.width end
 function Minimap:GetZoom() return self.zoom end
+-- harness.groundDrawn: whether the game minimap draws its ground (C_Minimap.SetDrawGroundTextures).
+harness.groundDrawn = true
+C_Minimap = {
+    GetDrawGroundTextures = function() return harness.groundDrawn end,
+    SetDrawGroundTextures = function(drawn) harness.groundDrawn = drawn end,
+}
 -- harness.mapID: the map the player is on; harness.mapPosition: { x, y } on it (0-1).
 C_Map = {
     GetBestMapForUnit = function() return harness.mapID end,

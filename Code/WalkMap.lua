@@ -1,9 +1,13 @@
 -- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, Code/WalkMap/Zone<uiMapID>.lua + Code/Media/WalkMap),
--- centered on the player at the minimap's zoom, with a round mask and an own
--- player arrow on top. North stays up (a rotating minimap is not followed). It
--- covers the game minimap's own blips (gathering nodes, group members, quest spots).
+-- centered on the player at the minimap's zoom, with a round mask. North stays up.
+-- Outdoors it lies under the game minimap, which stops drawing its own ground
+-- (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes, group
+-- members, quest spots, tracked NPCs, its player arrow) show on the picture.
+-- Indoors (cave and building views), with Rotate minimap on (the picture doesn't
+-- turn) or on a client without that call, it covers the minimap with an own
+-- player arrow, blips included, and the game's ground comes back.
 -- Off our zones it draws nothing and the game minimap shows.
 -- The game zone map (Shift+M, Blizzard_BattlefieldMap) gets the whole picture
 -- too: a layer of its own on the map canvas, below the player and group dots.
@@ -150,6 +154,9 @@ local climbTiles = {}
 local minimapPins = {}
 local shownZoneID
 local zoneMapProvider
+-- The game's own ground setting, read before we first hide it; nil while the game draws it as it chose.
+local groundBefore
+local CAN_HIDE_GROUND = C_Minimap and C_Minimap.SetDrawGroundTextures and C_Minimap.GetDrawGroundTextures
 
 local function Zones()
     return addon.walkMapZones or {}
@@ -454,11 +461,41 @@ local function ShowZoneTiles(zone, zoneID)
     end
 end
 
+local function HideGameGround()
+    if groundBefore ~= nil then return end
+    groundBefore = C_Minimap.GetDrawGroundTextures()
+    C_Minimap.SetDrawGroundTextures(false)
+end
+
+local function RestoreGameGround()
+    if groundBefore == nil then return end
+    C_Minimap.SetDrawGroundTextures(groundBefore)
+    groundBefore = nil
+end
+
+-- Under the game minimap (true): the picture draws below it (strata BACKGROUND), the game's ground is hidden and
+-- the game's own player arrow shows. Over it (false): as the minimap's child above it, with our arrow, the game's
+-- ground back. Probe P1 (2026-12-06): with the ground hidden the game still draws every blip and its border.
+local function SetUnderGameMinimap(under)
+    if overlay.underGame == under then return end
+    overlay.underGame = under
+    if under then
+        overlay:SetFrameStrata("BACKGROUND")
+        HideGameGround()
+    else
+        overlay:SetFrameStrata(Minimap:GetFrameStrata())
+        overlay:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+        RestoreGameGround()
+    end
+    arrow:SetShown(not under)
+end
+
 local function Follow(_, elapsed)
     local zone, mapID = CurrentZone()
     local column, row
     if zone then column, row = PlayerCell(zone, mapID) end
     if not column then
+        SetUnderGameMinimap(false)
         view:Hide()
         return
     end
@@ -494,6 +531,7 @@ local function Follow(_, elapsed)
         caveZoomSettling = false
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
+    SetUnderGameMinimap(CAN_HIDE_GROUND and inCave == 0 and not IsIndoors() and GetCVar("rotateMinimap") ~= "1" or false)
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
@@ -575,7 +613,10 @@ end
 
 local function ShowOnMinimap()
     if not (addon.Settings().walkMap and addon.Settings().walkMapOnMinimap) then
-        if overlay then overlay:Hide() end
+        if overlay then
+            SetUnderGameMinimap(false)
+            overlay:Hide()
+        end
         return
     end
     if not overlay then Build() end
@@ -583,6 +624,11 @@ local function ShowOnMinimap()
     shownZoneID = nil  -- a setting changed: the tiles are shown again (Climb paths, its opacity, Cave look)
     Follow()
 end
+
+-- The game's ground setting may be kept past the session: put back at logout (and /reload).
+local logoutFrame = CreateFrame("Frame")
+logoutFrame:RegisterEvent("PLAYER_LOGOUT")
+logoutFrame:SetScript("OnEvent", RestoreGameGround)
 
 -- Zone map (Shift+M) -------------------------------------------------------
 

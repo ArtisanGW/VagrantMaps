@@ -57,6 +57,49 @@ harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 check(walkView.shown, "walk map: back on The Barrens, drawn again")
 
+-- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
+-- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture. Indoors,
+-- with Rotate minimap on, off our zones, with the walk map off and at logout the ground comes back.
+local walkArrow
+for _, frame in ipairs(harness.frames) do
+    if frame.parent == walkView then
+        for _, texture in ipairs(frame.textures) do
+            if rawget(texture, "texture") == "Interface\\Minimap\\MinimapArrow" then walkArrow = texture end
+        end
+    end
+end
+local function underGameMinimap()
+    return walkOverlay:GetFrameStrata() == "BACKGROUND" and harness.groundDrawn == false and not walkArrow.shown
+end
+local function overGameMinimap()
+    return walkOverlay:GetFrameStrata() == Minimap:GetFrameStrata() and harness.groundDrawn == true and walkArrow.shown
+end
+check(walkArrow and underGameMinimap(), "under the game minimap: outdoors on our zone, the ground hidden, the game's arrow")
+harness.cvars.rotateMinimap = "1"
+walkOverlay.scripts.OnUpdate()
+check(overGameMinimap(), "under the game minimap: Rotate minimap on, over it with our arrow, the ground back")
+harness.cvars.rotateMinimap = "0"
+walkOverlay.scripts.OnUpdate()
+check(underGameMinimap(), "under the game minimap: Rotate minimap off, under it again")
+harness.indoors = true
+walkOverlay.scripts.OnUpdate()
+check(overGameMinimap(), "under the game minimap: indoors, over it")
+harness.indoors = false
+harness.mapID = 9999
+walkOverlay.scripts.OnUpdate()
+check(harness.groundDrawn == true and not walkView.shown, "under the game minimap: off our zones, the game's ground back")
+harness.mapID = 1413
+walkOverlay.scripts.OnUpdate()
+harness.fire("PLAYER_LOGOUT")
+check(harness.groundDrawn == true, "under the game minimap: the ground put back at logout")
+walkOverlay.scripts.OnUpdate()
+WayfarerMapDB.walkMap = false
+harness.addon.RefreshWalkMap()
+check(harness.groundDrawn == true and not walkOverlay.shown, "under the game minimap: walk map off, the ground back")
+WayfarerMapDB.walkMap = true
+harness.addon.RefreshWalkMap()
+check(underGameMinimap(), "under the game minimap: walk map on again, under it")
+
 -- A flat tile (open sea, empty backdrop) is not shipped: its color is drawn instead of a file.
 local flatZone = setmetatable({ flatTiles = { ["0_0"] = { 0.2, 0.4, 0.6, 1 } } }, { __index = harness.addon.walkMapZones[1413] })
 harness.addon.walkMapZones[9998] = flatZone
