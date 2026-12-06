@@ -398,6 +398,9 @@ function harness.loadZoneMap(childWidth)
         table.insert(self.inserted, level)
     end
     map.levelsManager = levelsManager
+    local mapCallbacks = harness.newCallbackRegistry()
+    map.callbacks = mapCallbacks.callbacks
+    map.RegisterCallback, map.UnregisterCallback = mapCallbacks.RegisterCallback, mapCallbacks.UnregisterCallback
     function map:GetCanvas() return self.canvas end
     function map:GetCanvasContainer() return scroll end
     function map:GetPinFrameLevelsManager() return levelsManager end
@@ -420,7 +423,42 @@ end
 -- The game's world map providers ZoneMapQuests.lua adds to the zone map (Blizzard_SharedMapDataProviders).
 for _, mixinName in ipairs({ "QuestDataProviderMixin", "QuestBlobDataProviderMixin", "QuestOfferDataProviderMixin",
         "WaypointLocationDataProviderMixin", "SuperTrackWaypointDataProviderMixin" }) do
-    _G[mixinName] = { mixinName = mixinName, OnAdded = MapCanvasDataProviderMixin.OnAdded }
+    _G[mixinName] = { mixinName = mixinName, OnAdded = MapCanvasDataProviderMixin.OnAdded,
+        OnShow = function(self) self.shownCount = (self.shownCount or 0) + 1 end,
+        OnHide = function(self) self.hiddenCount = (self.hiddenCount or 0) + 1 end,
+        RefreshAllData = function(self) self.refreshCount = (self.refreshCount or 0) + 1 end }
+end
+-- Callbacks by event and owner, for EventRegistry and the zone map: what a removed provider left behind.
+local function newCallbackRegistry()
+    local registry = { callbacks = {} }
+    function registry:RegisterCallback(event, func, owner)
+        self.callbacks[event] = self.callbacks[event] or {}
+        self.callbacks[event][owner] = func
+    end
+    function registry:UnregisterCallback(event, owner)
+        if self.callbacks[event] then self.callbacks[event][owner] = nil end
+    end
+    return registry
+end
+harness.newCallbackRegistry = newCallbackRegistry
+-- EventRegistry (made for Edit Mode above) also keeps callbacks by event and owner.
+local registryCallbacks = newCallbackRegistry()
+EventRegistry.callbacks = registryCallbacks.callbacks
+EventRegistry.UnregisterCallback = registryCallbacks.UnregisterCallback
+local registerEditMode = EventRegistry.RegisterCallback
+function EventRegistry:RegisterCallback(event, func, owner)
+    registerEditMode(self, event, func, owner)
+    if owner then registryCallbacks.RegisterCallback(self, event, func, owner) end
+end
+-- The game's providers' callbacks on adding and showing, as in forever's sources.
+QuestDataProviderMixin.OnShow = function(self)
+    self.shownCount = (self.shownCount or 0) + 1
+    EventRegistry:RegisterCallback("Supertracking.OnChanged", function() end, self)
+end
+QuestBlobDataProviderMixin.OnAdded = function(self, map)
+    self.owningMap = map
+    map:RegisterCallback("SetHighlightedQuestID", function() end, self)
+    EventRegistry:RegisterCallback("SetHighlightedQuestPOI", function() end, self)
 end
 QuestOfferDataProviderMixin.PIN_LEVEL_RANGE = 10
 C_QuestLog = C_QuestLog or {}

@@ -7,6 +7,10 @@
 --   (the focused quest's next stop)
 -- The zone map has no pin levels for them (they would fall to the default level, under the walk map): each goes
 -- in once, at the place the world map gives it (Blizzard_WorldMap.lua, its pinFrameLevelsManager list).
+-- The game adds its providers before its maps open; one added to an open map gets the map's OnShow from here,
+-- and one removed from an open map its OnHide. Removed, some leave callbacks behind (forever, 2026-12-06: the
+-- quest pins' Supertracking.OnChanged, the quest area's highlight callbacks, unregistered under the wrong
+-- names), which then run on a provider with no map: those are unregistered here too.
 local _, addon = ...
 
 -- Each setting and the providers it adds.
@@ -29,6 +33,13 @@ local function frameLevels()
         { "PIN_FRAME_LEVEL_WAYPOINT_LOCATION", "PIN_FRAME_LEVEL_BATTLEFIELD_FLAG" },
     }
 end
+
+-- The callbacks a removed provider may leave: EventRegistry's and the map's own. Unregistering one it doesn't
+-- have does nothing.
+local LEFTOVER_REGISTRY_EVENTS = { "Supertracking.OnChanged", "SetHighlightedQuestPOI", "ClearHighlightedQuestPOI",
+    "MapCanvas.PingQuestID", "MapCanvas.PingWaypointLocation" }
+local LEFTOVER_MAP_EVENTS = { "SetHighlightedQuestID", "ClearHighlightedQuestID", "SetFocusedQuestID",
+    "ClearFocusedQuestID", "SetBounty", "WaypointLocationToggleUpdate" }
 
 local providers = {}  -- setting key -> its providers, made the first time it is turned on
 local levelsAdded = false
@@ -56,10 +67,19 @@ function addon.RefreshZoneMapQuests()
                 local provider = CreateFromMixins(_G[mixinName])
                 added[#added + 1] = provider
                 map:AddDataProvider(provider)
+                if map:IsShown() then
+                    provider:OnShow()
+                    provider:RefreshAllData()
+                end
             end
             providers[layer.key] = added
         elseif added and not settings[layer.key] then
-            for _, provider in ipairs(added) do map:RemoveDataProvider(provider) end
+            for _, provider in ipairs(added) do
+                if map:IsShown() then provider:OnHide() end
+                map:RemoveDataProvider(provider)
+                for _, event in ipairs(LEFTOVER_REGISTRY_EVENTS) do EventRegistry:UnregisterCallback(event, provider) end
+                for _, event in ipairs(LEFTOVER_MAP_EVENTS) do map:UnregisterCallback(event, provider) end
+            end
             providers[layer.key] = nil
         end
     end

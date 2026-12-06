@@ -1111,8 +1111,12 @@ local function zoneMapMixins()
 end
 check(WayfarerMapDB.zoneMapQuests == false and WayfarerMapDB.zoneMapWaypoints == false and zoneMapMixins() == ""
     and #zoneMap.levelsManager.inserted == 0, "zone map quests: off by default, no providers added")
+zoneMap:Show()
 WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapWaypoints = true, true
 addon.RefreshZoneMapQuests()
+local questProvider = zoneMap.dataProviders[#zoneMap.dataProviders - 2]
+check(questProvider.mixinName == "QuestDataProviderMixin" and questProvider.shownCount == 1 and questProvider.refreshCount == 1,
+    "zone map quests: added to the open zone map, shown and drawn at once")
 local levels = zoneMap.levelsManager.definitions
 check(zoneMapMixins() == "QuestDataProviderMixin WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin"
     and #zoneMap.levelsManager.inserted == 7 and levels.PIN_FRAME_LEVEL_ACTIVE_QUEST.range == 25
@@ -1126,6 +1130,15 @@ check(zoneMapMixins() == "WaypointLocationDataProviderMixin SuperTrackWaypointDa
 WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers, WayfarerMapDB.zoneMapWaypoints = false, false, false
 addon.RefreshZoneMapQuests()
 check(zoneMapMixins() == "", "zone map quests: all off, none left")
+local function leftovers(callbacks)
+    local count = 0
+    for _, owners in pairs(callbacks) do
+        for owner in pairs(owners) do if owner.mixinName then count = count + 1 end end
+    end
+    return count
+end
+check(questProvider.hiddenCount == 1 and leftovers(EventRegistry.callbacks) == 0 and leftovers(zoneMap.callbacks) == 0,
+    "zone map quests: removed from the open zone map, hidden, and no callbacks left behind")
 check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and pageRow("Zone map", "Quest givers")
     and pageRow("Zone map", "Waypoints") and not pageRow("Minimap", "Quests"),
     "settings pages: the quest rows on the Zone map page")
