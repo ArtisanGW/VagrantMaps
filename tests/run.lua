@@ -401,6 +401,20 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
+-- In a cave, as in a building: under the game minimap (its blips show), and with Rotate minimap on the cave view
+-- and the exit pins turn with it. Facing west, a quarter turn clockwise.
+harness.cvars.rotateMinimap, harness.facing = "1", math.pi / 2
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
+local turnedExits = shownCaveExits()
+local caveViewPoint = caveView.points[#caveView.points]
+check(underGameMinimap() and caveViewPoint[2] == walkOverlay and caveViewPoint[3] == "CENTER"
+    and math.abs(caveView.rotation + math.pi / 2) < 1e-9
+    and math.abs(turnedExits[1].rotation) < 1e-9 and math.abs(turnedExits[2].rotation - math.pi) < 1e-9,
+    "cave insides: under the game minimap, Rotate minimap turns the cave view and the exit pins")
+harness.cvars.rotateMinimap, harness.facing = "0", 0
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
+check(caveView.rotation == 0 and shownCaveExits()[1].points[1][3] == "TOPLEFT",
+    "cave insides: Rotate minimap off, north up again")
 WayfarerMapDB.iconStyle = 1
 walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local gameExits = shownAtlas("CaveUnderground-Down")
