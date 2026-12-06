@@ -21,9 +21,9 @@
 -- painted marks, drawn over the picture instead of painted into it. Fires (fire pits,
 -- bonfires, pyres and ground braziers) too (Fires checkbox, off by default),
 -- and cave mouths, each turned the way its cave opens (Cave size slider).
--- Climb paths (Climb paths checkbox, minimap only): thin brown lines up the
--- mountains, tiles of their own over the picture's, faded by the Climb path
--- opacity slider.
+-- Climb paths (Climb paths checkbox): thin brown lines up the mountains, tiles
+-- of their own over the picture's, faded by the Climb path opacity slider; on
+-- the zone map under the fog, like the picture.
 -- Caves: inside one (IsIndoors, the player over its floor) the minimap fades to
 -- an in-cave view (the game's own indoor picture, painted; nothing above ground
 -- shows), and the zone map lays the cave's inside over its picture in the Cave
@@ -550,6 +550,7 @@ function zoneMapProvider:OnAdded(map)
         texture:AddMaskTexture(self.explorableMask)
     end
     self.tiles = {}
+    self.climbTiles = {}
     -- One per piece of discovered art: its mask, and the copies of our tiles under it.
     self.exploredPieces = {}
     self.pins = {}
@@ -574,6 +575,23 @@ end
 -- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
 local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
     ShowTile(tile, zone, place.row, place.column, "", zone.flatTiles)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
+    tile:SetSize(tileWidth, tileHeight)
+    tile:Show()
+end
+
+-- A climb path tile on the zone map over the picture tile at place, when a line runs there (Climb paths
+-- on); hidden otherwise.
+local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHeight)
+    local settings = addon.Settings()
+    local key = place.row .. "_" .. place.column
+    if not (settings.climbPaths and zone.climbTiles and zone.climbTiles[key]) then
+        tile:Hide()
+        return
+    end
+    tile:SetTexture(zone.tilePath .. "climb_" .. key)
+    tile:SetAlpha(settings.climbPathsOpacity)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
     tile:SetSize(tileWidth, tileHeight)
@@ -658,7 +676,8 @@ local function ExploredPieces(map)
     return pieces
 end
 
--- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches.
+-- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches (and of their
+-- climb path tiles).
 function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
     local index = 0
     for _, piece in ipairs(ExploredPieces(self:GetMap())) do
@@ -674,7 +693,7 @@ function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
             index = index + 1
             local slot = self.exploredPieces[index]
             if not slot then
-                slot = { mask = self.layer:CreateMaskTexture(), tiles = {} }
+                slot = { mask = self.layer:CreateMaskTexture(), tiles = {}, climbTiles = {} }
                 self.exploredPieces[index] = slot
             end
             slot.mask:SetTexture(piece.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -689,6 +708,13 @@ function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
                     slot.tiles[count] = tile
                 end
                 PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
+                local climbTile = slot.climbTiles[count]
+                if not climbTile then
+                    climbTile = self.layer:CreateTexture(nil, "ARTWORK", nil, 1)
+                    climbTile:AddMaskTexture(slot.mask)
+                    slot.climbTiles[count] = climbTile
+                end
+                PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
             end
         end
     end
@@ -699,8 +725,10 @@ function zoneMapProvider:RefreshAllData()
     local zone = Zones()[map:GetMapID()]
     local settings = addon.Settings()
     for _, tile in ipairs(self.tiles) do tile:Hide() end
+    for _, tile in ipairs(self.climbTiles) do tile:Hide() end
     for _, slot in ipairs(self.exploredPieces) do
         for _, tile in ipairs(slot.tiles) do tile:Hide() end
+        for _, tile in ipairs(slot.climbTiles) do tile:Hide() end
     end
     for _, pin in ipairs(self.pins) do pin:Hide() end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
@@ -723,6 +751,10 @@ function zoneMapProvider:RefreshAllData()
         local tile = self.tiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 1)
         self.tiles[index] = tile
         PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
+        -- Over the picture, under the fog (the discovered copies get their own).
+        local climbTile = self.climbTiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 2)
+        self.climbTiles[index] = climbTile
+        PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
     end
     for _, texture in ipairs(self.fogTextures) do texture:SetShown(not settings.wholeMap) end
     if not settings.wholeMap then

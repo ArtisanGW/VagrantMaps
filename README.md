@@ -19,7 +19,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
   reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
   Tracking something else while inside is yours to do: the ground floor shows until you leave.
-- Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
+- Climb paths: thin brown lines on the minimap and the zone map, the ways up the mountains you can walk (off by default)
 - Climb path opacity: how strongly they show (30-100%, 45% by default)
 - Map grain: paper grain over the map, 0-100% (default 45%)
 - Zone map zoom out: how far out the zone map opens, centered on you (2-7x the minimap)

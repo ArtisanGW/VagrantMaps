@@ -107,8 +107,9 @@ local function newFrame(frameType, parent)
     function frame:SetPropagateKeyboardInput(propagate) self.propagate = propagate end
     function frame:SetClipsChildren(clips) self.clipsChildren = clips end
     function frame:GetStatusBarTexture() return self.statusBarTexture end
-    function frame:CreateTexture()
+    function frame:CreateTexture(_, layer, _, subLevel)
         local texture = newRegion()
+        texture.layer, texture.subLevel = layer, subLevel
         self.textures[#self.textures + 1] = texture
         return texture
     end

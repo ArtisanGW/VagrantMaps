@@ -579,6 +579,37 @@ check(#maskList == 2 and maskList[1].texture == 11 and maskList[1].width == 256 
     and maskList[2].texture == 12 and maskList[2].width == 64 and maskList[2].points[1][4] == 356,
     "fog of war: the game's art pieces as masks, in their files' sizes; an area shown under the mouse left out")
 
+-- Climb paths on the zone map: a tile over every picture tile with a line, under the fog, and a copy over
+-- each discovered copy; the opacity slider's alpha.
+local function zoneMapClimbTiles()
+    local plain, masked = {}, {}
+    for _, texture in ipairs(zoneLayer.textures) do
+        local file = rawget(texture, "texture")
+        if texture.shown and file and file:find("WalkMap\\Zone1413_climb_", 1, true) then
+            if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
+        end
+    end
+    return plain, masked
+end
+local shippedZoneClimbTiles = barrensZone.climbTiles
+barrensZone.climbTiles = {}
+for tileRow = 0, barrensZone.tileRows - 1 do
+    for tileColumn = 0, barrensZone.tileColumns - 1 do barrensZone.climbTiles[tileRow .. "_" .. tileColumn] = true end
+end
+harness.addon.RefreshWalkMap()
+local plainClimb, maskedClimb = zoneMapClimbTiles()
+check(#plainClimb == 0 and #maskedClimb == 0, "climb paths: zone map, off, none drawn")
+WayfarerMapDB.climbPaths = true
+harness.addon.RefreshWalkMap()
+plainClimb, maskedClimb = zoneMapClimbTiles()
+local fogLayer = rawget(zoneMapFog(), "layer")
+check(#plainClimb == 117 and #maskedClimb == #maskedTiles and plainClimb[1].alpha == 0.45
+    and plainClimb[1].layer == "BACKGROUND" and maskedClimb[1].layer == "ARTWORK" and fogLayer == "BORDER",
+    "climb paths: zone map, on, under the fog with the picture, copies over each discovered copy")
+WayfarerMapDB.climbPaths = false
+barrensZone.climbTiles = shippedZoneClimbTiles
+harness.addon.RefreshWalkMap()
+
 -- A new area discovered while the map is open: drawn at once.
 zoneMap.dataProvider:OnShow()
 check(zoneMap.dataProvider.events.MAP_EXPLORATION_UPDATED,

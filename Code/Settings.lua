@@ -51,7 +51,7 @@ function addon.RegisterSettings()
         "Inside a building with floors, the maps show the floor you are on. While inside, it tracks a far flight master to know your height: your own tracking comes back when you leave. Off: the ground floor.",
         addon.RefreshWalkMap)
     addCheckbox(category, "climbPaths", "Climb paths",
-        "Thin brown lines on the minimap: the ways up the mountains you can walk (Walk map on).",
+        "Thin brown lines on the minimap and the zone map (Shift+M): the ways up the mountains you can walk (Walk map on).",
         addon.RefreshWalkMap)
     addSlider(category, "climbPathsOpacity", "Climb path opacity",
         "How strongly the climb paths show over the map (Climb paths on).", 0.3, 1, 0.05,
