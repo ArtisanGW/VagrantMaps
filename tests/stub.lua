@@ -222,7 +222,7 @@ UnitPowerMax = function(_, powerTypeAsked)
     return harness.maxPower
 end
 harness.class = "PRIEST"
-UnitClass = function() return harness.class, harness.class end
+UnitClass = function() return harness.class, harness.class, harness.classID end
 harness.faction = "Horde"
 UnitFactionGroup = function() return harness.faction, harness.faction end
 
@@ -298,6 +298,7 @@ CreateFromMixins = function(...)
     return object
 end
 MapCanvasDataProviderMixin = {}
+MapCanvasPinMixin = {}
 function MapCanvasDataProviderMixin:OnAdded(map) self.owningMap = map end
 function MapCanvasDataProviderMixin:GetMap() return self.owningMap end
 function MapCanvasDataProviderMixin:RegisterEvent(event)
@@ -407,6 +408,25 @@ function harness.loadZoneMap(childWidth)
             return pins and pins[index]
         end
     end
+    -- Our pins (QuestGivers.lua): each made from its template's mixin, in questGiverPins.
+    map.questGiverPins = {}
+    function map:AcquirePin(template, ...)
+        assert(template == "WayfarerMapQuestGiverPinTemplate")
+        local pin = CreateFromMixins(WayfarerMapQuestGiverPinMixin)
+        pin.Icon = { SetAtlas = function(icon, atlas) icon.atlas = atlas end }
+        function pin:UseFrameLevelType(level) self.frameLevelType = level end
+        function pin:SetScalingLimits() end
+        function pin:SetAlpha(alpha) self.alpha = alpha end
+        function pin:SetPosition(x, y) self.x, self.y = x, y end
+        pin:OnLoad()
+        pin:OnAcquired(...)
+        table.insert(self.questGiverPins, pin)
+        return pin
+    end
+    function map:RemoveAllPinsByTemplate(template)
+        assert(template == "WayfarerMapQuestGiverPinTemplate")
+        self.questGiverPins = {}
+    end
     function map:RemovePin(pin)
         for index, other in ipairs(self.blobPins) do
             if other == pin then table.remove(self.blobPins, index) return end
@@ -481,6 +501,23 @@ end
 QuestOfferDataProviderMixin.PIN_LEVEL_RANGE = 10
 C_QuestLog = C_QuestLog or {}
 C_QuestLog.GetMaxNumQuests = function() return 25 end
+-- What the quest givers read (QuestGivers.lua): the player, the quests done or in the log, the minimap's
+-- Low Level Quests tracking. LibQuestieDB is left to each test (nil: QuestieDB not installed).
+harness.level, harness.raceID, harness.classID = 20, 2, 5
+UnitLevel = function() return harness.level end
+UnitRace = function() return "Orc", "Orc", harness.raceID end
+UnitQuestTrivialLevelRange = function() return 5 end
+harness.questsDone, harness.questsInLog = {}, {}
+C_QuestLog.IsQuestFlaggedCompleted = function(questID) return harness.questsDone[questID] == true end
+C_QuestLog.IsOnQuest = function(questID) return harness.questsInLog[questID] == true end
+Enum.MinimapTrackingFilter = Enum.MinimapTrackingFilter or { TrivialQuests = 1024 }
+harness.tracksLowLevelQuests = false
+C_Minimap = C_Minimap or {}
+C_Minimap.GetNumTrackingTypes = function() return 2 end
+C_Minimap.GetTrackingFilter = function(index) return { filterID = index == 2 and 1024 or 1 } end
+C_Minimap.GetTrackingInfo = function(index) return { active = index == 2 and harness.tracksLowLevelQuests } end
+GRAY_FONT_COLOR = { GetRGB = function() return 0.5, 0.5, 0.5 end }
+HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
 
 -- The game's Shift+M: opens the zone map, or closes it.
 BattlefieldMap_ToggleUI = function() BattlefieldMapFrame:SetShown(not BattlefieldMapFrame:IsShown()) end

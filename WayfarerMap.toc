@@ -17,5 +17,7 @@ Code/CookingFires.lua
 Code/WireframeMap.lua
 Code/ZoneMapSize.lua
 Code/ZoneMapTab.lua
+Code/QuestGivers.lua
+Code/QuestGivers.xml
 Code/ZoneMapQuests.lua
 Code/Settings.lua

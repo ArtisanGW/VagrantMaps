@@ -1081,6 +1081,82 @@ end
 local function drawPage(pageName) SettingsPanel:SetCurrentLayout(harness.settingsPages[pageName]) end
 WayfarerMapDB.sharedSettings = false
 for _, pageName in ipairs({ "Wayfarer Map", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
+-- Without QuestieDB, Quest givers is a button offering it.
+local giversButton = pageRow("Zone map", "Quest givers")
+check(giversButton and giversButton.kind == "button" and giversButton.buttonText == "Get the addon",
+    "quest givers: without QuestieDB, a Get the addon button in place of the checkbox")
+
+-- QuestieDB, as LibQuestieDB gives it (Types/*.t.lua): quests 1 to 8 in the area of uiMap 1411 (QuestieDB's area 14),
+-- for a level 20 orc priest of the Horde.
+local questieQuests = {
+    [1] = { name = "Open", npcs = { 10 }, level = 18 },
+    [2] = { name = "Done", npcs = { 10 }, level = 18 },
+    [3] = { name = "Too high", npcs = { 10 }, level = 32, requiredLevel = 30 },
+    [4] = { name = "Low level", npcs = { 12 }, level = 5 },
+    [5] = { name = "Alliance giver", npcs = { 11 }, level = 18 },
+    [6] = { name = "After Done or Open", npcs = { 10 }, level = 18, preQuestSingle = { 1, 99 } },
+    [7] = { name = "Wanted poster", objects = { 20 }, level = 19 },
+    [8] = { name = "Mages only", npcs = { 10 }, level = 18, requiredClasses = 128 },
+    [9] = { name = "Fishing", npcs = { 10 }, level = 18, requiredSkill = { 356, 1 } },
+}
+local questieNpcs = {
+    [10] = { name = "Grunt", friendlyTo = "H", spawns = { [14] = { { 50, 60 } } } },
+    [11] = { name = "Guard", friendlyTo = "A", spawns = { [14] = { { 10, 10 } } } },
+    [12] = { name = "Peon", friendlyTo = "AH", spawns = { [14] = { { -1, -1 }, { 30, 40 } }, [15] = { { 5, 5 } } } },
+}
+local function questField(field)
+    return function(questID) return questieQuests[questID] and questieQuests[questID][field] end
+end
+local function noField() return nil end
+LibQuestieDB = {
+    RequireContract = function(contract) return contract <= 5 end,
+    Quest = { GetAllIds = function() return { 1, 2, 3, 4, 5, 6, 7, 8, 9 } end, name = questField("name"),
+        questLevel = questField("level"), requiredLevel = questField("requiredLevel"),
+        requiredClasses = questField("requiredClasses"), preQuestSingle = questField("preQuestSingle"),
+        requiredSkill = questField("requiredSkill"),
+        startedBy = function(questID) return { questieQuests[questID].npcs, questieQuests[questID].objects } end,
+        requiredMaxLevel = noField, requiredRaces = noField, requiredMinRep = noField, requiredMaxRep = noField,
+        requiredSpell = noField, requiredSpecialization = noField, requiredRanks = noField, requiredSourceItems = noField,
+        preQuestGroup = noField, exclusiveTo = noField, availableUntilCompleted = noField, availableStartingWith = noField,
+        disabledByQuest = noField },
+    Npc = { name = function(npcID) return questieNpcs[npcID].name end,
+        friendlyToFaction = function(npcID) return questieNpcs[npcID].friendlyTo end,
+        spawns = function(npcID) return questieNpcs[npcID].spawns end },
+    Object = { name = function() return "Wanted poster" end, spawns = function() return { [14] = { { 20, 25 } } } end },
+    Enum = { raceMaskById = { [2] = 2 } },
+    Support = { Get = function(moduleName)
+        assert(moduleName == "ZoneDB")
+        return { private = { areaIdToUiMapId = "return { [14] = 1411, [15] = 0 }" } }
+    end },
+}
+harness.questsDone[2] = true
+local function giverNames(uiMapID)
+    local names = {}
+    for _, giver in ipairs(addon.QuestGivers.OnMap(uiMapID)) do
+        local quests = {}
+        for _, quest in ipairs(giver.quests) do quests[#quests + 1] = quest.name end
+        names[#names + 1] = giver.name .. ": " .. table.concat(quests, ", ")
+    end
+    table.sort(names)
+    return table.concat(names, " / ")
+end
+check(giverNames(1411) == "Grunt: Open / Wanted poster: Wanted poster",
+    "quest givers: only the quests you can pick up, Horde givers and objects, low level ones hidden")
+harness.tracksLowLevelQuests = true
+local lowLevel
+for _, giver in ipairs(addon.QuestGivers.OnMap(1411)) do
+    if giver.name == "Peon" then lowLevel = giver end
+end
+check(lowLevel and lowLevel.trivial and lowLevel.x == 0.3 and lowLevel.y == 0.4,
+    "quest givers: low level ones while the minimap tracks them, at the giver's first point on the map, faded")
+harness.tracksLowLevelQuests = false
+harness.questsDone[1] = true
+check(giverNames(1411) == "Grunt: After Done or Open / Wanted poster: Wanted poster",
+    "quest givers: a quest done, the next one shows")
+harness.questsInLog[7] = true
+check(giverNames(1411) == "Grunt: After Done or Open" and giverNames(1412) == "",
+    "quest givers: a quest in the log is not shown again; none on another map")
+harness.questsDone[1], harness.questsInLog[7] = nil, nil
 local minimapPins, zoneMapGrain = pageRow("Minimap", "Dungeon pins"), pageRow("Zone map", "Map grain")
 check(minimapPins and minimapPins.setting.variableTable == mapSettings.minimap
     and minimapPins.setting.variableName == "WayfarerMap_minimap_dungeonPins"
@@ -1124,12 +1200,13 @@ check(zoneMapMixins() == "QuestDataProviderMixin WaypointLocationDataProviderMix
     "zone map quests: Quests and Waypoints on, their providers added and the quest pin levels placed")
 WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers = false, true, true
 addon.RefreshZoneMapQuests()
-check(zoneMapMixins() == "WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin QuestBlobDataProviderMixin QuestOfferDataProviderMixin"
+check(zoneMapMixins() == "WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin QuestBlobDataProviderMixin"
+    and zoneMap.dataProviders[#zoneMap.dataProviders].RefreshAllData == addon.QuestGiverDataProviderMixin.RefreshAllData
     and #zoneMap.levelsManager.inserted == 7,
     "zone map quests: Quests off removes its provider, Quest areas and Quest givers add theirs, the levels placed once")
 WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers, WayfarerMapDB.zoneMapWaypoints = false, false, false
 addon.RefreshZoneMapQuests()
-check(zoneMapMixins() == "", "zone map quests: all off, none left")
+check(#zoneMap.dataProviders == 1, "zone map quests: all off, none left but the walk map")
 local function leftovers(callbacks)
     local count = 0
     for _, owners in pairs(callbacks) do
@@ -1140,9 +1217,31 @@ end
 check(questProvider.hiddenCount == 1 and leftovers(EventRegistry.callbacks) == 0 and leftovers(zoneMap.callbacks) == 0
     and #rawget(zoneMap, "blobPins") == 0,
     "zone map quests: removed from the open zone map, hidden, no callbacks or quest area pin left behind")
-check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and pageRow("Zone map", "Quest givers")
+check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and pageRow("Zone map", "Quest givers").setting
     and pageRow("Zone map", "Waypoints") and not pageRow("Minimap", "Quests"),
-    "settings pages: the quest rows on the Zone map page")
+    "settings pages: the quest rows on the Zone map page, Quest givers a checkbox with QuestieDB")
+
+-- Quest givers on the open zone map: a pin for each, redrawn when a quest is taken.
+zoneMap.ScrollContainer.mapID = 1411
+WayfarerMapDB.zoneMapQuestGivers = true
+addon.RefreshZoneMapQuests()
+local giverProvider = zoneMap.dataProviders[#zoneMap.dataProviders]
+local firstPin = zoneMap.questGiverPins[1]
+check(#zoneMap.questGiverPins == 2 and firstPin.frameLevelType == "PIN_FRAME_LEVEL_QUEST_OFFER"
+    and firstPin.Icon.atlas == "QuestNormal" and firstPin.alpha == 1 and giverProvider.events.QUEST_ACCEPTED,
+    "quest givers: on, a pin for each giver on the open zone map, at the quest offer level")
+harness.questsInLog[7] = true
+giverProvider:OnEvent("QUEST_ACCEPTED")
+check(#zoneMap.questGiverPins == 1, "quest givers: a quest taken, its giver's pin goes")
+firstPin = zoneMap.questGiverPins[1]
+firstPin:OnMouseEnter()
+check(GameTooltip.shown, "quest givers: hovering a pin shows the giver and its quests")
+firstPin:OnMouseLeave()
+WayfarerMapDB.zoneMapQuestGivers = false
+addon.RefreshZoneMapQuests()
+check(#zoneMap.dataProviders == 1 and not giverProvider.events.QUEST_ACCEPTED,
+    "quest givers: off, its provider removed and its events let go")
+harness.questsInLog[7] = nil
 
 if failures > 0 then
     print(failures .. " test(s) failed")

@@ -136,7 +136,7 @@ local function buildMinimapPage(category)
     addOwnMapRows(category, "minimap", addon.RefreshWalkMap)
 end
 
-local function buildZoneMapPage(category)
+local function buildZoneMapPage(category, layout)
     local settings = addon.Settings()
     addRow(category, { key = "wholeMap", label = "Whole map",
         tooltip = "Shows the whole walk map. Off: painted fog over the parts you have not discovered yet (Walk map on)." },
@@ -172,8 +172,15 @@ local function buildZoneMapPage(category)
         tooltip = "Your quests' pins and numbers, as on the world map." }, settings, "", addon.RefreshZoneMapQuests)
     addRow(category, { key = "zoneMapQuestAreas", label = "Quest areas",
         tooltip = "The shaded area where the focused quest's objectives are." }, settings, "", addon.RefreshZoneMapQuests)
-    addRow(category, { key = "zoneMapQuestGivers", label = "Quest givers",
-        tooltip = "The quests you can pick up, and the quest hubs." }, settings, "", addon.RefreshZoneMapQuests)
+    if addon.QuestGivers.HasQuestieDB() then
+        addRow(category, { key = "zoneMapQuestGivers", label = "Quest givers",
+            tooltip = "A ! where each quest you can pick up starts, from QuestieDB. Low level ones while the minimap tracks them." },
+            settings, "", addon.RefreshZoneMapQuests)
+    elseif CreateSettingsButtonInitializer then
+        layout:AddInitializer(CreateSettingsButtonInitializer("Quest givers", "Get the addon",
+            addon.ShowQuestieDBLink, "A ! where each quest you can pick up starts. Needs QuestieDB, the quest database.",
+            true))
+    end
     addRow(category, { key = "zoneMapWaypoints", label = "Waypoints",
         tooltip = "The map pin you set, and the focused quest's next stop." }, settings, "", addon.RefreshZoneMapQuests)
     addOwnMapRows(category, "zoneMap", addon.RefreshWalkMap)

@@ -1,8 +1,9 @@
 -- Quests on the zone map (Shift+M), each off by default and turned on from the Zone map page: the game's own
--- world map data providers (Blizzard_SharedMapDataProviders), which the game leaves off the zone map:
+-- world map data providers (Blizzard_SharedMapDataProviders), which the game leaves off the zone map, and ours:
 -- - Quests: QuestDataProviderMixin, the quest pins and numbers
 -- - Quest areas: QuestBlobDataProviderMixin, the shaded area of the focused quest
--- - Quest givers: QuestOfferDataProviderMixin, the quests you can pick up and the quest hubs
+-- - Quest givers: QuestGiverDataProviderMixin (QuestGivers.lua, from QuestieDB), the quests you can pick up; the
+--   game's QuestOfferDataProviderMixin knows only quest lines, none for most quest givers on forever
 -- - Waypoints: WaypointLocationDataProviderMixin (the map pin you set) and SuperTrackWaypointDataProviderMixin
 --   (the focused quest's next stop)
 -- The zone map has no pin levels for them (they would fall to the default level, under the walk map): each goes
@@ -14,11 +15,11 @@
 -- permanent pin (acquired in its OnAdded) is released here as well.
 local _, addon = ...
 
--- Each setting and the providers it adds.
+-- Each setting and the providers it adds: the game's mixins, or ours (addon.<name>).
 local QUEST_LAYERS = {
     { key = "zoneMapQuests", mixins = { "QuestDataProviderMixin" } },
     { key = "zoneMapQuestAreas", mixins = { "QuestBlobDataProviderMixin" } },
-    { key = "zoneMapQuestGivers", mixins = { "QuestOfferDataProviderMixin" } },
+    { key = "zoneMapQuestGivers", mixins = { "QuestGiverDataProviderMixin" } },
     { key = "zoneMapWaypoints", mixins = { "WaypointLocationDataProviderMixin", "SuperTrackWaypointDataProviderMixin" } },
 }
 
@@ -65,7 +66,7 @@ function addon.RefreshZoneMapQuests()
             addFrameLevels(map)
             added = {}
             for _, mixinName in ipairs(layer.mixins) do
-                local provider = CreateFromMixins(_G[mixinName])
+                local provider = CreateFromMixins(addon[mixinName] or _G[mixinName])
                 added[#added + 1] = provider
                 map:AddDataProvider(provider)
                 if map:IsShown() then

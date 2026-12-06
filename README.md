@@ -43,7 +43,7 @@ Zone map page (Shift+M):
 - Building look: how the building you are in shows, over its roof: Cutaway (default), Paper or Roof
 - Quests: your quests' pins and numbers, as on the world map (off by default)
 - Quest areas: the shaded area where the focused quest's objectives are (off by default)
-- Quest givers: the quests you can pick up, and the quest hubs (off by default)
+- Quest givers: a "!" where each quest you can pick up starts, from QuestieDB (off by default; a "Get the addon" button without it). The game's own quest offer pins know only quest lines, none for most quest givers on forever; the minimap's "!" are the game engine's, with no API. Low level quests show while the minimap tracks them. Quests that need a profession, a reputation, a spell or an item are left out.
 - Waypoints: the map pin you set, and the focused quest's next stop (off by default)
 
 Wireframe map page:
