@@ -38,7 +38,7 @@ local walkTiles, walkColors = 0, 0
 for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         local file = rawget(texture, "texture")
-        if file and file:find("WayfarerMap\\Code\\Media\\WalkMap\\Zone1413_", 1, true) and texture.shown then
+        if file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true) and texture.shown then
             walkTiles = walkTiles + 1
         elseif texture.shown and rawget(texture, "colorTexture") then
             walkColors = walkColors + 1
@@ -49,7 +49,7 @@ local barrensFlat = 0
 for _ in pairs(harness.addon.walkMapZones[1413].flatTiles) do barrensFlat = barrensFlat + 1 end
 check(walkOverlay and walkOverlay.shown and walkView and walkView.shown, "walk map: on The Barrens, shown over the minimap")
 check(walkTiles + barrensFlat == 117 and walkColors >= barrensFlat,
-    "walk map: 117 tiles (9x13), from Code/Media/WalkMap or drawn as their flat color")
+    "walk map: 117 tiles (9x13), from the Data pack or drawn as their flat color")
 harness.mapID = 9999  -- a map we have no walk picture for
 walkOverlay.scripts.OnUpdate()
 check(not walkView.shown, "walk map: off our zones, nothing drawn")
@@ -155,7 +155,7 @@ for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[3] == 0.6 then flatColors = flatColors + 1 end
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WalkMap\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
+        if texture.shown and file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
     end
 end
 check(flatColors == 1 and flatFiles == 116, "walk map: a flat tile is drawn as its color, the other 116 from files")
@@ -338,7 +338,7 @@ local function shownCaveInsides(look)
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find("WayfarerMap_Caves\\Media\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
         end
     end
     return found
@@ -363,7 +363,7 @@ local function firstTile()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\Zone1413_%d") then return texture end
+            if texture.shown and file and file:find("WayfarerMap_Data\\Media\\Zone1413_%d") then return texture end
         end
     end
 end
@@ -462,7 +462,7 @@ local function shownCaveIndexes()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            local index = texture.shown and file and file:match("WalkMap\\Zone1413_cave(%d+)_rock")
+            local index = texture.shown and file and file:match("WayfarerMap_Caves\\Media\\Zone1413_cave(%d+)_rock")
             if index then found[#found + 1] = tonumber(index) end
         end
     end
@@ -504,7 +504,7 @@ local function shownBuildingInsides()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            local name = texture.shown and file and file:match("WalkMap\\Zone1413_(building%d+_[%w]+_%a+)$")
+            local name = texture.shown and file and file:match("WayfarerMap_Buildings\\Media\\Zone1413_(building%d+_[%w]+_%a+)$")
             if name then found[#found + 1] = name end
         end
     end
@@ -638,7 +638,7 @@ local function shownClimbTiles()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\Zone1413_climb_", 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find("WayfarerMap_Climb\\Media\\Zone1413_climb_", 1, true) then found[#found + 1] = texture end
         end
     end
     return found
@@ -736,7 +736,7 @@ local function zoneMapTiles()
     for _, texture in ipairs(zoneLayer.textures) do
         local file = rawget(texture, "texture")
         if texture.shown and (rawget(texture, "colorTexture") and texture ~= zoneLayer.textures[1]
-            or file and file:find("WalkMap\\Zone1413_", 1, true)) then
+            or file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true)) then
             if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
         end
     end
@@ -792,7 +792,7 @@ local function zoneMapClimbTiles()
     local plain, masked = {}, {}
     for _, texture in ipairs(zoneLayer.textures) do
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WalkMap\\Zone1413_climb_", 1, true) then
+        if texture.shown and file and file:find("WayfarerMap_Climb\\Media\\Zone1413_climb_", 1, true) then
             if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
         end
     end
@@ -996,7 +996,7 @@ local outlineFiles, outlineFlat = 0, 0
 for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WalkMap\\Zone1413_outline_", 1, true) then outlineFiles = outlineFiles + 1 end
+        if texture.shown and file and file:find("WayfarerMap_Wireframe\\Media\\Zone1413_outline_", 1, true) then outlineFiles = outlineFiles + 1 end
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[4] == 0 then outlineFlat = outlineFlat + 1 end
     end
 end
@@ -1109,6 +1109,47 @@ harness.addon.RefreshWireframeMap()
 check(not wireframeMapButton.shown and not wireframeMapFrame.shown, "wireframe map: off, button and wireframe map hidden")
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
 
+
+-- Data packs: each pack's pictures path in a field of its own; every pack installed, no "Get the addon" row.
+local addon = harness.addon
+local function settingsRow(label, kind)
+    for _, row in ipairs(harness.settingsRows) do
+        if row.label == label and row.kind == kind then return row end
+    end
+end
+local barrensZone = addon.walkMapZones[1413]
+check(barrensZone.tilePath == "Interface\\AddOns\\WayfarerMap_Data\\Media\\Zone1413_"
+    and barrensZone.caveTilePath == "Interface\\AddOns\\WayfarerMap_Caves\\Media\\Zone1413_"
+    and barrensZone.buildingTilePath == "Interface\\AddOns\\WayfarerMap_Buildings\\Media\\Zone1413_"
+    and barrensZone.outlineTilePath == "Interface\\AddOns\\WayfarerMap_Wireframe\\Media\\Zone1413_"
+    and barrensZone.climbTilePath == "Interface\\AddOns\\WayfarerMap_Climb\\Media\\Zone1413_",
+    "packs: each pack's pictures path in its own zone field")
+check(settingsRow("Cave inside", "slider") and settingsRow("Climb paths", "checkbox") and settingsRow("Wireframe map", "checkbox")
+    and not settingsRow("Cave insides", "button"), "packs: all installed, every row and no Get the addon button")
+
+-- Caves missing, Climb of another format: their fields and rows left out, a Get the addon and an Update button.
+local installedPacks = WayfarerMapPacks
+WayfarerMapPacks = { Data = installedPacks.Data, Buildings = installedPacks.Buildings, Wireframe = installedPacks.Wireframe,
+    Climb = setmetatable({ formatVersion = addon.DATA_FORMAT + 1 }, { __index = installedPacks.Climb }) }
+addon.LoadPacks()
+harness.settingsRows, addon.category = {}, nil
+addon.RegisterSettings()
+local partialZone = addon.walkMapZones[1413]
+check(partialZone.region and partialZone.buildingInsides and not partialZone.caveInsides and not partialZone.climbTiles
+    and not addon.HasPack("Caves") and addon.PackState("Climb") == "outdated",
+    "packs: a missing or outdated pack adds nothing to the zones")
+local caveButton, climbButton = settingsRow("Cave insides", "button"), settingsRow("Climb paths", "button")
+check(not settingsRow("Cave inside", "slider") and not settingsRow("Climb paths", "checkbox")
+    and settingsRow("Building inside", "slider") and caveButton and caveButton.buttonText == "Get the addon"
+    and climbButton and climbButton.buttonText == "Update",
+    "packs: their rows left out, Get the addon for the missing one, Update for the outdated one")
+
+-- No Data pack: no zones at all (the other packs only add to its zones).
+WayfarerMapPacks = { Caves = installedPacks.Caves }
+addon.LoadPacks()
+check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
+WayfarerMapPacks = installedPacks
+addon.LoadPacks()
 
 if failures > 0 then
     print(failures .. " test(s) failed")

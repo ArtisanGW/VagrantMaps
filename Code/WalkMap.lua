@@ -1,6 +1,6 @@
 -- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
--- terrain (DevTools terrain_map, Code/WalkMap/Zone<uiMapID>.lua + Code/Media/WalkMap),
+-- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
 -- centered on the player at the minimap's zoom, with a round mask. North stays up,
 -- or with Rotate minimap on it turns with the game minimap (the player's facing up).
 -- It lies under the game minimap, which stops drawing its own ground and indoor
@@ -242,15 +242,16 @@ local function CurrentZone()
 end
 
 -- A tile of one flat color (open sea, empty backdrop) is not shipped: its color is drawn instead.
--- layerName: "" for the painted picture, "outline_" for the wireframe map's outlines (WireframeMap.lua);
+-- path: the layer's pictures path before the tile's key (zone.tilePath for the painted picture,
+-- zone.outlineTilePath .. "outline_" for the wireframe map's outlines, WireframeMap.lua);
 -- flatTiles: that layer's flat tiles from the zone's Lua.
-local function ShowTile(tile, zone, tileRow, tileColumn, layerName, flatTiles)
+local function ShowTile(tile, path, tileRow, tileColumn, flatTiles)
     local key = tileRow .. "_" .. tileColumn
     local color = flatTiles and flatTiles[key]
     if color then
         tile:SetColorTexture(color[1], color[2], color[3], color[4])
     else
-        tile:SetTexture(zone.tilePath .. layerName .. key)
+        tile:SetTexture(path .. key)
     end
 end
 
@@ -296,30 +297,30 @@ local function InsideAt(zone, listName, column, row)
     return found
 end
 
--- What the player is inside, its picture (tilePath .. file) in a look (caveLook: a cave look's file,
+-- What the player is inside, its picture's path (from its pack: caveTilePath or buildingTilePath) in a look (caveLook: a cave look's file,
 -- buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_LOOKS) and the color around it; nil outside. A cave first, then a
 -- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
     if cave then
         addon.BuildingFloor(zone, nil)
-        return cave, "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
+        return cave, zone.caveTilePath .. "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
     end
     local building = InsideAt(zone, "buildingInsides", column, row)
     local floor = addon.BuildingFloor(zone, building, column, row)
     if not building then return nil end
-    return building, "building" .. building.index .. "_" .. (floor or "ground") .. "_" .. buildingLook.file,
+    return building, zone.buildingTilePath .. "building" .. building.index .. "_" .. (floor or "ground") .. "_" .. buildingLook.file,
         buildingLook.surround
 end
 
 -- Lays the picture of what the player is inside (inside: from InsideOf, or nil for none) on a map: the
--- picture's top left at (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high; file: its name after
--- the zone's tilePath; surround: the color around it (the minimap's background). The texture keeps what it
+-- picture's top left at (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high; file: its picture's
+-- path; surround: the color around it (the minimap's background). The texture keeps what it
 -- shows and fades to it: leaving fades the last one out.
-local function PlaceInside(texture, zone, inside, file, surround, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
+local function PlaceInside(texture, inside, file, surround, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
     if inside and (inside ~= texture.inside or file ~= texture.file) then
         texture.inside, texture.file, texture.surround = inside, file, surround
-        texture:SetTexture(zone.tilePath .. file)
+        texture:SetTexture(file)
     end
     local step = (elapsed or CAVE_FADE_SECONDS) / CAVE_FADE_SECONDS
     texture.fade = Clamp((texture.fade or 0) + (inside and step or -step), 0, 1)
@@ -435,7 +436,7 @@ local function ShowZoneTiles(zone, zoneID)
                 tile:AddMaskTexture(overlay.mask)
                 tiles[index] = tile
             end
-            ShowTile(tile, zone, tileRow, tileColumn, "", zone.flatTiles)
+            ShowTile(tile, zone.tilePath, tileRow, tileColumn, zone.flatTiles)
             tile.tileRow, tile.tileColumn = tileRow, tileColumn
             tile:Show()
         end
@@ -455,7 +456,7 @@ local function ShowZoneTiles(zone, zoneID)
                     climbTile:AddMaskTexture(overlay.mask)
                     climbTiles[index] = climbTile
                 end
-                climbTile:SetTexture(zone.tilePath .. "climb_" .. key)
+                climbTile:SetTexture(zone.climbTilePath .. "climb_" .. key)
                 climbTile:SetAlpha(addon.Settings().climbPathsOpacity)
                 climbTile.tileRow, climbTile.tileColumn = tileRow, tileColumn
                 climbTile:Show()
@@ -550,7 +551,7 @@ local function Follow(_, elapsed)
     end
     local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook],
         BUILDING_VIEW_LOOKS[addon.Settings().buildingViewLook])
-    PlaceInside(insideMinimap, zone, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
+    PlaceInside(insideMinimap, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     local shownInside = insideMinimap:IsShown() and insideMinimap.inside
     if shownInside then
         local middle = shownInside.size / 2
@@ -744,7 +745,7 @@ end
 
 -- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
 local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
-    ShowTile(tile, zone, place.row, place.column, "", zone.flatTiles)
+    ShowTile(tile, zone.tilePath, place.row, place.column, zone.flatTiles)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
     tile:SetSize(tileWidth, tileHeight)
@@ -760,7 +761,7 @@ local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHe
         tile:Hide()
         return
     end
-    tile:SetTexture(zone.tilePath .. "climb_" .. key)
+    tile:SetTexture(zone.climbTilePath .. "climb_" .. key)
     tile:SetAlpha(settings.climbPathsOpacity)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
@@ -980,7 +981,7 @@ function zoneMapProvider:PlaceInside(elapsed)
     local column, row = PlayerCell(zone, map:GetMapID())
     local inside, file = InsideOf(zone, column, row, CAVE_LOOKS[addon.Settings().caveLook],
         BUILDING_LOOKS[addon.Settings().buildingLook])
-    PlaceInside(self.inside, zone, inside, file, nil, left * mapWidth, top * mapHeight,
+    PlaceInside(self.inside, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end
 

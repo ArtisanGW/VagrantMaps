@@ -41,10 +41,17 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 
 ## Where the pictures come from
 
+The pictures ship apart from the code, in data packs: one addon folder per feature (`WayfarerMap_Data`,
+`_Caves`, `_Buildings`, `_Wireframe`, `_Climb`), in the private repo `Addons_Private/WayfarerMapData` (their
+Lua only: the .blp pictures are never in git). Each pack's `Pack.lua` registers it in `WayfarerMapPacks`;
+`Code/Packs.lua` merges them at login, and a missing pack only leaves its feature out (its settings row shows
+"Get the addon").
+
 DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
-cuts it into `Code/Media/WalkMap` tiles (.blp only) and writes `Code/WalkMap/Zone<uiMapID>.lua`
-(where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
-`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor and its flight masters:
+cuts it into .blp tiles in the packs' `Media` folders and writes each pack's `Zones/Zone<uiMapID>.lua`
+(`wayfarermap_packs.py` sorts the fields and pictures into the packs): where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
+`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor a player can reach (stairs,
+ramps, jumps, drops: building_reach.py; closed buildings get none) and its flight masters:
 `Zone<uiMapID>_building<n>_<floor>_<look>`, painted_building_insides.py), and the free
 map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
 

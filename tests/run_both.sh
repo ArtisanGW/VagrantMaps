@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.." || exit 1
 # The WoW folder is the closest parent folder that holds ThirdParty/.
 WOW_FOLDER="$(while [ ! -d ThirdParty ] && [ "$PWD" != / ]; do cd ..; done; pwd)"
 ELUNE="${ELUNE:-$WOW_FOLDER/ThirdParty/elune/build/linux/bin/Release/lua5.1}"
+# The data packs the tests load (tests/stub.lua).
+export WAYFARER_MAP_DATA="${WAYFARER_MAP_DATA:-$WOW_FOLDER/Addons_Private/WayfarerMapData}"
 echo "== luajit =="
 luajit tests/run.lua || exit 1
 echo "== elune =="

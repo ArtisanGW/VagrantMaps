@@ -1,7 +1,7 @@
 -- The wireframe map (Wireframe map checkbox, off by default): Diablo / Path of Exile style outlines of the
 -- walkable ground, the water and the houses, with the same cave, fire and dungeon pins as the
 -- minimap, drawn over the game world around the player, north up.
--- The outlines are tiles of their own (Zone<uiMapID>_outline_<row>_<column> in Code/Media/WalkMap,
+-- The outlines are tiles of their own (Zone<uiMapID>_outline_<row>_<column> in the Wireframe pack, Packs.lua;
 -- outlineTileSize, outlineTileRows, outlineTileColumns and outlineFlatTiles in the zone's Lua), cut by
 -- DevTools terrain_map/export_wayfarermap.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
 -- size. Clicks go through it to the world.
@@ -53,7 +53,7 @@ local function ShowOutlineTiles(zone, zoneID)
                 tile:AddMaskTexture(wireframeMap.mask)
                 wireframeMap.tiles[index] = tile
             end
-            addon.ShowTile(tile, zone, tileRow, tileColumn, "outline_", zone.outlineFlatTiles)
+            addon.ShowTile(tile, zone.outlineTilePath .. "outline_", tileRow, tileColumn, zone.outlineFlatTiles)
             tile.tileRow, tile.tileColumn = tileRow, tileColumn
             tile:Show()
         end
@@ -252,14 +252,19 @@ local function BuildZoneMapButton()
     PlaceZoneMapButton()
 end
 
+-- The Wireframe map checkbox, with the Wireframe pack that holds its outlines.
+local function WireframeMapOn()
+    return addon.Settings().wireframeMap and addon.HasPack("Wireframe")
+end
+
 -- The Wireframe map checkbox and Wireframe map arrow slider, and at login.
 function addon.RefreshWireframeMap()
     local settings = addon.Settings()
-    if zoneMapButton then zoneMapButton:SetShown(settings.wireframeMap) end
+    if zoneMapButton then zoneMapButton:SetShown(WireframeMapOn()) end
     if wireframeMap then
         ApplyArrowSize()
-        wireframeMap:SetShown(settings.wireframeMap and settings.wireframeMapOpen or false)
-    elseif settings.wireframeMap and settings.wireframeMapOpen then
+        wireframeMap:SetShown(WireframeMapOn() and settings.wireframeMapOpen or false)
+    elseif WireframeMapOn() and settings.wireframeMapOpen then
         ShowWireframeMap(true)
     end
 end
@@ -267,7 +272,7 @@ end
 -- The zone map loads when first opened (or at login when its setting keeps it open).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     BuildZoneMapButton()
-    zoneMapButton:SetShown(addon.Settings().wireframeMap)
+    zoneMapButton:SetShown(WireframeMapOn())
     -- Shift+M (or the game's own toggle) opens the zone map: the wireframe map gives way.
     BattlefieldMapFrame:HookScript("OnShow", function()
         if wireframeMap and wireframeMap:IsShown() then
