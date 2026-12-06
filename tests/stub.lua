@@ -376,13 +376,32 @@ function harness.loadZoneMap(childWidth)
     function scroll:GetCurrentLayerIndex() return 1 end
     scroll.scrollXExtentsMin, scroll.scrollXExtentsMax, scroll.scrollYExtentsMin, scroll.scrollYExtentsMax = 0, 1, 0, 1
     map.ScrollContainer = scroll
+    -- dataProvider: the first one added (the walk map's); dataProviders: every one on the map.
+    map.dataProviders = {}
     function map:AddDataProvider(provider)
-        self.dataProvider = provider
+        self.dataProvider = rawget(self, "dataProvider") or provider
+        table.insert(self.dataProviders, provider)
         provider:OnAdded(self)
     end
+    function map:RemoveDataProvider(provider)
+        for index, other in ipairs(self.dataProviders) do
+            if other == provider then table.remove(self.dataProviders, index) break end
+        end
+    end
+    -- The zone map's own pin levels; InsertFrameLevelAbove adds one above another.
+    local levelsManager = { definitions = { PIN_FRAME_LEVEL_FOG_OF_WAR = {}, PIN_FRAME_LEVEL_VIGNETTE = {},
+        PIN_FRAME_LEVEL_BATTLEFIELD_FLAG = {} }, inserted = {} }
+    function levelsManager:GetValidFrameLevel() return 3 end
+    function levelsManager:InsertFrameLevelAbove(level, relativeLevel, range)
+        assert(self.definitions[relativeLevel], "no pin level " .. relativeLevel)
+        self.definitions[level] = { range = range }
+        table.insert(self.inserted, level)
+    end
+    map.levelsManager = levelsManager
     function map:GetCanvas() return self.canvas end
     function map:GetCanvasContainer() return scroll end
-    function map:GetPinFrameLevelsManager() return { GetValidFrameLevel = function() return 3 end } end
+    function map:GetPinFrameLevelsManager() return levelsManager end
+    function map:IsForbidden() return false end
     function map:GetMapID() return scroll.mapID end
     function map:GetGlobalAlpha() return 1 end
     map.BorderFrame = newFrame("Frame", map)
@@ -397,6 +416,15 @@ function harness.loadZoneMap(childWidth)
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
     return map
 end
+
+-- The game's world map providers ZoneMapQuests.lua adds to the zone map (Blizzard_SharedMapDataProviders).
+for _, mixinName in ipairs({ "QuestDataProviderMixin", "QuestBlobDataProviderMixin", "QuestOfferDataProviderMixin",
+        "WaypointLocationDataProviderMixin", "SuperTrackWaypointDataProviderMixin" }) do
+    _G[mixinName] = { mixinName = mixinName, OnAdded = MapCanvasDataProviderMixin.OnAdded }
+end
+QuestOfferDataProviderMixin.PIN_LEVEL_RANGE = 10
+C_QuestLog = C_QuestLog or {}
+C_QuestLog.GetMaxNumQuests = function() return 25 end
 
 -- The game's Shift+M: opens the zone map, or closes it.
 BattlefieldMap_ToggleUI = function() BattlefieldMapFrame:SetShown(not BattlefieldMapFrame:IsShown()) end

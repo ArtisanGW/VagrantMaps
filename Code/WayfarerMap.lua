@@ -10,6 +10,7 @@
 --   Code/WireframeMap.lua      the wireframe map (outlines over the world) and its button on the zone map
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
 --   Code/ZoneMapTab.lua   the zone map tab: its lock, dragging it
+--   Code/ZoneMapQuests.lua  the game's quest pins, quest areas, quest givers and waypoints on the zone map
 --   Code/Settings.lua     the settings page (Options > AddOns), /wfmp
 local addonName, addon = ...
 
@@ -30,6 +31,8 @@ local DEFAULTS = {
     -- Shared settings: off, each map has its own pins, icons and lines (settings.maps); on, every map uses the
     -- ones at the top of the saved settings.
     sharedSettings = false,
+    -- The game's quest pins, quest areas, quest givers and waypoints on the zone map (ZoneMapQuests.lua).
+    zoneMapQuests = false, zoneMapQuestAreas = false, zoneMapQuestGivers = false, zoneMapWaypoints = false,
 }
 addon.DEFAULTS = DEFAULTS
 

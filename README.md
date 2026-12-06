@@ -41,6 +41,10 @@ Zone map page (Shift+M):
 - Lock: off, hold left click on the Zone Map tab and drag to move the zone map
 - Cave look: how the cave you are in shows: Cutaway, Depth or Hill (default)
 - Building look: how the building you are in shows, over its roof: Cutaway (default), Paper or Roof
+- Quests: your quests' pins and numbers, as on the world map (off by default)
+- Quest areas: the shaded area where the focused quest's objectives are (off by default)
+- Quest givers: the quests you can pick up, and the quest hubs (off by default)
+- Waypoints: the map pin you set, and the focused quest's next stop (off by default)
 
 Wireframe map page:
 - Wireframe map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style

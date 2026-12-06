@@ -1,0 +1,68 @@
+-- Quests on the zone map (Shift+M), each off by default and turned on from the Zone map page: the game's own
+-- world map data providers (Blizzard_SharedMapDataProviders), which the game leaves off the zone map:
+-- - Quests: QuestDataProviderMixin, the quest pins and numbers
+-- - Quest areas: QuestBlobDataProviderMixin, the shaded area of the focused quest
+-- - Quest givers: QuestOfferDataProviderMixin, the quests you can pick up and the quest hubs
+-- - Waypoints: WaypointLocationDataProviderMixin (the map pin you set) and SuperTrackWaypointDataProviderMixin
+--   (the focused quest's next stop)
+-- The zone map has no pin levels for them (they would fall to the default level, under the walk map): each goes
+-- in once, at the place the world map gives it (Blizzard_WorldMap.lua, its pinFrameLevelsManager list).
+local _, addon = ...
+
+-- Each setting and the providers it adds.
+local QUEST_LAYERS = {
+    { key = "zoneMapQuests", mixins = { "QuestDataProviderMixin" } },
+    { key = "zoneMapQuestAreas", mixins = { "QuestBlobDataProviderMixin" } },
+    { key = "zoneMapQuestGivers", mixins = { "QuestOfferDataProviderMixin" } },
+    { key = "zoneMapWaypoints", mixins = { "WaypointLocationDataProviderMixin", "SuperTrackWaypointDataProviderMixin" } },
+}
+
+-- The pin levels the providers use: each above the one named after it, in the world map's order.
+local function frameLevels()
+    return {
+        { "PIN_FRAME_LEVEL_QUEST_BLOB", "PIN_FRAME_LEVEL_FOG_OF_WAR" },
+        { "PIN_FRAME_LEVEL_QUEST_OFFER", "PIN_FRAME_LEVEL_VIGNETTE", QuestOfferDataProviderMixin.PIN_LEVEL_RANGE },
+        { "PIN_FRAME_LEVEL_QUEST_PING", "PIN_FRAME_LEVEL_QUEST_OFFER" },
+        { "PIN_FRAME_LEVEL_ACTIVE_QUEST", "PIN_FRAME_LEVEL_QUEST_PING", C_QuestLog.GetMaxNumQuests() },
+        { "PIN_FRAME_LEVEL_SUPER_TRACKED_CONTENT", "PIN_FRAME_LEVEL_ACTIVE_QUEST" },
+        { "PIN_FRAME_LEVEL_SUPER_TRACKED_QUEST", "PIN_FRAME_LEVEL_SUPER_TRACKED_CONTENT" },
+        { "PIN_FRAME_LEVEL_WAYPOINT_LOCATION", "PIN_FRAME_LEVEL_BATTLEFIELD_FLAG" },
+    }
+end
+
+local providers = {}  -- setting key -> its providers, made the first time it is turned on
+local levelsAdded = false
+
+local function addFrameLevels(map)
+    if levelsAdded then return end
+    levelsAdded = true
+    local manager = map:GetPinFrameLevelsManager()
+    for _, level in ipairs(frameLevels()) do
+        if not manager.definitions[level[1]] then manager:InsertFrameLevelAbove(level[1], level[2], level[3]) end
+    end
+end
+
+-- The Quests, Quest areas, Quest givers and Waypoints settings, and the zone map's first load.
+function addon.RefreshZoneMapQuests()
+    local map = BattlefieldMapFrame
+    if not map or map:IsForbidden() then return end
+    local settings = addon.Settings()
+    for _, layer in ipairs(QUEST_LAYERS) do
+        local added = providers[layer.key]
+        if settings[layer.key] and not added then
+            addFrameLevels(map)
+            added = {}
+            for _, mixinName in ipairs(layer.mixins) do
+                local provider = CreateFromMixins(_G[mixinName])
+                added[#added + 1] = provider
+                map:AddDataProvider(provider)
+            end
+            providers[layer.key] = added
+        elseif added and not settings[layer.key] then
+            for _, provider in ipairs(added) do map:RemoveDataProvider(provider) end
+            providers[layer.key] = nil
+        end
+    end
+end
+
+EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", addon.RefreshZoneMapQuests)

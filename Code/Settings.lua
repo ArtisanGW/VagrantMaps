@@ -168,6 +168,14 @@ local function buildZoneMapPage(category)
             minimum = 1, maximum = #addon.BUILDING_LOOKS, step = 1,
             format = function(value) return addon.BUILDING_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
     end
+    addRow(category, { key = "zoneMapQuests", label = "Quests",
+        tooltip = "Your quests' pins and numbers, as on the world map." }, settings, "", addon.RefreshZoneMapQuests)
+    addRow(category, { key = "zoneMapQuestAreas", label = "Quest areas",
+        tooltip = "The shaded area where the focused quest's objectives are." }, settings, "", addon.RefreshZoneMapQuests)
+    addRow(category, { key = "zoneMapQuestGivers", label = "Quest givers",
+        tooltip = "The quests you can pick up, and the quest hubs." }, settings, "", addon.RefreshZoneMapQuests)
+    addRow(category, { key = "zoneMapWaypoints", label = "Waypoints",
+        tooltip = "The map pin you set, and the focused quest's next stop." }, settings, "", addon.RefreshZoneMapQuests)
     addOwnMapRows(category, "zoneMap", addon.RefreshWalkMap)
 end
 

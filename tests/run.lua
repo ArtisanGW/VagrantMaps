@@ -1100,6 +1100,36 @@ check(sharedPins and sharedPins.setting.variableTable == WayfarerMapDB and pageR
     "settings pages: Shared on, the shared rows on the Wayfarer Map page, none on the maps' pages")
 check(addon.MapSettings("zoneMap") == WayfarerMapDB, "map settings: Shared on, every map reads the shared ones")
 
+-- Quests on the zone map: off by default, nothing added; each setting adds the game's own providers, with the
+-- pin levels they need placed once.
+local function zoneMapMixins()
+    local names = {}
+    for _, provider in ipairs(zoneMap.dataProviders) do
+        if provider.mixinName then names[#names + 1] = provider.mixinName end
+    end
+    return table.concat(names, " ")
+end
+check(WayfarerMapDB.zoneMapQuests == false and WayfarerMapDB.zoneMapWaypoints == false and zoneMapMixins() == ""
+    and #zoneMap.levelsManager.inserted == 0, "zone map quests: off by default, no providers added")
+WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapWaypoints = true, true
+addon.RefreshZoneMapQuests()
+local levels = zoneMap.levelsManager.definitions
+check(zoneMapMixins() == "QuestDataProviderMixin WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin"
+    and #zoneMap.levelsManager.inserted == 7 and levels.PIN_FRAME_LEVEL_ACTIVE_QUEST.range == 25
+    and levels.PIN_FRAME_LEVEL_QUEST_OFFER.range == 10,
+    "zone map quests: Quests and Waypoints on, their providers added and the quest pin levels placed")
+WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers = false, true, true
+addon.RefreshZoneMapQuests()
+check(zoneMapMixins() == "WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin QuestBlobDataProviderMixin QuestOfferDataProviderMixin"
+    and #zoneMap.levelsManager.inserted == 7,
+    "zone map quests: Quests off removes its provider, Quest areas and Quest givers add theirs, the levels placed once")
+WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers, WayfarerMapDB.zoneMapWaypoints = false, false, false
+addon.RefreshZoneMapQuests()
+check(zoneMapMixins() == "", "zone map quests: all off, none left")
+check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and pageRow("Zone map", "Quest givers")
+    and pageRow("Zone map", "Waypoints") and not pageRow("Minimap", "Quests"),
+    "settings pages: the quest rows on the Zone map page")
+
 if failures > 0 then
     print(failures .. " test(s) failed")
     os.exit(1)
