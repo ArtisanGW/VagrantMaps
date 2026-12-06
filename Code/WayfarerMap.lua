@@ -14,7 +14,7 @@ local addonName, addon = ...
 local DEFAULTS = {
     walkMap = false, walkMapOnMinimap = true, wholeMap = false, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
-    -- iconStyle 1: the game's own cave and dungeon icons (WalkMap.lua PIN_ICONS), 2: our painted ones.
+    -- iconStyle 1: Classic, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
     -- caveLook 3: Hill, the third of WalkMap.lua's cave looks (V5 "under the hill", picked 2026-12-05).
     caveLook = 3,

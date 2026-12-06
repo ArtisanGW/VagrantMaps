@@ -71,15 +71,17 @@ local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
 -- The cave, dungeon and raid pins (Icons slider): the game's own map icons (caves: an arrow up into the
--- hill at an entrance, down at the way out, upright; dungeons: the lit stone arch; raids: the shield on
--- crossed spears), or our painted ones, the caves turned the way each opens. caveScale, entranceScale:
--- the picture's size against the painted pin, so both marks show as big (the game's cave mark fills two
--- thirds of its picture, its arch four fifths, its shield nearly all; our cave nearly all, our dungeon
--- and raid half).
+-- hill at an entrance, down at the way out, upright; dungeons: the lit stone arch; raids: the player's
+-- faction crest on crossed swords, a neutral player the shield on crossed spears), or our painted ones,
+-- the caves turned the way each opens. Only on our walk map; the game.s own map icons stay as they are. caveScale, entranceScale: the picture's size against the painted
+-- pin, so both marks show as big (the game's cave mark fills two thirds of its picture, its arch four
+-- fifths, its crests nearly all; our cave nearly all, our dungeon and raid half).
 local PIN_ICONS = {
-    { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
-        dungeonAtlas = { dungeon = "Delves-Bountiful", raid = "MajorFactions_MapIcons_Centaur64" },
-        entranceScale = { dungeon = 0.64, raid = 0.53 } },
+    { name = "Classic", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
+        dungeonAtlas = "Delves-Bountiful",
+        raidAtlas = { Horde = "HordeAssaultsMapBanner", Alliance = "AllianceAssaultsMapBanner",
+            Neutral = "MajorFactions_MapIcons_Centaur64" },
+        entranceScale = { dungeon = 0.64, raid = 0.55 } },
     { name = "Painted", entrance = PIN_TEXTURES.cave, exit = PIN_TEXTURES.caveExit, caveScale = 1, turned = true },
 }
 addon.PIN_ICONS = PIN_ICONS
@@ -334,7 +336,10 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     end
     if settings.dungeonPins then
         for _, entrance in ipairs(zone.dungeons or {}) do
-            local atlas = icons.dungeonAtlas and icons.dungeonAtlas[entrance.kind]
+            local atlas = icons.dungeonAtlas
+            if atlas and entrance.kind == "raid" then
+                atlas = icons.raidAtlas[UnitFactionGroup("player")] or icons.raidAtlas.Neutral
+            end
             spots[#spots + 1] = { row = entrance.row, column = entrance.column,
                 texture = PIN_TEXTURES[entrance.kind], atlas = atlas,
                 cells = PIN_CELLS[entrance.kind] * (atlas and icons.entranceScale[entrance.kind] or 1) }

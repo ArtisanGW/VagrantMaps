@@ -199,6 +199,8 @@ UnitPowerMax = function(_, powerTypeAsked)
 end
 harness.class = "PRIEST"
 UnitClass = function() return harness.class, harness.class end
+harness.faction = "Horde"
+UnitFactionGroup = function() return harness.faction, harness.faction end
 
 harness.money, harness.freeSlots = 0, 0
 GetMoney = function() return harness.money end

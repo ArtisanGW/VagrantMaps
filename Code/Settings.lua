@@ -45,7 +45,7 @@ function addon.RegisterSettings()
         "How big the cave entrances show on the walk map.", 0.5, 2, 0.1,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.RefreshWalkMap)
     addSlider(category, "iconStyle", "Icons",
-        "The cave, dungeon and raid pins: the game's own icons, or painted ones (caves turned the way they open).",
+        "The cave, dungeon and raid pins: Classic (the familiar map icons) or Painted (caves turned the way they open).",
         1, #addon.PIN_ICONS, 1, function(value) return addon.PIN_ICONS[value].name end, addon.RefreshWalkMap)
     addSlider(category, "caveViewLook", "Cave inside",
         "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.", 1, #addon.CAVE_VIEW_LOOKS, 1,
