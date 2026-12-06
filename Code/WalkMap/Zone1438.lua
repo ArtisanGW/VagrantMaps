@@ -17,14 +17,14 @@ addon.walkMapZones[1438] = {
     tilePath = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Zone1438_",
     -- Tiles of one flat color, not shipped: the addon draws the color (red, green, blue, alpha).
     flatTiles = {
-        ["0_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
-        ["0_1"] = { 0.5137, 0.6941, 0.7059, 1.0 },
-        ["0_5"] = { 0.5137, 0.6941, 0.7059, 1.0 },
-        ["1_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
-        ["2_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
-        ["3_0"] = { 0.5137, 0.6941, 0.7059, 1.0 },
+        ["0_0"] = { 0.451, 0.6314, 0.6392, 1.0 },
+        ["0_1"] = { 0.451, 0.6314, 0.6392, 1.0 },
+        ["0_5"] = { 0.451, 0.6314, 0.6392, 1.0 },
+        ["1_0"] = { 0.451, 0.6314, 0.6392, 1.0 },
+        ["2_0"] = { 0.451, 0.6314, 0.6392, 1.0 },
+        ["3_0"] = { 0.451, 0.6314, 0.6392, 1.0 },
     },
-    -- The free map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
+    -- The wireframe map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
     -- outlineTileSize cells wide; the flat ones (one color) not shipped.
     outlineTileSize = 2048,
     outlineTileRows = 3,

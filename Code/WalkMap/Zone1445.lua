@@ -23,7 +23,7 @@ addon.walkMapZones[1445] = {
         ["3_6"] = { 0.4863, 0.5647, 0.4902, 1.0 },
         ["4_6"] = { 0.4863, 0.5647, 0.4902, 1.0 },
     },
-    -- The free map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
+    -- The wireframe map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
     -- outlineTileSize cells wide; the flat ones (one color) not shipped.
     outlineTileSize = 2048,
     outlineTileRows = 3,

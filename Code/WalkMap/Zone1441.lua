@@ -18,7 +18,7 @@ addon.walkMapZones[1441] = {
     -- Tiles of one flat color, not shipped: the addon draws the color (red, green, blue, alpha).
     flatTiles = {
     },
-    -- The free map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
+    -- The wireframe map's outline tiles (tilePath .. "outline_" .. key): a grid of their own, each tile
     -- outlineTileSize cells wide; the flat ones (one color) not shipped.
     outlineTileSize = 2048,
     outlineTileRows = 3,
