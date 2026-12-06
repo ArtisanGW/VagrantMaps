@@ -170,7 +170,29 @@ function harness.setCombat(value)
 end
 geterrorhandler = function() return error end
 
-Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 } }
+Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 },
+    SuperTrackingMapPinType = { AreaPOI = 0, QuestOffer = 1, TaxiNode = 2, DigSite = 3 } }
+
+-- What the player tracks (harness.superTrack: { questID, pinType, pinID }), each change firing
+-- SUPER_TRACKING_CHANGED; harness.navigationDistance: C_Navigation.GetDistance (yards to it).
+harness.superTrack = { questID = 0 }
+local function track(state)
+    harness.superTrack = state
+    harness.fire("SUPER_TRACKING_CHANGED")
+end
+C_SuperTrack = {
+    GetSuperTrackedQuestID = function() return harness.superTrack.questID end,
+    GetSuperTrackedMapPin = function() return harness.superTrack.pinType, harness.superTrack.pinID end,
+    SetSuperTrackedQuestID = function(questID) track({ questID = questID }) end,
+    SetSuperTrackedMapPin = function(pinType, pinID) track({ questID = 0, pinType = pinType, pinID = pinID }) end,
+    ClearSuperTrackedMapPin = function()
+        if harness.superTrack.pinType then track({ questID = harness.superTrack.questID }) end
+    end,
+    IsSuperTrackingUserWaypoint = function() return false end,
+    GetSuperTrackedVignette = function() return nil end,
+}
+C_Navigation = { GetDistance = function() return harness.navigationDistance end }
+UnitFactionGroup = function() return harness.faction or "Horde" end
 PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 1, g = 0, b = 0 }, ENERGY = { r = 1, g = 1, b = 0 } }
 local powerType, powerToken = Enum.PowerType.Mana, "MANA"
 UnitPowerType = function() return powerType, powerToken end
@@ -396,6 +418,10 @@ function harness.load()
     harness.addon = addon
     harness.fire("ADDON_LOADED", "WayfarerMap")
     harness.fire("PLAYER_ENTERING_WORLD")
+    -- The game's on-screen beacon (Blizzard_QuestNavigation): its alpha set each frame by UpdateAlpha.
+    SuperTrackedFrame = newFrame("Frame", UIParent)
+    function SuperTrackedFrame:UpdateAlpha() self:SetAlpha(1) end
+    for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_QuestNavigation or {}) do callback() end
     return addon
 end
 

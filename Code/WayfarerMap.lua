@@ -4,6 +4,7 @@
 --   Code/SettingsGroup.lua  one Options > AddOns row for our addons of one system
 --   Code/WayfarerMap.lua  saved settings, events
 --   Code/WalkMap/Zone<uiMapID>.lua  each zone: where its picture lies in the world, its dungeon pins
+--   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/WireframeMap.lua      the wireframe map (outlines over the world) and its button on the zone map
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
@@ -18,6 +19,8 @@ local DEFAULTS = {
     caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
+    -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
+    buildingFloors = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
 }
 addon.DEFAULTS = DEFAULTS

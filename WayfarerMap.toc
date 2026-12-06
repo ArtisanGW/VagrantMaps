@@ -60,6 +60,7 @@ Code/WalkMap/Zone2521.lua
 Code/WalkMap/Zone2548.lua
 Code/WalkMap/Zone2652.lua
 Code/WalkMap/Zone2665.lua
+Code/FlightFloor.lua
 Code/WalkMap.lua
 Code/WireframeMap.lua
 Code/ZoneMapSize.lua

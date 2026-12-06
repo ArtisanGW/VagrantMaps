@@ -30,6 +30,10 @@
 -- look slider's look (its layout seen from further out). Outside, both maps show
 -- only its mouth. The game zooms its minimap in indoors, and ours follows
 -- (C_Minimap.GetViewRadius).
+-- Buildings the same: inside one the minimap fades to its inside (the game's own
+-- indoor picture, painted) and the zone map lays its floor plan over its roof. A
+-- building with floors shows the floor the player is on (FlightFloor.lua, Building
+-- floors checkbox), the ground floor while that isn't known.
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -84,6 +88,11 @@ local CAVE_LOOKS = {
 }
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
+-- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_wayfarermap.py): the minimap's
+-- in-building view and the zone map's floor plan; surround: the view's color around its picture
+-- (painted_building_looks.SURROUND).
+local BUILDING_VIEW = { file = "view", surround = { red = 0.29, green = 0.20, blue = 0.16 } }
+local BUILDING_PLAN = { file = "plan" }
 -- The zone map stops at 4 wheel steps (about 1.4x); ours goes on, each step
 -- 1.5x, up to 10x the whole-zone view: close to the minimap's yards per pixel.
 local ZONE_MAP_ZOOM_STEP = 1.5
@@ -93,7 +102,7 @@ local MINIMAP_YARDS = { [0] = 466.67, 400, 333.33, 266.67, 200, 133.33 }
 addon.ZONE_MAP_ZOOM_OUT_MIN = 2
 addon.ZONE_MAP_ZOOM_OUT_MAX = 7
 
-local overlay, view, canvas, arrow, grainMinimap, caveMinimap
+local overlay, view, canvas, arrow, grainMinimap, insideMinimap
 local tiles = {}
 local caveExits = {}
 local climbTiles = {}
@@ -192,64 +201,81 @@ local function ShowTile(tile, zone, tileRow, tileColumn, layerName, flatTiles)
     end
 end
 
--- The cave the player went into: kept while they stay indoors over its floor's box, so a cave
--- whose box overlaps it (one just under or over it) doesn't take its place on the way.
-local enteredCave
+-- The cave or building the player went into (by list: "caveInsides", "buildingInsides"): kept while they stay
+-- indoors over its floor's box, so one whose box overlaps it (just under or over it) doesn't take its place on the way.
+local entered = {}
 
-local function OverFloor(cave, column, row)
-    return column >= cave.floorLeft and column <= cave.floorRight and row >= cave.floorTop and row <= cave.floorBottom
+local function OverFloor(inside, column, row)
+    return column >= inside.floorLeft and column <= inside.floorRight and row >= inside.floorTop and row <= inside.floorBottom
 end
 
--- Squared cells from (column, row) to the cave's nearest exit, or to its floor box's middle when it
--- has none listed.
-local function CaveDistance(cave, column, row)
+-- Squared cells from (column, row) to the cave's nearest exit, or to the floor box's middle when it
+-- has none listed (buildings).
+local function InsideDistance(inside, column, row)
     local nearest
-    for _, exit in ipairs(cave.exits or {}) do
+    for _, exit in ipairs(inside.exits or {}) do
         local distance = (column - exit.column) ^ 2 + (row - exit.row) ^ 2
         if not nearest or distance < nearest then nearest = distance end
     end
-    return nearest or (column - (cave.floorLeft + cave.floorRight) / 2) ^ 2
-        + (row - (cave.floorTop + cave.floorBottom) / 2) ^ 2
+    return nearest or (column - (inside.floorLeft + inside.floorRight) / 2) ^ 2
+        + (row - (inside.floorTop + inside.floorBottom) / 2) ^ 2
 end
 
--- The cave the player is inside (zone.caveInsides), or nil: indoors, over its floor's box. The one
--- they went into while still over it; else, where boxes overlap, the one whose way out is nearest
+-- The cave or building of the zone's list the player is inside, or nil: indoors, over its floor's box. The
+-- one they went into while still over it; else, where boxes overlap, the one whose way out is nearest
 -- (the player has just come in through it).
-local function CaveAt(zone, column, row)
-    if not (column and zone.caveInsides and IsIndoors()) then
-        enteredCave = nil
+local function InsideAt(zone, listName, column, row)
+    local list = zone[listName]
+    if not (column and list and IsIndoors()) then
+        entered[listName] = nil
         return nil
     end
-    if enteredCave and enteredCave.zone == zone and OverFloor(enteredCave.cave, column, row) then
-        return enteredCave.cave
-    end
+    local kept = entered[listName]
+    if kept and kept.zone == zone and OverFloor(kept.inside, column, row) then return kept.inside end
     local found, foundDistance
-    for _, cave in ipairs(zone.caveInsides) do
-        if OverFloor(cave, column, row) then
-            local distance = CaveDistance(cave, column, row)
-            if not found or distance < foundDistance then found, foundDistance = cave, distance end
+    for _, inside in ipairs(list) do
+        if OverFloor(inside, column, row) then
+            local distance = InsideDistance(inside, column, row)
+            if not found or distance < foundDistance then found, foundDistance = inside, distance end
         end
     end
-    enteredCave = found and { zone = zone, cave = found }
+    entered[listName] = found and { zone = zone, inside = found }
     return found
 end
 
--- Lays a cave's inside picture (cave: from CaveAt, or nil for none) on a map: the picture's top left at
--- (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high, in the look named lookFile. The texture
--- keeps the cave it shows and fades to it: leaving a cave fades the last one out.
-local function PlaceCave(texture, zone, cave, lookFile, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
-    if cave and (cave ~= texture.cave or lookFile ~= texture.lookFile) then
-        texture.cave, texture.lookFile = cave, lookFile
-        texture:SetTexture(zone.tilePath .. "cave" .. cave.index .. "_" .. lookFile)
+-- What the player is inside, its picture (tilePath .. file) in a look (caveLook: a cave look's file,
+-- buildingLook: BUILDING_VIEW or BUILDING_PLAN) and the color around it; nil outside. A cave first, then a
+-- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
+local function InsideOf(zone, column, row, caveLook, buildingLook)
+    local cave = InsideAt(zone, "caveInsides", column, row)
+    if cave then
+        addon.BuildingFloor(zone, nil)
+        return cave, "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
+    end
+    local building = InsideAt(zone, "buildingInsides", column, row)
+    local floor = addon.BuildingFloor(zone, building, column, row)
+    if not building then return nil end
+    return building, "building" .. building.index .. "_" .. (floor or "ground") .. "_" .. buildingLook.file,
+        buildingLook.surround
+end
+
+-- Lays the picture of what the player is inside (inside: from InsideOf, or nil for none) on a map: the
+-- picture's top left at (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high; file: its name after
+-- the zone's tilePath; surround: the color around it (the minimap's background). The texture keeps what it
+-- shows and fades to it: leaving fades the last one out.
+local function PlaceInside(texture, zone, inside, file, surround, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
+    if inside and (inside ~= texture.inside or file ~= texture.file) then
+        texture.inside, texture.file, texture.surround = inside, file, surround
+        texture:SetTexture(zone.tilePath .. file)
     end
     local step = (elapsed or CAVE_FADE_SECONDS) / CAVE_FADE_SECONDS
-    texture.fade = Clamp((texture.fade or 0) + (cave and step or -step), 0, 1)
-    if texture.fade == 0 or not texture.cave then
-        texture.cave = nil
+    texture.fade = Clamp((texture.fade or 0) + (inside and step or -step), 0, 1)
+    if texture.fade == 0 or not texture.inside then
+        texture.inside = nil
         texture:Hide()
         return
     end
-    local shown = texture.cave
+    local shown = texture.inside
     texture:ClearAllPoints()
     texture:SetPoint("TOPLEFT", texture:GetParent(), "TOPLEFT", left + shown.column * pixelsPerColumn,
         -(top + shown.row * pixelsPerRow))
@@ -370,7 +396,7 @@ local function Follow(_, elapsed)
         view:Hide()
         return
     end
-    if shownZoneID ~= mapID then caveMinimap.cave, caveMinimap.fade = nil, 0 end
+    if shownZoneID ~= mapID then insideMinimap.inside, insideMinimap.fade = nil, 0 end
     ShowZoneTiles(zone, mapID)
     view:Show()
     local minimapYards = MinimapYards()
@@ -388,12 +414,13 @@ local function Follow(_, elapsed)
             end
         end
     end
-    local viewLook = CAVE_VIEW_LOOKS[addon.Settings().caveViewLook]
-    PlaceCave(caveMinimap, zone, CaveAt(zone, column, row), viewLook.file, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
+    local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook], BUILDING_VIEW)
+    PlaceInside(insideMinimap, zone, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
-    -- In a cave, the fade dips through the cave's rock: what lies above ground fades to it in the fade's
-    -- first half, the in-cave view fades in from it in the second. Both at once showed the view's square.
-    local inCave = caveMinimap:IsShown() and caveMinimap.fade or 0
+    -- In a cave, the fade dips through the cave's rock (in a building, its surround color): what lies above
+    -- ground fades to it in the fade's first half, the inside view fades in from it in the second. Both at once
+    -- showed the view's square.
+    local inCave = insideMinimap:IsShown() and insideMinimap.fade or 0
     if inCave > 0 then
         caveZoomSettling = true
     elseif minimapZoom.progress == 1 and not IsIndoors() then
@@ -401,7 +428,7 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
-    caveMinimap:SetAlpha(caveFade)
+    insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
@@ -417,8 +444,8 @@ local function Follow(_, elapsed)
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
-    local shownCave = caveMinimap:IsShown() and caveMinimap.cave
-    local exits = shownCave and shownCave.exits or {}
+    local shownInside = insideMinimap:IsShown() and insideMinimap.inside
+    local exits = shownInside and shownInside.exits or {}
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
         if not caveExit then
@@ -435,8 +462,9 @@ local function Follow(_, elapsed)
         caveExit:Show()
     end
     for index = #exits + 1, #caveExits do caveExits[index]:Hide() end
-    view.background:SetColorTexture(Lerp(BACKGROUND.red, viewLook.rock.red, outdoorFade),
-        Lerp(BACKGROUND.green, viewLook.rock.green, outdoorFade), Lerp(BACKGROUND.blue, viewLook.rock.blue, outdoorFade))
+    local around = insideMinimap.surround
+    view.background:SetColorTexture(Lerp(BACKGROUND.red, around.red, outdoorFade),
+        Lerp(BACKGROUND.green, around.green, outdoorFade), Lerp(BACKGROUND.blue, around.blue, outdoorFade))
     ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
     if facing then arrow:SetRotation(facing) end
@@ -462,9 +490,10 @@ local function Build()
     -- Grain over the map tiles, inside the round mask, darkening what is under it.
     grainMinimap = canvas:CreateTexture(nil, "OVERLAY")
     grainMinimap:AddMaskTexture(overlay.mask)
-    -- The in-cave view: over the picture and the climb paths, under the pins.
-    caveMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
-    caveMinimap:AddMaskTexture(overlay.mask)
+    -- The in-cave or in-building view: over the picture and the climb paths, under the pins.
+    insideMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
+    insideMinimap:AddMaskTexture(overlay.mask)
+    insideMinimap.surround = BACKGROUND
     -- Its own frame above the canvas: a child frame draws over its parent's textures.
     local arrowFrame = CreateFrame("Frame", nil, view)
     arrowFrame:SetAllPoints(overlay)
@@ -525,7 +554,7 @@ function zoneMapProvider:OnAdded(map)
     self.exploredPieces = {}
     self.pins = {}
     self.grain = self.layer:CreateTexture(nil, "OVERLAY")
-    self.cave = self.layer:CreateTexture(nil, "ARTWORK", nil, 2)
+    self.inside = self.layer:CreateTexture(nil, "ARTWORK", nil, 2)
 end
 
 -- A new area discovered while the zone map is open.
@@ -709,8 +738,8 @@ function zoneMapProvider:RefreshAllData()
     end
     PlacePins(self.pins, self.layer, zone, left * mapWidth, top * mapHeight, cellWidth * mapWidth,
         cellHeight * mapHeight)
-    self.cave.cave, self.cave.fade = nil, 0
-    self:PlaceCave()
+    self.inside.inside, self.inside.fade = nil, 0
+    self:PlaceInside()
     ApplyGrain(self.grain, self.layer)
     self:OnGlobalAlphaChanged()
     self.layer:Show()
@@ -739,22 +768,23 @@ function zoneMapProvider:ApplyDefaultZoom()
     self.followedX, self.followedY = position.x, position.y
 end
 
--- The cave the player is inside, on the zone map too: its layout seen from further out.
-function zoneMapProvider:PlaceCave(elapsed)
+-- The cave or building the player is inside, on the zone map too: its layout seen from further out.
+function zoneMapProvider:PlaceInside(elapsed)
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
     if not zone then return end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
-    PlaceCave(self.cave, zone, CaveAt(zone, PlayerCell(zone, map:GetMapID())), CAVE_LOOKS[addon.Settings().caveLook].file,
-        left * mapWidth, top * mapHeight,
+    local column, row = PlayerCell(zone, map:GetMapID())
+    local inside, file = InsideOf(zone, column, row, CAVE_LOOKS[addon.Settings().caveLook], BUILDING_PLAN)
+    PlaceInside(self.inside, zone, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end
 
--- Each frame the layer shows: the cave inside follows the player in and out, and when the player
+-- Each frame the layer shows: the cave or building inside follows the player in and out, and when the player
 -- moved, the map's own smooth pan goes to them. Standing still leaves the map where a drag put it.
 function zoneMapProvider:FollowPlayer(elapsed)
-    self:PlaceCave(elapsed)
+    self:PlaceInside(elapsed)
     local map = self:GetMap()
     local position = C_Map.GetPlayerMapPosition(map:GetMapID(), "player")
     if not position or (position.x == self.followedX and position.y == self.followedY) then return end
@@ -800,6 +830,7 @@ end)
 -- The Walk map, Whole map, Dungeon pins, Fires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
+    if not addon.Settings().walkMap then addon.ReleaseFlightFloor() end
     ShowOnMinimap()
     if zoneMapProvider:GetMap() then
         local scroll = zoneMapProvider:GetMap().ScrollContainer

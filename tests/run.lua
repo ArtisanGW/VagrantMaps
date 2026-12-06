@@ -304,6 +304,133 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 
+-- Building insides: indoors over a building's floor box, the minimap fades to its in-building view, the ground
+-- floor while the floor is unknown; the surround color around it.
+local function shownBuildingInsides()
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            local name = texture.shown and file and file:match("WalkMap\\Zone1413_(building%d+_[%w]+_%a+)$")
+            if name then found[#found + 1] = name end
+        end
+    end
+    table.sort(found)
+    return found
+end
+local function stepMinimap(seconds)
+    harness.now = harness.now + seconds
+    walkOverlay.scripts.OnUpdate(walkOverlay, seconds)
+end
+local shippedBuildingInsides = barrensZone.buildingInsides
+local hut = { index = 3, row = playerRow - 40, column = playerColumn - 40, size = 85.33,
+    floorTop = playerRow - 10, floorLeft = playerColumn - 10, floorBottom = playerRow + 10, floorRight = playerColumn + 10,
+    rooms = {}, nodes = {} }
+barrensZone.buildingInsides = { hut }
+stepMinimap(1)
+check(#shownBuildingInsides() == 0, "building insides: outdoors over a building, nothing drawn")
+harness.indoors = true
+stepMinimap(1)
+local buildingShown = shownBuildingInsides()
+check(#buildingShown == 1 and buildingShown[1] == "building3_ground_view" and firstTile().alpha == 0,
+    "building insides: indoors, the in-building view of its ground floor")
+
+-- A building with floors: Building floors off by default, the ground floor and the player's tracking kept.
+local playerWorldX = barrensZone.worldTop - (barrensZone.firstRow + playerRow) * barrensZone.cellSize
+local playerWorldY = barrensZone.worldTop - (barrensZone.firstColumn + playerColumn) * barrensZone.cellSize
+local tower = { index = 4, row = playerRow - 40, column = playerColumn - 40, size = 85.33,
+    floorTop = playerRow - 10, floorLeft = playerColumn - 10, floorBottom = playerRow + 10, floorRight = playerColumn + 10,
+    rooms = { { floor = 1, height = 10, top = playerRow - 10, left = playerColumn - 10, bottom = playerRow + 10, right = playerColumn + 10 },
+        { floor = 2, height = 20, top = playerRow - 5, left = playerColumn - 5, bottom = playerRow + 5, right = playerColumn + 5 } },
+    nodes = { horde = { { id = 559, x = playerWorldX, y = playerWorldY + 300, z = 500 },
+        { id = 53, x = playerWorldX + 400, y = playerWorldY, z = 600 } },
+        alliance = { { id = 1, x = 0, y = 0, z = 0 } } } }
+harness.indoors = false
+stepMinimap(1)
+barrensZone.buildingInsides = { tower }
+harness.superTrack = { questID = 840 }
+harness.indoors = true
+stepMinimap(1)
+check(WayfarerMapDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_view"
+    and harness.superTrack.questID == 840, "building floors: off by default, the ground floor, nothing tracked")
+
+-- On: the first flight master tracked, the beacon see-through; its distance gives the height (21 yards, the
+-- answer under it), the highest room under the feet: floor 2.
+WayfarerMapDB.buildingFloors = true
+harness.navigationDistance = nil
+stepMinimap(0.1)
+SuperTrackedFrame:UpdateAlpha()
+check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and harness.superTrack.pinID == 559
+    and SuperTrackedFrame.alpha == 0, "building floors: on, the first flight master tracked, the beacon hidden")
+harness.navigationDistance = math.sqrt(300 ^ 2 + (500 - 21) ^ 2)
+stepMinimap(0.1)
+stepMinimap(1)
+check(shownBuildingInsides()[1] == "building4_2_view", "building floors: the height from the distance, floor 2")
+harness.navigationDistance = math.sqrt(300 ^ 2 + (500 - 12) ^ 2)
+stepMinimap(1)
+check(shownBuildingInsides()[1] == "building4_1_view", "building floors: down the stairs, floor 1")
+
+-- No distance from a master: the next one, after a few frames.
+harness.navigationDistance = nil
+for _ = 1, 10 do stepMinimap(0.02) end
+check(harness.superTrack.pinID == 53 and shownBuildingInsides()[1] == "building4_1_view",
+    "building floors: no distance, the next flight master; the last floor kept")
+
+-- Leaving: the quest tracked again, the beacon back.
+harness.indoors = false
+stepMinimap(1)
+SuperTrackedFrame:UpdateAlpha()
+check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and SuperTrackedFrame.alpha == 1
+    and #shownBuildingInsides() == 0, "building floors: leaving, the player's quest tracked again, the beacon back")
+
+-- The player tracks something else inside: theirs, nothing given back, the ground floor till they leave.
+harness.indoors = true
+stepMinimap(0.1)
+C_SuperTrack.SetSuperTrackedQuestID(77)
+stepMinimap(1)
+check(harness.superTrack.questID == 77 and shownBuildingInsides()[1] == "building4_ground_view",
+    "building floors: the player tracks a quest inside, it stays, the ground floor")
+harness.indoors = false
+stepMinimap(1)
+check(harness.superTrack.questID == 77, "building floors: leaving after that, their quest left alone")
+
+-- No map asks for the floor any more (the player's spot unknown, the minimap view hidden): the tracking
+-- goes back after half a second.
+local flightFloorFrame
+for _, frame in ipairs(harness.frames) do
+    if frame.events and frame.events.SUPER_TRACKING_CHANGED and frame.scripts.OnUpdate then flightFloorFrame = frame end
+end
+harness.superTrack = { questID = 840 }
+harness.indoors = false
+stepMinimap(1)
+harness.indoors = true
+stepMinimap(0.1)
+local shippedPosition = harness.mapPosition
+harness.mapPosition = nil
+stepMinimap(0.2)
+flightFloorFrame.scripts.OnUpdate(flightFloorFrame, 0.2)
+check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode, "building floors: unasked 0.2 s, still tracked")
+stepMinimap(0.4)
+flightFloorFrame.scripts.OnUpdate(flightFloorFrame, 0.4)
+check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil,
+    "building floors: no map asking for half a second, the quest tracked again")
+harness.mapPosition = shippedPosition
+harness.indoors = false
+stepMinimap(1)
+
+-- Unchecking while inside gives the tracking back at once.
+harness.superTrack = { questID = 840 }
+harness.indoors = true
+stepMinimap(0.1)
+WayfarerMapDB.buildingFloors = false
+stepMinimap(0.1)
+check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil,
+    "building floors: unchecked inside, the quest tracked again")
+harness.indoors = false
+stepMinimap(1)
+barrensZone.buildingInsides = shippedBuildingInsides
+harness.superTrack, harness.navigationDistance = { questID = 0 }, nil
+
 -- Climb paths: off by default; on, one faded tile per climbTiles key over the picture tile of that key.
 local function shownClimbTiles()
     local found = {}
@@ -381,6 +508,19 @@ check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cav
 WayfarerMapDB.caveLook = 3
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
+harness.addon.RefreshWalkMap()
+
+-- The building the player is inside: its floor plan on the zone map.
+barrensZone.buildingInsides = { { index = 3, row = zoneRow - 40, column = zoneColumn - 40, size = 85.33,
+    floorTop = zoneRow - 10, floorLeft = zoneColumn - 10, floorBottom = zoneRow + 10, floorRight = zoneColumn + 10,
+    rooms = {}, nodes = {} } }
+harness.indoors = true
+harness.now = harness.now + 1
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+local planShown = shownBuildingInsides()
+check(#planShown == 1 and planShown[1] == "building3_ground_plan", "building insides: zone map, inside, the floor plan")
+harness.indoors = false
+barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()
 
 -- Fog of war: on by default (Whole map off). Whole map on: every tile on the zone map, no fog.

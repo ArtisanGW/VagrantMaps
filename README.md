@@ -13,6 +13,12 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
+- Buildings: inside one, the minimap shows its inside (the game's own indoor picture, painted) and the zone map
+  lays its floor plan over its roof
+- Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
+  floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
+  reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
+  Tracking something else while inside is yours to do: the ground floor shows until you leave.
 - Climb paths: thin brown lines on the minimap, the ways up the mountains you can walk (off by default)
 - Climb path opacity: how strongly they show (30-100%, 45% by default)
 - Map grain: paper grain over the map, 0-100% (default 45%)
@@ -29,7 +35,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
 cuts it into `Code/Media/WalkMap` tiles (.blp only) and writes `Code/WalkMap/Zone<uiMapID>.lua`
 (where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
-`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py), and the free
+`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor and its flight masters:
+`Zone<uiMapID>_building<n>_<floor>_<look>`, painted_building_insides.py), and the free
 map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
 
 ## Tests
