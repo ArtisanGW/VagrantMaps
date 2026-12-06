@@ -58,8 +58,8 @@ walkOverlay.scripts.OnUpdate()
 check(walkView.shown, "walk map: back on The Barrens, drawn again")
 
 -- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
--- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors too.
--- With Rotate minimap on, off our zones, with the walk map off and at logout the ground comes back.
+-- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors and
+-- with Rotate minimap on too. Off our zones, with the walk map off and at logout the ground comes back.
 local walkArrow
 for _, frame in ipairs(harness.frames) do
     if frame.parent == walkView then
@@ -75,12 +75,57 @@ local function overGameMinimap()
     return walkOverlay:GetFrameStrata() == Minimap:GetFrameStrata() and harness.groundDrawn == true and walkArrow.shown
 end
 check(walkArrow and underGameMinimap(), "under the game minimap: outdoors on our zone, the ground hidden, the game's arrow")
-harness.cvars.rotateMinimap = "1"
+-- Rotate minimap on: the picture turns with the game minimap. Facing west (a quarter turn counterclockwise), a
+-- tile due north of the player shows to its right, turned a quarter clockwise.
+local function insideWalkOverlay(frame)
+    while frame do
+        if frame == walkOverlay then return true end
+        frame = rawget(frame, "parent")
+    end
+end
+-- The painted minimap tile (not a climb path tile) at that tile row and column.
+local function minimapTileAt(tileRow, tileColumn)
+    for _, frame in ipairs(harness.frames) do
+        if insideWalkOverlay(frame) then
+            for _, texture in ipairs(frame.textures) do
+                local file = rawget(texture, "texture") or ""
+                if texture.shown and texture.tileRow == tileRow and texture.tileColumn == tileColumn
+                    and not file:find("climb_", 1, true) then
+                    return texture
+                end
+            end
+        end
+    end
+end
+local barrensZone = harness.addon.walkMapZones[1413]
+local barrensColumn, barrensRow = harness.addon.PlayerCell(barrensZone, 1413)
+local tileRow = math.floor(barrensRow / barrensZone.tileSize) - 1
+local tileColumn = math.floor(barrensColumn / barrensZone.tileSize)
+-- The tile's middle from the player, in px: right and up on the map.
+local function tileFromPlayer()
+    local tile = minimapTileAt(tileRow, tileColumn)
+    local pixelsPerCell = (tile.width - 1) / barrensZone.tileSize
+    return ((tileColumn + 0.5) * barrensZone.tileSize - barrensColumn) * pixelsPerCell,
+        (barrensRow - (tileRow + 0.5) * barrensZone.tileSize) * pixelsPerCell
+end
+-- The stub's overlay has no size (it fills the minimap): give it one, so the picture has a scale.
+local overlayWidthBefore = rawget(walkOverlay, "width")
+walkOverlay.width = 140
+harness.cvars.rotateMinimap, harness.facing = "1", math.pi / 2
 walkOverlay.scripts.OnUpdate()
-check(overGameMinimap(), "under the game minimap: Rotate minimap on, over it with our arrow, the ground back")
-harness.cvars.rotateMinimap = "0"
+local turnedTile = minimapTileAt(tileRow, tileColumn)
+local northRight, northUp = tileFromPlayer()
+local turnedPoint = turnedTile.points[#turnedTile.points]
+check(underGameMinimap() and northUp > 0 and turnedPoint[1] == "CENTER" and turnedPoint[3] == "CENTER"
+    and math.abs(turnedPoint[4] - northUp) < 1e-6 and math.abs(turnedPoint[5] + northRight) < 1e-6
+    and math.abs(turnedTile.rotation + math.pi / 2) < 1e-9,
+    "Rotate minimap on, facing west: under the game minimap, the north tile to the player's right, turned with it")
+harness.cvars.rotateMinimap, harness.facing = "0", 0
+walkOverlay.width = overlayWidthBefore
 walkOverlay.scripts.OnUpdate()
-check(underGameMinimap(), "under the game minimap: Rotate minimap off, under it again")
+local uprightTile = minimapTileAt(tileRow, tileColumn)
+check(underGameMinimap() and uprightTile and uprightTile.rotation == 0,
+    "under the game minimap: Rotate minimap off, north up again")
 harness.indoors = true
 walkOverlay.scripts.OnUpdate()
 check(underGameMinimap(), "under the game minimap: indoors too (the innkeeper shows)")
@@ -119,7 +164,6 @@ harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 
 -- Dungeon pins: on by default, the painted mark centered on each entrance, a raid's bigger; off hides them.
-local barrensZone = harness.addon.walkMapZones[1413]
 local shippedDungeons = barrensZone.dungeons
 barrensZone.dungeons = { { row = 100, column = 200, kind = "dungeon" }, { row = 50, column = 60, kind = "raid" } }
 local function shownPins(parent)

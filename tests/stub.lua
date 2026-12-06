@@ -337,7 +337,9 @@ C_Map = {
         return { x = harness.mapPosition[1], y = harness.mapPosition[2] }
     end,
 }
-GetPlayerFacing = function() return 0 end
+-- harness.facing: the player's facing in radians (0 north, counterclockwise).
+harness.facing = 0
+GetPlayerFacing = function() return harness.facing end
 harness.cursorX, harness.cursorY = 0, 0
 GetCursorPosition = function() return harness.cursorX, harness.cursorY end
 harness.altDown, harness.mouseButtons = false, {}

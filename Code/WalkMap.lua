@@ -1,13 +1,13 @@
 -- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, Code/WalkMap/Zone<uiMapID>.lua + Code/Media/WalkMap),
--- centered on the player at the minimap's zoom, with a round mask. North stays up.
+-- centered on the player at the minimap's zoom, with a round mask. North stays up,
+-- or with Rotate minimap on it turns with the game minimap (the player's facing up).
 -- It lies under the game minimap, which stops drawing its own ground and indoor
 -- pictures (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes,
 -- group members, quest spots, tracked NPCs such as innkeepers, its player arrow)
--- show on the picture, indoors too. With Rotate minimap on (the picture doesn't
--- turn) or on a client without that call, it covers the minimap with an own
--- player arrow, blips included, and the game's ground comes back.
+-- show on the picture, indoors too. On a client without that call it covers the
+-- minimap with an own player arrow, blips included.
 -- Off our zones it draws nothing and the game minimap shows.
 -- The game zone map (Shift+M, Blizzard_BattlefieldMap) gets the whole picture
 -- too: a layer of its own on the map canvas, below the player and group dots.
@@ -398,6 +398,9 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
         end
         ShowPinPicture(pin, spot.texture, spot.atlas)
         pin.isCave = spot.isCave
+        -- Where it lies and its own angle (false: it stays upright), for the minimap turning with Rotate minimap.
+        pin.spotColumn, pin.spotRow = spot.column, spot.row
+        pin.ownAngle = spot.isCave and icons.turned and spot.angle or false
         pin:SetRotation(spot.angle or 0)
         local size = spot.cells * pixelsPerColumn
         pin:ClearAllPoints()
@@ -491,6 +494,24 @@ local function SetUnderGameMinimap(under)
     arrow:SetShown(not under)
 end
 
+-- Rotate minimap on: the game turns its minimap so the player's facing points up, the picture turns the same way
+-- (radians, counterclockwise as SetRotation). 0 with it off.
+local function MinimapTurn()
+    if GetCVar("rotateMinimap") ~= "1" then return 0 end
+    return -(GetPlayerFacing() or 0)
+end
+
+-- Frames can't turn, textures can: a texture of the picture, its middle at (column, row) in cells, is placed around
+-- the player at the minimap's middle, turned by turn, and its own picture turned by turn + ownAngle (nil: it stays
+-- upright, as the game's blips do).
+local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, pixelsPerCell, turn, ownAngle)
+    local right, up = (column - playerColumn) * pixelsPerCell, (playerRow - row) * pixelsPerCell
+    local cosine, sine = math.cos(turn), math.sin(turn)
+    texture:ClearAllPoints()
+    texture:SetPoint("CENTER", overlay, "CENTER", right * cosine - up * sine, right * sine + up * cosine)
+    texture:SetRotation(ownAngle and turn + ownAngle or 0)
+end
+
 local function Follow(_, elapsed)
     local zone, mapID = CurrentZone()
     local column, row
@@ -508,12 +529,21 @@ local function Follow(_, elapsed)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)
     canvas:SetSize(zone.width * pixelsPerCell, zone.height * pixelsPerCell)
-    local tileSize = zone.tileSize * pixelsPerCell
+    -- Rotate minimap on: each texture is placed again turned around the player (TurnAroundPlayer).
+    local turn = MinimapTurn()
+    -- Turned tiles a pixel bigger, so no hairline shows between them.
+    local tileSize = zone.tileSize * pixelsPerCell + (turn ~= 0 and 1 or 0)
     for _, tileList in ipairs({ tiles, climbTiles }) do
         for _, tile in ipairs(tileList) do
             if tile:IsShown() then
-                tile:ClearAllPoints()
-                tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", tile.tileColumn * tileSize, -tile.tileRow * tileSize)
+                if turn ~= 0 then
+                    TurnAroundPlayer(tile, (tile.tileColumn + 0.5) * zone.tileSize,
+                        (tile.tileRow + 0.5) * zone.tileSize, column, row, pixelsPerCell, turn, 0)
+                else
+                    tile:ClearAllPoints()
+                    tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", tile.tileColumn * tileSize, -tile.tileRow * tileSize)
+                    tile:SetRotation(0)
+                end
                 tile:SetSize(tileSize, tileSize)
             end
         end
@@ -521,7 +551,26 @@ local function Follow(_, elapsed)
     local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook],
         BUILDING_VIEW_LOOKS[addon.Settings().buildingViewLook])
     PlaceInside(insideMinimap, zone, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
+    local shownInside = insideMinimap:IsShown() and insideMinimap.inside
+    if shownInside then
+        local middle = shownInside.size / 2
+        if turn ~= 0 then
+            TurnAroundPlayer(insideMinimap, shownInside.column + middle, shownInside.row + middle, column, row,
+                pixelsPerCell, turn, 0)
+        else
+            insideMinimap:SetRotation(0)
+        end
+    end
     PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
+    local icons = PIN_ICONS[addon.Settings().iconStyle]
+    if turn ~= 0 then
+        for _, pin in ipairs(minimapPins) do
+            if pin:IsShown() then
+                TurnAroundPlayer(pin, pin.spotColumn, pin.spotRow, column, row, pixelsPerCell, turn,
+                    pin.ownAngle or nil)
+            end
+        end
+    end
     -- In a cave, the fade dips through the cave's rock (in a building, its surround color): what lies above
     -- ground fades to it in the fade's first half, the inside view fades in from it in the second. Both at once
     -- showed the view's square.
@@ -532,13 +581,12 @@ local function Follow(_, elapsed)
         caveZoomSettling = false
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
-    SetUnderGameMinimap(CAN_HIDE_GROUND and GetCVar("rotateMinimap") ~= "1")
+    SetUnderGameMinimap(CAN_HIDE_GROUND)
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
-    local icons = PIN_ICONS[addon.Settings().iconStyle]
     local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
         if pin.isCave then
@@ -551,7 +599,6 @@ local function Follow(_, elapsed)
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
-    local shownInside = insideMinimap:IsShown() and insideMinimap.inside
     local exits = shownInside and shownInside.exits or {}
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
@@ -560,11 +607,18 @@ local function Follow(_, elapsed)
             caveExit:AddMaskTexture(overlay.mask)
             caveExits[index] = caveExit
         end
-        caveExit:ClearAllPoints()
-        caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
         caveExit:SetSize(exitPinSize, exitPinSize)
         ShowPinPicture(caveExit, icons.exit, icons.exitAtlas)
-        caveExit:SetRotation(icons.turned and math.rad(caveExitSpot.angle) or 0)
+        local exitAngle = icons.turned and math.rad(caveExitSpot.angle) or nil
+        if turn ~= 0 then
+            TurnAroundPlayer(caveExit, caveExitSpot.column, caveExitSpot.row, column, row, pixelsPerCell, turn,
+                exitAngle)
+        else
+            caveExit:ClearAllPoints()
+            caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell,
+                -caveExitSpot.row * pixelsPerCell)
+            caveExit:SetRotation(exitAngle or 0)
+        end
         caveExit:SetAlpha(inCave)
         caveExit:Show()
     end
@@ -574,7 +628,8 @@ local function Follow(_, elapsed)
         Lerp(BACKGROUND.green, around.green, outdoorFade), Lerp(BACKGROUND.blue, around.blue, outdoorFade))
     ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
-    if facing then arrow:SetRotation(facing) end
+    -- Our arrow shows only where the game's can't (no SetDrawGroundTextures); on a turned map it points up.
+    if facing then arrow:SetRotation(facing + turn) end
 end
 
 local function Build()

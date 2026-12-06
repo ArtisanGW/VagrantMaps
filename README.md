@@ -8,8 +8,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Walk map: the painted map over the minimap and the zone map (off by default)
 - On the minimap: off leaves the game minimap, the zone map keeps the painted map. The painted map lies under the
   game minimap, which stops drawing its own ground: the game's dots (herbs and ore you track, group members,
-  quests, tracked vendors and innkeepers, your arrow) show on it, indoors too. With Rotate minimap on (the painted
-  map stays north up) it covers the minimap and those dots.
+  quests, tracked vendors and innkeepers, your arrow) show on it, indoors too. With Rotate minimap on, the painted
+  map turns with the minimap.
 - Dungeon pins: the dungeon and raid entrances
 - Cooking fires: the cooking fires you have stood near (learned as you play: the game only says when one
   is in range), and your own campfire while it burns
