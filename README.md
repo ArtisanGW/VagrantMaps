@@ -13,6 +13,8 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Map campfires: the campfires, bonfires and cooking spits drawn in the game world; some are only for show
   (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
+- Icons: the cave entrance, cave exit and dungeon pins: Game (the game's own icons, default) or Painted (caves
+  turned the way they open); raids keep the painted pin
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes

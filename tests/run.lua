@@ -92,9 +92,27 @@ local function shownPins(parent)
     end
     return pins
 end
+local function shownAtlas(atlas)
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            if texture.shown and rawget(texture, "atlas") == atlas then found[#found + 1] = texture end
+        end
+    end
+    return found
+end
 check(WayfarerMapDB.dungeonPins == true, "dungeon pins: on by default")
 walkOverlay.width = 140  -- the minimap: a cell gets a size
 walkOverlay.scripts.OnUpdate()
+-- Icons: Game by default, the game's lit arch for a dungeon (its mark as big as the painted one), the
+-- raid painted. Painted for the tests after.
+local gameDungeons, raidPins = shownAtlas("Delves-Bountiful"), shownPins()
+check(WayfarerMapDB.iconStyle == 1 and #gameDungeons == 1 and #raidPins == 1 and raidPins[1].texture:find("raid.png", 1, true)
+    and math.abs(gameDungeons[1].width / raidPins[1].width - 92 * 0.64 / 120) < 1e-9,
+    "icons: Game by default, the game's arch for a dungeon, a raid painted")
+WayfarerMapDB.iconStyle = 2
+walkOverlay.scripts.OnUpdate()
+check(#shownAtlas("Delves-Bountiful") == 0, "icons: Painted, no game arch")
 local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
@@ -206,6 +224,13 @@ walkOverlay.scripts.OnUpdate()
 check(math.abs(shownCaves()[1].width / shownPins()[1].width - (70 / barrensZone.cellSize) / 92) < 1e-9,
     "caves: the Cave size slider at 200% doubles them")
 WayfarerMapDB.caveSize = 1
+WayfarerMapDB.iconStyle = 1
+walkOverlay.scripts.OnUpdate()
+local gameCaves = shownAtlas("CaveUnderground-Up")
+check(#shownCaves() == 0 and #gameCaves == 1 and gameCaves[1].rotation == 0
+    and math.abs(gameCaves[1].width / shownPins()[1].width - (35 * 1.3 / barrensZone.cellSize) / 120) < 1e-9,
+    "icons: Game, the game's cave icon, upright, 1.3x the painted picture")
+WayfarerMapDB.iconStyle = 2
 barrensZone.caves = shippedCaves
 walkOverlay.scripts.OnUpdate()
 
@@ -279,6 +304,13 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
+WayfarerMapDB.iconStyle = 1
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
+local gameExits = shownAtlas("CaveUnderground-Down")
+check(#shownCaveExits() == 0 and #gameExits == 2 and gameExits[1].rotation == 0,
+    "icons: Game, the ways out are the game's cave-down icon, upright")
+WayfarerMapDB.iconStyle = 2
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local caveViewWidthOut = caveView.width
 Minimap.zoom = 4  -- the game zooms its minimap in indoors, at once
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)

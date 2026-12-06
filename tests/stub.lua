@@ -19,7 +19,8 @@ local function newRegion()
     function region:Show() self.shown = true end
     function region:Hide() self.shown = false end
     function region:IsShown() return self.shown end
-    function region:SetTexture(file) self.texture, self.colorTexture = file, nil end
+    function region:SetTexture(file) self.texture, self.colorTexture, self.atlas = file, nil, nil end
+    function region:SetAtlas(atlas) self.atlas, self.texture, self.colorTexture = atlas, nil, nil end
     function region:AddMaskTexture(mask)
         self.masks = rawget(self, "masks") or {}
         self.masks[#self.masks + 1] = mask

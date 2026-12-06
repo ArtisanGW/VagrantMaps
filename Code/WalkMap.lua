@@ -70,6 +70,28 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
+-- The cave and dungeon pins (Icons slider): the game's own map icons (caves: an arrow up into the hill
+-- at an entrance, down at the way out, upright; dungeons: the lit stone arch), or our painted ones, the
+-- caves turned the way each opens. Raids keep the painted pin. caveScale, dungeonScale: the picture's
+-- size against the painted pin, so both marks show as big (the game's cave mark fills two thirds of
+-- its picture and its arch four fifths; our cave nearly all, our dungeon half).
+local PIN_ICONS = {
+    { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
+        dungeonAtlas = "Delves-Bountiful", dungeonScale = 0.64 },
+    { name = "Painted", entrance = PIN_TEXTURES.cave, exit = PIN_TEXTURES.caveExit, caveScale = 1, turned = true,
+        dungeonScale = 1 },
+}
+addon.PIN_ICONS = PIN_ICONS
+
+-- A pin texture shows a file or one of the game's atlas icons (SetTexture keeps an atlas' coords).
+local function ShowPinPicture(pin, file, atlas)
+    if atlas then
+        pin:SetAtlas(atlas)
+    else
+        pin:SetTexture(file)
+        pin:SetTexCoord(0, 1, 0, 1)
+    end
+end
 -- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave views,
 -- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
 -- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
@@ -291,10 +313,12 @@ end
 local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
     local settings = addon.Settings()
     local spots = {}
-    local caveCells = CAVE_PIN_YARDS * settings.caveSize / zone.cellSize
+    local icons = PIN_ICONS[settings.iconStyle]
+    local caveCells = CAVE_PIN_YARDS * settings.caveSize * icons.caveScale / zone.cellSize
     for _, cave in ipairs(zone.caves or {}) do
-        spots[#spots + 1] = { row = cave.row, column = cave.column, texture = PIN_TEXTURES.cave, cells = caveCells,
-            angle = math.rad(cave.angle) }
+        spots[#spots + 1] = { row = cave.row, column = cave.column, texture = icons.entrance,
+            atlas = icons.entranceAtlas, cells = caveCells, isCave = true,
+            angle = icons.turned and math.rad(cave.angle) or 0 }
     end
     local fireCells = FIRE_PIN_YARDS / zone.cellSize
     if settings.firePins then
@@ -309,8 +333,10 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     end
     if settings.dungeonPins then
         for _, entrance in ipairs(zone.dungeons or {}) do
+            local gameDungeon = entrance.kind == "dungeon" and icons.dungeonAtlas
             spots[#spots + 1] = { row = entrance.row, column = entrance.column,
-                texture = PIN_TEXTURES[entrance.kind], cells = PIN_CELLS[entrance.kind] }
+                texture = PIN_TEXTURES[entrance.kind], atlas = gameDungeon or nil,
+                cells = PIN_CELLS[entrance.kind] * (gameDungeon and icons.dungeonScale or 1) }
         end
     end
     for index, spot in ipairs(spots) do
@@ -320,8 +346,8 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
             if mask then pin:AddMaskTexture(mask) end
             pins[index] = pin
         end
-        pin:SetTexture(spot.texture)
-        pin.isCave = spot.texture == PIN_TEXTURES.cave
+        ShowPinPicture(pin, spot.texture, spot.atlas)
+        pin.isCave = spot.isCave
         pin:SetRotation(spot.angle or 0)
         local size = spot.cells * pixelsPerColumn
         pin:ClearAllPoints()
@@ -428,7 +454,8 @@ local function Follow(_, elapsed)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
-    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * overlay:GetWidth() / OutdoorMinimapYards()
+    local icons = PIN_ICONS[addon.Settings().iconStyle]
+    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
         if pin.isCave then
             pin:SetAlpha(1 - inCave ^ 3)
@@ -446,14 +473,14 @@ local function Follow(_, elapsed)
         local caveExit = caveExits[index]
         if not caveExit then
             caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
-            caveExit:SetTexture(PIN_TEXTURES.caveExit)
             caveExit:AddMaskTexture(overlay.mask)
             caveExits[index] = caveExit
         end
         caveExit:ClearAllPoints()
         caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
         caveExit:SetSize(exitPinSize, exitPinSize)
-        caveExit:SetRotation(math.rad(caveExitSpot.angle))
+        ShowPinPicture(caveExit, icons.exit, icons.exitAtlas)
+        caveExit:SetRotation(icons.turned and math.rad(caveExitSpot.angle) or 0)
         caveExit:SetAlpha(inCave)
         caveExit:Show()
     end
