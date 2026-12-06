@@ -58,8 +58,8 @@ walkOverlay.scripts.OnUpdate()
 check(walkView.shown, "walk map: back on The Barrens, drawn again")
 
 -- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
--- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture. Indoors,
--- with Rotate minimap on, off our zones, with the walk map off and at logout the ground comes back.
+-- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors too.
+-- With Rotate minimap on, off our zones, with the walk map off and at logout the ground comes back.
 local walkArrow
 for _, frame in ipairs(harness.frames) do
     if frame.parent == walkView then
@@ -83,7 +83,7 @@ walkOverlay.scripts.OnUpdate()
 check(underGameMinimap(), "under the game minimap: Rotate minimap off, under it again")
 harness.indoors = true
 walkOverlay.scripts.OnUpdate()
-check(overGameMinimap(), "under the game minimap: indoors, over it")
+check(underGameMinimap(), "under the game minimap: indoors too (the innkeeper shows)")
 harness.indoors = false
 harness.mapID = 9999
 walkOverlay.scripts.OnUpdate()

@@ -2,10 +2,10 @@
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, Code/WalkMap/Zone<uiMapID>.lua + Code/Media/WalkMap),
 -- centered on the player at the minimap's zoom, with a round mask. North stays up.
--- Outdoors it lies under the game minimap, which stops drawing its own ground
--- (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes, group
--- members, quest spots, tracked NPCs, its player arrow) show on the picture.
--- Indoors (cave and building views), with Rotate minimap on (the picture doesn't
+-- It lies under the game minimap, which stops drawing its own ground and indoor
+-- pictures (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes,
+-- group members, quest spots, tracked NPCs such as innkeepers, its player arrow)
+-- show on the picture, indoors too. With Rotate minimap on (the picture doesn't
 -- turn) or on a client without that call, it covers the minimap with an own
 -- player arrow, blips included, and the game's ground comes back.
 -- Off our zones it draws nothing and the game minimap shows.
@@ -475,7 +475,8 @@ end
 
 -- Under the game minimap (true): the picture draws below it (strata BACKGROUND), the game's ground is hidden and
 -- the game's own player arrow shows. Over it (false): as the minimap's child above it, with our arrow, the game's
--- ground back. Probe P1 (2026-12-06): with the ground hidden the game still draws every blip and its border.
+-- ground back. Probes (2026-12-06): with the ground hidden the game still draws every blip and its border, and
+-- indoors its building picture is hidden too.
 local function SetUnderGameMinimap(under)
     if overlay.underGame == under then return end
     overlay.underGame = under
@@ -531,7 +532,7 @@ local function Follow(_, elapsed)
         caveZoomSettling = false
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
-    SetUnderGameMinimap(CAN_HIDE_GROUND and inCave == 0 and not IsIndoors() and GetCVar("rotateMinimap") ~= "1")
+    SetUnderGameMinimap(CAN_HIDE_GROUND and GetCVar("rotateMinimap") ~= "1")
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
