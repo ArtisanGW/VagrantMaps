@@ -19,7 +19,8 @@ local function newRegion()
     function region:Show() self.shown = true end
     function region:Hide() self.shown = false end
     function region:IsShown() return self.shown end
-    function region:SetTexture(file) self.texture, self.colorTexture = file, nil end
+    function region:SetTexture(file) self.texture, self.colorTexture, self.atlas = file, nil, nil end
+    function region:SetAtlas(atlas) self.atlas, self.texture, self.colorTexture = atlas, nil, nil end
     function region:AddMaskTexture(mask)
         self.masks = rawget(self, "masks") or {}
         self.masks[#self.masks + 1] = mask
@@ -172,7 +173,8 @@ end
 geterrorhandler = function() return error end
 
 Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 },
-    SuperTrackingMapPinType = { AreaPOI = 0, QuestOffer = 1, TaxiNode = 2, DigSite = 3 } }
+    SuperTrackingMapPinType = { AreaPOI = 0, QuestOffer = 1, TaxiNode = 2, DigSite = 3 },
+    Profession = { Cooking = 13 } }
 
 -- What the player tracks (harness.superTrack: { questID, pinType, pinID }), each change firing
 -- SUPER_TRACKING_CHANGED; harness.navigationDistance: C_Navigation.GetDistance (yards to it).
@@ -194,6 +196,10 @@ C_SuperTrack = {
 }
 C_Navigation = { GetDistance = function() return harness.navigationDistance end }
 UnitFactionGroup = function() return harness.faction or "Horde" end
+harness.nearCookingFire = false
+C_TradeSkillUI = { IsNearProfessionSpellFocus = function(profession)
+    return profession == Enum.Profession.Cooking and harness.nearCookingFire
+end }
 PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 1, g = 0, b = 0 }, ENERGY = { r = 1, g = 1, b = 0 } }
 local powerType, powerToken = Enum.PowerType.Mana, "MANA"
 UnitPowerType = function() return powerType, powerToken end
@@ -217,6 +223,8 @@ UnitPowerMax = function(_, powerTypeAsked)
 end
 harness.class = "PRIEST"
 UnitClass = function() return harness.class, harness.class end
+harness.faction = "Horde"
+UnitFactionGroup = function() return harness.faction, harness.faction end
 
 harness.money, harness.freeSlots = 0, 0
 GetMoney = function() return harness.money end

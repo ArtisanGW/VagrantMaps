@@ -8,8 +8,13 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Walk map: the painted map over the minimap and the zone map (off by default)
 - On the minimap: off leaves the game minimap, the zone map keeps the painted map
 - Dungeon pins: the dungeon and raid entrances
-- Fires: the bonfires, fire pits and braziers placed in the world (off by default; campfires are the ones players make)
+- Cooking fires: the cooking fires you have stood near (learned as you play: the game only says when one
+  is in range), and your own campfire while it burns
+- Map campfires: the campfires, bonfires and cooking spits drawn in the game world; some are only for show
+  (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
+- Icons: the walk map's cave entrance, cave exit, dungeon and raid pins (raids: your faction crest):
+  Classic (the familiar map icons, default) or Painted (caves turned the way they open)
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes

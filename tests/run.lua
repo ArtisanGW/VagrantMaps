@@ -92,9 +92,36 @@ local function shownPins(parent)
     end
     return pins
 end
+local function shownAtlas(atlas)
+    local found = {}
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            if texture.shown and rawget(texture, "atlas") == atlas then found[#found + 1] = texture end
+        end
+    end
+    return found
+end
 check(WayfarerMapDB.dungeonPins == true, "dungeon pins: on by default")
 walkOverlay.width = 140  -- the minimap: a cell gets a size
 walkOverlay.scripts.OnUpdate()
+-- Icons: Classic by default, the game's lit arch for a dungeon and the player's faction crest for a raid
+-- (their marks as big as the painted ones). Painted for the tests after.
+local gameDungeons, gameRaids = shownAtlas("Delves-Bountiful"), shownAtlas("HordeAssaultsMapBanner")
+check(WayfarerMapDB.iconStyle == 1 and #gameDungeons == 1 and #gameRaids == 1 and #shownPins() == 0
+    and math.abs(gameDungeons[1].width / gameRaids[1].width - (92 * 0.64) / (120 * 0.55)) < 1e-9,
+    "icons: Classic by default, the game's arch for a dungeon, the Horde crest for a raid")
+harness.faction = "Alliance"
+walkOverlay.scripts.OnUpdate()
+check(#shownAtlas("AllianceAssaultsMapBanner") == 1 and #shownAtlas("HordeAssaultsMapBanner") == 0,
+    "icons: an Alliance player, the Alliance crest")
+harness.faction = "Neutral"
+walkOverlay.scripts.OnUpdate()
+check(#shownAtlas("MajorFactions_MapIcons_Centaur64") == 1, "icons: a neutral player, the shield on spears")
+harness.faction = "Horde"
+WayfarerMapDB.iconStyle = 2
+walkOverlay.scripts.OnUpdate()
+check(#shownAtlas("Delves-Bountiful") == 0 and #shownAtlas("HordeAssaultsMapBanner") == 0,
+    "icons: Painted, no game icons")
 local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
@@ -112,7 +139,10 @@ local function shownFires()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\fire.png", 1, true) then fires[#fires + 1] = texture end
+            if texture.shown and file and (file:find("WalkMap\\fire.png", 1, true)
+                or file:find("WalkMap\\cooking_fire.png", 1, true) or file:find("WalkMap\\campfire.png", 1, true)) then
+                fires[#fires + 1] = texture
+            end
         end
     end
     return fires
@@ -130,6 +160,53 @@ WayfarerMapDB.firePins = false
 walkOverlay.scripts.OnUpdate()
 check(#shownFires() == 0 and #shownPins() == 2, "fires: off again, the dungeon pins stay")
 barrensZone.fires = shippedFires
+
+-- Cooking fires: on by default. Standing near one (the game says so) saves the spot once; the player's
+-- own campfire shows while it burns and is not saved.
+local function cookingFrame()
+    for _, frame in ipairs(harness.frames) do
+        if frame.events["UNIT_SPELLCAST_SUCCEEDED"] then return frame end
+    end
+end
+local function tick(seconds)
+    harness.now = harness.now + seconds
+    cookingFrame().scripts.OnUpdate(cookingFrame(), seconds)
+    walkOverlay.scripts.OnUpdate()
+end
+check(WayfarerMapDB.cookingFirePins == true and #shownFires() == 0, "cooking fires: on by default, none known yet")
+harness.nearCookingFire = true
+tick(1)
+tick(1)
+local learned = WayfarerMapDB.cookingFires and WayfarerMapDB.cookingFires[1413]
+check(learned and #learned == 1 and #shownFires() == 1
+    and shownFires()[1].texture:find("cooking_fire.png", 1, true), "cooking fires: standing near one, saved once and drawn")
+local fireColumn, fireRow = harness.addon.PlayerCell(barrensZone, 1413)
+local firePin = shownFires()[1]
+check(math.abs(firePin.points[1][4] / -firePin.points[1][5] - fireColumn / fireRow) < 1e-6,
+    "cooking fires: the pin where the player stood")
+harness.nearCookingFire = false
+local standingPosition = harness.mapPosition
+harness.mapPosition = { standingPosition[1] + 0.01, standingPosition[2] }
+harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 818)
+harness.nearCookingFire = true
+tick(1)
+local campfirePins = 0
+for _, pin in ipairs(shownFires()) do
+    if pin.texture:find("campfire.png", 1, true) then campfirePins = campfirePins + 1 end
+end
+check(#WayfarerMapDB.cookingFires[1413] == 1 and #shownFires() == 2 and campfirePins == 1,
+    "cooking fires: the player's campfire drawn, not saved as a cooking fire")
+harness.nearCookingFire = false
+harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", harness.secret(818))
+tick(601)
+check(#shownFires() == 1, "cooking fires: the campfire gone when it burns out; a secret spell ID ignored")
+harness.mapPosition = standingPosition
+WayfarerMapDB.cookingFirePins = false
+walkOverlay.scripts.OnUpdate()
+check(#shownFires() == 0, "cooking fires: off, none drawn")
+WayfarerMapDB.cookingFirePins = true
+WayfarerMapDB.cookingFires = nil
+walkOverlay.scripts.OnUpdate()
 
 -- Caves: always drawn, turned the way the cave opens, 35 yards wide at the Cave size default (100%).
 local function shownCaves()
@@ -156,6 +233,14 @@ walkOverlay.scripts.OnUpdate()
 check(math.abs(shownCaves()[1].width / shownPins()[1].width - (70 / barrensZone.cellSize) / 92) < 1e-9,
     "caves: the Cave size slider at 200% doubles them")
 WayfarerMapDB.caveSize = 1
+WayfarerMapDB.iconStyle = 1
+walkOverlay.scripts.OnUpdate()
+local gameCaves = shownAtlas("CaveUnderground-Up")
+check(#shownCaves() == 0 and #gameCaves == 1 and gameCaves[1].rotation == 0
+    and math.abs(gameCaves[1].width / shownAtlas("HordeAssaultsMapBanner")[1].width
+        - (35 * 1.3 / barrensZone.cellSize) / (120 * 0.55)) < 1e-9,
+    "icons: Classic, the game's cave icon, upright, 1.3x the painted picture")
+WayfarerMapDB.iconStyle = 2
 barrensZone.caves = shippedCaves
 walkOverlay.scripts.OnUpdate()
 
@@ -229,6 +314,13 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
+WayfarerMapDB.iconStyle = 1
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
+local gameExits = shownAtlas("CaveUnderground-Down")
+check(#shownCaveExits() == 0 and #gameExits == 2 and gameExits[1].rotation == 0,
+    "icons: Classic, the ways out are the game's cave-down icon, upright")
+WayfarerMapDB.iconStyle = 2
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local caveViewWidthOut = caveView.width
 Minimap.zoom = 4  -- the game zooms its minimap in indoors, at once
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)

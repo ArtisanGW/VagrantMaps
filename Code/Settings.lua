@@ -36,11 +36,17 @@ function addon.RegisterSettings()
         addon.RefreshWalkMap)
     addCheckbox(category, "dungeonPins", "Dungeon pins",
         "Shows the dungeon and raid entrances on the walk map.", addon.RefreshWalkMap)
-    addCheckbox(category, "firePins", "Fires",
-        "Shows the bonfires, fire pits and braziers on the walk map.", addon.RefreshWalkMap)
+    addCheckbox(category, "cookingFirePins", "Cooking fires",
+        "Shows the cooking fires you have stood near, and your own campfire while it burns.", addon.RefreshWalkMap)
+    addCheckbox(category, "firePins", "Map campfires",
+        "Shows the campfires, bonfires and cooking spits drawn in the game world. Some are only for show.",
+        addon.RefreshWalkMap)
     addSlider(category, "caveSize", "Cave size",
         "How big the cave entrances show on the walk map.", 0.5, 2, 0.1,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.RefreshWalkMap)
+    addSlider(category, "iconStyle", "Icons",
+        "The cave, dungeon and raid pins: Classic (the familiar map icons) or Painted (caves turned the way they open).",
+        1, #addon.PIN_ICONS, 1, function(value) return addon.PIN_ICONS[value].name end, addon.RefreshWalkMap)
     addSlider(category, "caveViewLook", "Cave inside",
         "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.", 1, #addon.CAVE_VIEW_LOOKS, 1,
         function(value) return addon.CAVE_VIEW_LOOKS[value].name end, addon.RefreshWalkMap)

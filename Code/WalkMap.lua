@@ -18,9 +18,11 @@
 -- ever be discovered (the open sea) there is no fog. The minimap has no fog,
 -- as in the game.
 -- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
--- painted marks, drawn over the picture instead of painted into it. Fires (fire pits,
--- bonfires, pyres and ground braziers) too (Fires checkbox, off by default),
--- and cave mouths, each turned the way its cave opens (Cave size slider).
+-- painted marks, drawn over the picture instead of painted into it. Cooking fires
+-- too (Cooking fires checkbox, CookingFires.lua: the ones the player has stood near,
+-- and their own campfire while it burns), the campfires, bonfires and cooking spits
+-- drawn in the world (Map campfires checkbox, off by default), and cave mouths,
+-- each turned the way its cave opens (Cave size slider).
 -- Climb paths (Climb paths checkbox): thin brown lines up the mountains, tiles
 -- of their own over the picture's, faded by the Climb path opacity slider; on
 -- the zone map under the fog, like the picture.
@@ -57,11 +59,14 @@ local FOG_FOLDER = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
 -- The pin pictures (DevTools terrain_map/export_wayfarermap.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
--- FIRE_PIN_YARDS: the fire picture's width in yards, twice the flame's height.
+-- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
+-- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_wayfarermap.py.
 local PIN_TEXTURES = {
     dungeon = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\dungeon.png",
     raid = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\raid.png",
-    fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
+    fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
+    cookingFire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cooking_fire.png",
+    campfire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
     cave = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave.png",
     caveExit = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave_exit.png",
 }
@@ -69,6 +74,32 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
+-- The walk map's cave, dungeon and raid pins (Icons slider): Classic, pictures from the game's icon atlas
+-- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
+-- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
+-- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
+-- caveScale, entranceScale: the picture's size against the painted pin, so both marks show as big (the
+-- atlas cave mark fills two thirds of its picture, the arch four fifths, the crests nearly all; our cave
+-- nearly all, our dungeon and raid half).
+local PIN_ICONS = {
+    { name = "Classic", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
+        dungeonAtlas = "Delves-Bountiful",
+        raidAtlas = { Horde = "HordeAssaultsMapBanner", Alliance = "AllianceAssaultsMapBanner",
+            Neutral = "MajorFactions_MapIcons_Centaur64" },
+        entranceScale = { dungeon = 0.64, raid = 0.55 } },
+    { name = "Painted", entrance = PIN_TEXTURES.cave, exit = PIN_TEXTURES.caveExit, caveScale = 1, turned = true },
+}
+addon.PIN_ICONS = PIN_ICONS
+
+-- A pin texture shows a file or one of the game's atlas icons (SetTexture keeps an atlas' coords).
+local function ShowPinPicture(pin, file, atlas)
+    if atlas then
+        pin:SetAtlas(atlas)
+    else
+        pin:SetTexture(file)
+        pin:SetTexCoord(0, 1, 0, 1)
+    end
+end
 -- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave views,
 -- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
 -- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
@@ -137,12 +168,17 @@ local function ApplyGrain(grain, mapCanvas)
 end
 
 -- The player's spot on the zone picture, in cells from its top left corner.
-local function PlayerCell(zone, mapID)
+-- The player's world position in yards (x north, y west), from their spot on the zone's map.
+local function PlayerWorld(zone, mapID)
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
     if not position then return nil end
     local region = zone.region
-    local worldX = region.maxX - position.y * (region.maxX - region.minX)
-    local worldY = region.maxY - position.x * (region.maxY - region.minY)
+    return region.maxX - position.y * (region.maxX - region.minX), region.maxY - position.x * (region.maxY - region.minY)
+end
+
+local function PlayerCell(zone, mapID)
+    local worldX, worldY = PlayerWorld(zone, mapID)
+    if not worldX then return nil end
     local column = (zone.worldTop - worldY) / zone.cellSize - zone.firstColumn
     local row = (zone.worldTop - worldX) / zone.cellSize - zone.firstRow
     return column, row
@@ -303,28 +339,47 @@ local function PictureOnMap(zone)
     return left, top, zone.cellSize / mapWidthYards, zone.cellSize / mapHeightYards
 end
 
--- The zone's pins on a map (caves, Fires, Dungeon pins): one texture per spot from the pins list
+-- The zone's uiMapID (the cooking fires are saved by it).
+local function ZoneMapID(zone)
+    for mapID, other in pairs(Zones()) do
+        if other == zone then return mapID end
+    end
+end
+
+-- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeon pins): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
 -- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
 local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
     local settings = addon.Settings()
     local spots = {}
-    local caveCells = CAVE_PIN_YARDS * settings.caveSize / zone.cellSize
+    local icons = PIN_ICONS[settings.iconStyle]
+    local caveCells = CAVE_PIN_YARDS * settings.caveSize * icons.caveScale / zone.cellSize
     for _, cave in ipairs(zone.caves or {}) do
-        spots[#spots + 1] = { row = cave.row, column = cave.column, texture = PIN_TEXTURES.cave, cells = caveCells,
-            angle = math.rad(cave.angle) }
+        spots[#spots + 1] = { row = cave.row, column = cave.column, texture = icons.entrance,
+            atlas = icons.entranceAtlas, cells = caveCells, isCave = true,
+            angle = icons.turned and math.rad(cave.angle) or 0 }
     end
+    local fireCells = FIRE_PIN_YARDS / zone.cellSize
     if settings.firePins then
-        local fireCells = FIRE_PIN_YARDS / zone.cellSize
         for _, fire in ipairs(zone.fires or {}) do
             spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES.fire, cells = fireCells }
         end
     end
+    if settings.cookingFirePins then
+        for _, fire in ipairs(addon.CookingFireSpots(zone, ZoneMapID(zone))) do
+            spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES[fire.kind], cells = fireCells }
+        end
+    end
     if settings.dungeonPins then
         for _, entrance in ipairs(zone.dungeons or {}) do
+            local atlas = icons.dungeonAtlas
+            if atlas and entrance.kind == "raid" then
+                atlas = icons.raidAtlas[UnitFactionGroup("player")] or icons.raidAtlas.Neutral
+            end
             spots[#spots + 1] = { row = entrance.row, column = entrance.column,
-                texture = PIN_TEXTURES[entrance.kind], cells = PIN_CELLS[entrance.kind] }
+                texture = PIN_TEXTURES[entrance.kind], atlas = atlas,
+                cells = PIN_CELLS[entrance.kind] * (atlas and icons.entranceScale[entrance.kind] or 1) }
         end
     end
     for index, spot in ipairs(spots) do
@@ -334,8 +389,8 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
             if mask then pin:AddMaskTexture(mask) end
             pins[index] = pin
         end
-        pin:SetTexture(spot.texture)
-        pin.isCave = spot.texture == PIN_TEXTURES.cave
+        ShowPinPicture(pin, spot.texture, spot.atlas)
+        pin.isCave = spot.isCave
         pin:SetRotation(spot.angle or 0)
         local size = spot.cells * pixelsPerColumn
         pin:ClearAllPoints()
@@ -349,6 +404,7 @@ end
 
 -- Shared with the wireframe map (WireframeMap.lua).
 addon.PlayerCell = PlayerCell
+addon.PlayerWorld = PlayerWorld
 addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
 addon.PlacePins = PlacePins
@@ -443,7 +499,8 @@ local function Follow(_, elapsed)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
-    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * overlay:GetWidth() / OutdoorMinimapYards()
+    local icons = PIN_ICONS[addon.Settings().iconStyle]
+    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
         if pin.isCave then
             pin:SetAlpha(1 - inCave ^ 3)
@@ -461,14 +518,14 @@ local function Follow(_, elapsed)
         local caveExit = caveExits[index]
         if not caveExit then
             caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
-            caveExit:SetTexture(PIN_TEXTURES.caveExit)
             caveExit:AddMaskTexture(overlay.mask)
             caveExits[index] = caveExit
         end
         caveExit:ClearAllPoints()
         caveExit:SetPoint("CENTER", canvas, "TOPLEFT", caveExitSpot.column * pixelsPerCell, -caveExitSpot.row * pixelsPerCell)
         caveExit:SetSize(exitPinSize, exitPinSize)
-        caveExit:SetRotation(math.rad(caveExitSpot.angle))
+        ShowPinPicture(caveExit, icons.exit, icons.exitAtlas)
+        caveExit:SetRotation(icons.turned and math.rad(caveExitSpot.angle) or 0)
         caveExit:SetAlpha(inCave)
         caveExit:Show()
     end
@@ -871,7 +928,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The Walk map, Whole map, Dungeon pins, Fires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Walk map, Whole map, Dungeon pins, Cooking fires, Map campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     if not addon.Settings().walkMap then addon.ReleaseFlightFloor() end
