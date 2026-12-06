@@ -102,7 +102,7 @@ local function Follow()
         end
     end
     -- The same cave, fire and dungeon pins as the minimap and the zone map, over the outlines.
-    addon.PlacePins(wireframeMap.pins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, wireframeMap.mask)
+    addon.PlacePins(wireframeMap.pins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, wireframeMap.mask, "wireframeMap")
     wireframeMap.arrow:SetPoint("CENTER", wireframeMap, "CENTER", -panX, panY)
     local facing = GetPlayerFacing()
     if facing then wireframeMap.arrow:SetRotation(facing) end

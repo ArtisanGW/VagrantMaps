@@ -5,34 +5,47 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 
 ## Settings (Options > AddOns > Map > Wayfarer Map, `/wfmp`)
 
+Wayfarer Map page:
 - Walk map: the painted map over the minimap and the zone map (off by default)
-- On the minimap: off leaves the game minimap, the zone map keeps the painted map
+- Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
+  floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
+  reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
+  Tracking something else while inside is yours to do: the ground floor shows until you leave.
+- Shared settings: one set of pins, icons and lines for every map, on this page (off by default: each map
+  sets its own on its page, starting from the same values). The pages change once Options is opened again.
+
+Each map's pins, icons and lines (on its own page, or on the Wayfarer Map page with Shared settings on):
 - Dungeon pins: the dungeon and raid entrances
 - Cooking fires: the cooking fires you have stood near (learned as you play: the game only says when one
   is in range), and your own campfire while it burns
 - Map campfires: the campfires, bonfires and cooking spits drawn in the game world; some are only for show
   (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
-- Icons: the walk map's cave entrance, cave exit, dungeon and raid pins (raids: your faction crest):
+- Icons: the cave entrance, cave exit, dungeon and raid pins (raids: your faction crest):
   Classic (the familiar map icons, default) or Painted (caves turned the way they open)
-- Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
+- Climb paths: thin brown lines, the ways up the mountains you can walk (off by default; not on the wireframe map)
+- Climb path opacity: how strongly they show (30-100%, 45% by default)
+- Map grain: paper grain over the map, 0-100% (default 45%; not on the wireframe map)
+
+Minimap page:
+- On the minimap: off leaves the game minimap, the zone map keeps the painted map
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
 - Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
   Parchment (default), Timber or Lamplit
-- Building look: how the building you are in shows on the zone map, over its roof: Cutaway (default), Paper or Roof
-- Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
-  floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
-  reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
-  Tracking something else while inside is yours to do: the ground floor shows until you leave.
-- Climb paths: thin brown lines on the minimap and the zone map, the ways up the mountains you can walk (off by default)
-- Climb path opacity: how strongly they show (30-100%, 45% by default)
-- Map grain: paper grain over the map, 0-100% (default 45%)
-- Zone map zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
-- Zone map size: the zone map size, also by the drag handle in its bottom right corner
+
+Zone map page (Shift+M):
+- Whole map: the whole walk map; off, painted fog over the parts you have not discovered yet
+- Zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
+- Size: the zone map size, also by the drag handle in its bottom right corner
+- Lock: off, hold left click on the Zone Map tab and drag to move the zone map
+- Cave look: how the cave you are in shows: Cutaway, Depth or Hill (default)
+- Building look: how the building you are in shows, over its roof: Cutaway (default), Paper or Roof
+
+Wireframe map page:
 - Wireframe map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
   outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
-- Wireframe map arrow: the size of your arrow on the wireframe map (16-64 px, 40 by default)
+- Arrow size: the size of your arrow on the wireframe map (16-64 px, 40 by default)
 - Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Wayfarer Map, set once where the
   game leaves those keys free); standing still, Alt + left drag moves around the zone, walking recenters
 

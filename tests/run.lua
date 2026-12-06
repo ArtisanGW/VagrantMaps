@@ -14,6 +14,16 @@ check(WayfarerMapDB.wireframeMap == false and WayfarerMapDB.wireframeMapArrowSiz
     "settings: the free map's saved choices move to the wireframe map")
 WayfarerMapDB.wireframeMapArrowSize = 40
 
+-- Shared settings off by default, each map's own settings filled from the top level ones (the choices made
+-- before maps had their own).
+local mapSettings = WayfarerMapDB.maps
+check(WayfarerMapDB.sharedSettings == false and mapSettings.minimap.dungeonPins == WayfarerMapDB.dungeonPins
+    and mapSettings.zoneMap.iconStyle == WayfarerMapDB.iconStyle and mapSettings.wireframeMap.caveSize == WayfarerMapDB.caveSize
+    and mapSettings.wireframeMap.climbPaths == nil,
+    "map settings: Shared off by default, each map starts from the top level settings")
+-- The tests below set the pins, icons and lines at the top level: every map uses those with Shared on.
+WayfarerMapDB.sharedSettings = true
+
 -- Walk map: off by default, nothing over the minimap.
 local function minimapChildren()
     local children = {}
@@ -125,6 +135,17 @@ check(#shownAtlas("Delves-Bountiful") == 0 and #shownAtlas("HordeAssaultsMapBann
 local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
+-- Shared off: the minimap's own settings, its dungeon pins off while the shared ones are on.
+WayfarerMapDB.sharedSettings = false
+mapSettings.minimap.dungeonPins = false
+walkOverlay.scripts.OnUpdate()
+check(#shownPins() == 0 and #shownAtlas("Delves-Bountiful") == 0, "map settings: the minimap's own Dungeon pins off, none shown")
+mapSettings.minimap.dungeonPins = true
+walkOverlay.scripts.OnUpdate()
+check(#shownAtlas("Delves-Bountiful") == 1 and #shownPins() == 0,
+    "map settings: the minimap's own Icons (Classic) over the shared ones (Painted)")
+WayfarerMapDB.sharedSettings = true
+walkOverlay.scripts.OnUpdate()
 check(math.abs(pins[2].width / pins[1].width - 120 / 92) < 1e-9, "dungeon pins: a raid pin is bigger")
 check(pins[1].points[1][1] == "CENTER" and pins[1].points[1][3] == "TOPLEFT"
     and math.abs(pins[1].points[1][4] / -pins[1].points[1][5] - 2) < 1e-9, "dungeon pins: centered on the entrance")
@@ -1049,6 +1070,35 @@ addon.LoadPacks()
 check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
 WayfarerMapPacks = installedPacks
 addon.LoadPacks()
+
+-- Settings pages: with Shared off, each map's page holds its own pins, icons and lines; the Wayfarer Map page
+-- none. With Shared on, once each page is drawn again: the Wayfarer Map page holds the shared ones, the maps none.
+local function pageRow(pageName, label)
+    for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
+        if row.label == label then return row end
+    end
+end
+local function drawPage(pageName) SettingsPanel:SetCurrentLayout(harness.settingsPages[pageName]) end
+WayfarerMapDB.sharedSettings = false
+for _, pageName in ipairs({ "Wayfarer Map", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
+local minimapPins, zoneMapGrain = pageRow("Minimap", "Dungeon pins"), pageRow("Zone map", "Map grain")
+check(minimapPins and minimapPins.setting.variableTable == mapSettings.minimap
+    and minimapPins.setting.variableName == "WayfarerMap_minimap_dungeonPins"
+    and zoneMapGrain and zoneMapGrain.setting.variableTable == mapSettings.zoneMap
+    and pageRow("Wireframe map", "Icons") and not pageRow("Wireframe map", "Climb paths")
+    and not pageRow("Wayfarer Map", "Dungeon pins") and pageRow("Wayfarer Map", "Shared settings")
+    and pageRow("Minimap", "Cave inside") and pageRow("Zone map", "Cave look") and pageRow("Zone map", "Lock"),
+    "settings pages: Shared off, each map's page has its own rows")
+check(addon.MapSettings("zoneMap") == mapSettings.zoneMap, "map settings: Shared off, a map reads its own")
+WayfarerMapDB.sharedSettings = true
+check(pageRow("Minimap", "Dungeon pins"), "settings pages: a page on screen keeps its rows until drawn again")
+for _, pageName in ipairs({ "Wayfarer Map", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
+local sharedPins = pageRow("Wayfarer Map", "Dungeon pins")
+check(sharedPins and sharedPins.setting.variableTable == WayfarerMapDB and pageRow("Wayfarer Map", "Climb paths")
+    and not pageRow("Minimap", "Dungeon pins") and not pageRow("Zone map", "Map grain")
+    and not pageRow("Wireframe map", "Icons") and pageRow("Minimap", "On the minimap"),
+    "settings pages: Shared on, the shared rows on the Wayfarer Map page, none on the maps' pages")
+check(addon.MapSettings("zoneMap") == WayfarerMapDB, "map settings: Shared on, every map reads the shared ones")
 
 if failures > 0 then
     print(failures .. " test(s) failed")

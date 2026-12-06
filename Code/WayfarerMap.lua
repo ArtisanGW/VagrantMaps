@@ -27,16 +27,49 @@ local DEFAULTS = {
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
+    -- Shared settings: off, each map has its own pins, icons and lines (settings.maps); on, every map uses the
+    -- ones at the top of the saved settings.
+    sharedSettings = false,
 }
 addon.DEFAULTS = DEFAULTS
 
+-- What each map sets for itself (Settings.lua: its page), saved in settings.maps[map name]. A map's own
+-- settings start as the top level ones, the choices made before maps had their own (2026-12-06).
+addon.MAP_SETTING_KEYS = {
+    minimap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle", "climbPaths", "climbPathsOpacity",
+        "walkMapGrain" },
+    zoneMap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle", "climbPaths", "climbPathsOpacity",
+        "walkMapGrain" },
+    wireframeMap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle" },
+}
+
+local filledSettings  -- the saved settings table the maps' own settings were last filled in
 function addon.Settings()
     WayfarerMapDB = WayfarerMapDB or {}
     local settings = WayfarerMapDB
     for key, value in pairs(DEFAULTS) do
         if settings[key] == nil then settings[key] = value end
     end
+    if filledSettings ~= settings then
+        filledSettings = settings
+        settings.maps = settings.maps or {}
+        for mapName, keys in pairs(addon.MAP_SETTING_KEYS) do
+            local mapSettings = settings.maps[mapName] or {}
+            settings.maps[mapName] = mapSettings
+            for _, key in ipairs(keys) do
+                if mapSettings[key] == nil then mapSettings[key] = settings[key] end
+            end
+        end
+    end
     return settings
+end
+
+-- The pins, icons and lines one map uses (mapName: "minimap", "zoneMap" or "wireframeMap"): its own, or with
+-- Shared settings on, the ones every map shares.
+function addon.MapSettings(mapName)
+    local settings = addon.Settings()
+    if settings.sharedSettings then return settings end
+    return settings.maps[mapName]
 end
 
 -- The wireframe map was the free map until 2026-12-05: its saved choices carry over once.
