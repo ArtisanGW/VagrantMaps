@@ -70,12 +70,13 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The cave, dungeon and raid pins (Icons slider): the game's own map icons (caves: an arrow up into the
--- hill at an entrance, down at the way out, upright; dungeons: the lit stone arch; raids: the player's
--- faction crest on crossed swords, a neutral player the shield on crossed spears), or our painted ones,
--- the caves turned the way each opens. Only on our walk map; the game.s own map icons stay as they are. caveScale, entranceScale: the picture's size against the painted
--- pin, so both marks show as big (the game's cave mark fills two thirds of its picture, its arch four
--- fifths, its crests nearly all; our cave nearly all, our dungeon and raid half).
+-- The walk map's cave, dungeon and raid pins (Icons slider): Classic, pictures from the game's icon atlas
+-- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
+-- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
+-- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
+-- caveScale, entranceScale: the picture's size against the painted pin, so both marks show as big (the
+-- atlas cave mark fills two thirds of its picture, the arch four fifths, the crests nearly all; our cave
+-- nearly all, our dungeon and raid half).
 local PIN_ICONS = {
     { name = "Classic", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
         dungeonAtlas = "Delves-Bountiful",
