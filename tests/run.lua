@@ -104,15 +104,16 @@ end
 check(WayfarerMapDB.dungeonPins == true, "dungeon pins: on by default")
 walkOverlay.width = 140  -- the minimap: a cell gets a size
 walkOverlay.scripts.OnUpdate()
--- Icons: Game by default, the game's lit arch for a dungeon (its mark as big as the painted one), the
--- raid painted. Painted for the tests after.
-local gameDungeons, raidPins = shownAtlas("Delves-Bountiful"), shownPins()
-check(WayfarerMapDB.iconStyle == 1 and #gameDungeons == 1 and #raidPins == 1 and raidPins[1].texture:find("raid.png", 1, true)
-    and math.abs(gameDungeons[1].width / raidPins[1].width - 92 * 0.64 / 120) < 1e-9,
-    "icons: Game by default, the game's arch for a dungeon, a raid painted")
+-- Icons: Game by default, the game's lit arch for a dungeon and shield for a raid (their marks as big as
+-- the painted ones). Painted for the tests after.
+local gameDungeons, gameRaids = shownAtlas("Delves-Bountiful"), shownAtlas("MajorFactions_MapIcons_Centaur64")
+check(WayfarerMapDB.iconStyle == 1 and #gameDungeons == 1 and #gameRaids == 1 and #shownPins() == 0
+    and math.abs(gameDungeons[1].width / gameRaids[1].width - (92 * 0.64) / (120 * 0.53)) < 1e-9,
+    "icons: Game by default, the game's arch for a dungeon, its shield for a raid")
 WayfarerMapDB.iconStyle = 2
 walkOverlay.scripts.OnUpdate()
-check(#shownAtlas("Delves-Bountiful") == 0, "icons: Painted, no game arch")
+check(#shownAtlas("Delves-Bountiful") == 0 and #shownAtlas("MajorFactions_MapIcons_Centaur64") == 0,
+    "icons: Painted, no game icons")
 local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
@@ -228,7 +229,8 @@ WayfarerMapDB.iconStyle = 1
 walkOverlay.scripts.OnUpdate()
 local gameCaves = shownAtlas("CaveUnderground-Up")
 check(#shownCaves() == 0 and #gameCaves == 1 and gameCaves[1].rotation == 0
-    and math.abs(gameCaves[1].width / shownPins()[1].width - (35 * 1.3 / barrensZone.cellSize) / 120) < 1e-9,
+    and math.abs(gameCaves[1].width / shownAtlas("MajorFactions_MapIcons_Centaur64")[1].width
+        - (35 * 1.3 / barrensZone.cellSize) / (120 * 0.53)) < 1e-9,
     "icons: Game, the game's cave icon, upright, 1.3x the painted picture")
 WayfarerMapDB.iconStyle = 2
 barrensZone.caves = shippedCaves

@@ -70,16 +70,17 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The cave and dungeon pins (Icons slider): the game's own map icons (caves: an arrow up into the hill
--- at an entrance, down at the way out, upright; dungeons: the lit stone arch), or our painted ones, the
--- caves turned the way each opens. Raids keep the painted pin. caveScale, dungeonScale: the picture's
--- size against the painted pin, so both marks show as big (the game's cave mark fills two thirds of
--- its picture and its arch four fifths; our cave nearly all, our dungeon half).
+-- The cave, dungeon and raid pins (Icons slider): the game's own map icons (caves: an arrow up into the
+-- hill at an entrance, down at the way out, upright; dungeons: the lit stone arch; raids: the shield on
+-- crossed spears), or our painted ones, the caves turned the way each opens. caveScale, entranceScale:
+-- the picture's size against the painted pin, so both marks show as big (the game's cave mark fills two
+-- thirds of its picture, its arch four fifths, its shield nearly all; our cave nearly all, our dungeon
+-- and raid half).
 local PIN_ICONS = {
     { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
-        dungeonAtlas = "Delves-Bountiful", dungeonScale = 0.64 },
-    { name = "Painted", entrance = PIN_TEXTURES.cave, exit = PIN_TEXTURES.caveExit, caveScale = 1, turned = true,
-        dungeonScale = 1 },
+        dungeonAtlas = { dungeon = "Delves-Bountiful", raid = "MajorFactions_MapIcons_Centaur64" },
+        entranceScale = { dungeon = 0.64, raid = 0.53 } },
+    { name = "Painted", entrance = PIN_TEXTURES.cave, exit = PIN_TEXTURES.caveExit, caveScale = 1, turned = true },
 }
 addon.PIN_ICONS = PIN_ICONS
 
@@ -333,10 +334,10 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     end
     if settings.dungeonPins then
         for _, entrance in ipairs(zone.dungeons or {}) do
-            local gameDungeon = entrance.kind == "dungeon" and icons.dungeonAtlas
+            local atlas = icons.dungeonAtlas and icons.dungeonAtlas[entrance.kind]
             spots[#spots + 1] = { row = entrance.row, column = entrance.column,
-                texture = PIN_TEXTURES[entrance.kind], atlas = gameDungeon or nil,
-                cells = PIN_CELLS[entrance.kind] * (gameDungeon and icons.dungeonScale or 1) }
+                texture = PIN_TEXTURES[entrance.kind], atlas = atlas,
+                cells = PIN_CELLS[entrance.kind] * (atlas and icons.entranceScale[entrance.kind] or 1) }
         end
     end
     for index, spot in ipairs(spots) do
