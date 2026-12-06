@@ -47,7 +47,8 @@ Lua only: the .blp pictures are never in git). Each pack's `Pack.lua` registers 
 DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
 cuts it into .blp tiles in the packs' `Media` folders and writes each pack's `Zones/Zone<uiMapID>.lua`
 (`wayfarermap_packs.py` sorts the fields and pictures into the packs): where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
-`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor and its flight masters:
+`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor a player can reach (stairs,
+ramps, jumps, drops: building_reach.py; closed buildings get none) and its flight masters:
 `Zone<uiMapID>_building<n>_<floor>_<look>`, painted_building_insides.py), and the free
 map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
 
