@@ -112,7 +112,8 @@ local function shownFires()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\fire.png", 1, true) then fires[#fires + 1] = texture end
+            if texture.shown and file and (file:find("WalkMap\\fire.png", 1, true)
+                or file:find("WalkMap\\cooking_fire.png", 1, true)) then fires[#fires + 1] = texture end
         end
     end
     return fires
@@ -148,7 +149,8 @@ harness.nearCookingFire = true
 tick(1)
 tick(1)
 local learned = WayfarerMapDB.cookingFires and WayfarerMapDB.cookingFires[1413]
-check(learned and #learned == 1 and #shownFires() == 1, "cooking fires: standing near one, saved once and drawn")
+check(learned and #learned == 1 and #shownFires() == 1
+    and shownFires()[1].texture:find("cooking_fire.png", 1, true), "cooking fires: standing near one, saved once and drawn")
 local fireColumn, fireRow = harness.addon.PlayerCell(barrensZone, 1413)
 local firePin = shownFires()[1]
 check(math.abs(firePin.points[1][4] / -firePin.points[1][5] - fireColumn / fireRow) < 1e-6,
