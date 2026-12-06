@@ -47,6 +47,12 @@ function addon.RegisterSettings()
     addSlider(category, "caveLook", "Cave look",
         "How the cave you are in shows on the zone map (Shift+M): Cutaway, Depth or Hill.", 1, #addon.CAVE_LOOKS, 1,
         function(value) return addon.CAVE_LOOKS[value].name end, addon.RefreshWalkMap)
+    addSlider(category, "buildingViewLook", "Building inside",
+        "How the minimap paints a building while you are in it: Parchment, Timber or Lamplit.", 1, #addon.BUILDING_VIEW_LOOKS, 1,
+        function(value) return addon.BUILDING_VIEW_LOOKS[value].name end, addon.RefreshWalkMap)
+    addSlider(category, "buildingLook", "Building look",
+        "How the building you are in shows on the zone map (Shift+M): Cutaway, Paper or Roof.", 1, #addon.BUILDING_LOOKS, 1,
+        function(value) return addon.BUILDING_LOOKS[value].name end, addon.RefreshWalkMap)
     addCheckbox(category, "buildingFloors", "Building floors",
         "Inside a building with floors, the maps show the floor you are on. While inside, it tracks a far flight master to know your height: your own tracking comes back when you leave. Off: the ground floor.",
         addon.RefreshWalkMap)

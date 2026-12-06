@@ -332,8 +332,16 @@ check(#shownBuildingInsides() == 0, "building insides: outdoors over a building,
 harness.indoors = true
 stepMinimap(1)
 local buildingShown = shownBuildingInsides()
-check(#buildingShown == 1 and buildingShown[1] == "building3_ground_view" and firstTile().alpha == 0,
+check(#buildingShown == 1 and buildingShown[1] == "building3_ground_plan" and firstTile().alpha == 0,
     "building insides: indoors, the in-building view of its ground floor")
+local aroundColor = walkView.textures[1].colorTexture
+check(math.abs(aroundColor[1] - 241 / 255) < 1e-9 and math.abs(aroundColor[3] - 165 / 255) < 1e-9,
+    "building insides: around the picture, the Parchment look's surround color")
+WayfarerMapDB.buildingViewLook = 2
+stepMinimap(1)
+check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides: the Building inside slider picks Timber")
+WayfarerMapDB.buildingViewLook = 1
+stepMinimap(1)
 
 -- A building with floors: Building floors off by default, the ground floor and the player's tracking kept.
 local playerWorldX = barrensZone.worldTop - (barrensZone.firstRow + playerRow) * barrensZone.cellSize
@@ -351,7 +359,7 @@ barrensZone.buildingInsides = { tower }
 harness.superTrack = { questID = 840 }
 harness.indoors = true
 stepMinimap(1)
-check(WayfarerMapDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_view"
+check(WayfarerMapDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_plan"
     and harness.superTrack.questID == 840, "building floors: off by default, the ground floor, nothing tracked")
 
 -- On: the first flight master tracked, the beacon see-through; its distance gives the height (21 yards, the
@@ -365,15 +373,15 @@ check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and ha
 harness.navigationDistance = math.sqrt(300 ^ 2 + (500 - 21) ^ 2)
 stepMinimap(0.1)
 stepMinimap(1)
-check(shownBuildingInsides()[1] == "building4_2_view", "building floors: the height from the distance, floor 2")
+check(shownBuildingInsides()[1] == "building4_2_plan", "building floors: the height from the distance, floor 2")
 harness.navigationDistance = math.sqrt(300 ^ 2 + (500 - 12) ^ 2)
 stepMinimap(1)
-check(shownBuildingInsides()[1] == "building4_1_view", "building floors: down the stairs, floor 1")
+check(shownBuildingInsides()[1] == "building4_1_plan", "building floors: down the stairs, floor 1")
 
 -- No distance from a master: the next one, after a few frames.
 harness.navigationDistance = nil
 for _ = 1, 10 do stepMinimap(0.02) end
-check(harness.superTrack.pinID == 53 and shownBuildingInsides()[1] == "building4_1_view",
+check(harness.superTrack.pinID == 53 and shownBuildingInsides()[1] == "building4_1_plan",
     "building floors: no distance, the next flight master; the last floor kept")
 
 -- Leaving: the quest tracked again, the beacon back.
@@ -388,7 +396,7 @@ harness.indoors = true
 stepMinimap(0.1)
 C_SuperTrack.SetSuperTrackedQuestID(77)
 stepMinimap(1)
-check(harness.superTrack.questID == 77 and shownBuildingInsides()[1] == "building4_ground_view",
+check(harness.superTrack.questID == 77 and shownBuildingInsides()[1] == "building4_ground_plan",
     "building floors: the player tracks a quest inside, it stays, the ground floor")
 harness.indoors = false
 stepMinimap(1)
@@ -518,7 +526,13 @@ harness.indoors = true
 harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 local planShown = shownBuildingInsides()
-check(#planShown == 1 and planShown[1] == "building3_ground_plan", "building insides: zone map, inside, the floor plan")
+check(#planShown == 1 and planShown[1] == "building3_ground_cutaway", "building insides: zone map, inside, the Cutaway look")
+WayfarerMapDB.buildingLook = 3
+harness.now = harness.now + 1
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+planShown = shownBuildingInsides()
+check(#planShown == 1 and planShown[1] == "building3_ground_roof", "building insides: zone map, the Building look slider picks Roof")
+WayfarerMapDB.buildingLook = 1
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()

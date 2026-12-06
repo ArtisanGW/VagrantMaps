@@ -19,6 +19,8 @@ local DEFAULTS = {
     caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
+    -- buildingViewLook 1: Parchment, buildingLook 1: Cutaway, the first of WalkMap.lua's building looks.
+    buildingViewLook = 1, buildingLook = 1,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,

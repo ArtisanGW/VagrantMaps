@@ -88,11 +88,21 @@ local CAVE_LOOKS = {
 }
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
--- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_wayfarermap.py): the minimap's
--- in-building view and the zone map's floor plan; surround: the view's color around its picture
--- (painted_building_looks.SURROUND).
-local BUILDING_VIEW = { file = "view", surround = { red = 0.29, green = 0.20, blue = 0.16 } }
-local BUILDING_PLAN = { file = "plan" }
+-- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_wayfarermap.py; Fable's looks, picked
+-- 2026-12-06): the minimap's in-building views (Building inside slider), surround: the color around the picture
+-- (painted_building_looks.SURROUND); and the zone map's (Building look slider), over the building's roof.
+local BUILDING_VIEW_LOOKS = {
+    { file = "plan", name = "Parchment", surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
+    { file = "timber", name = "Timber", surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
+    { file = "lamplit", name = "Lamplit", surround = { red = 44 / 255, green = 30 / 255, blue = 24 / 255 } },
+}
+addon.BUILDING_VIEW_LOOKS = BUILDING_VIEW_LOOKS
+local BUILDING_LOOKS = {
+    { file = "cutaway", name = "Cutaway" },
+    { file = "paper", name = "Paper" },
+    { file = "roof", name = "Roof" },
+}
+addon.BUILDING_LOOKS = BUILDING_LOOKS
 -- The zone map stops at 4 wheel steps (about 1.4x); ours goes on, each step
 -- 1.5x, up to 10x the whole-zone view: close to the minimap's yards per pixel.
 local ZONE_MAP_ZOOM_STEP = 1.5
@@ -244,7 +254,7 @@ local function InsideAt(zone, listName, column, row)
 end
 
 -- What the player is inside, its picture (tilePath .. file) in a look (caveLook: a cave look's file,
--- buildingLook: BUILDING_VIEW or BUILDING_PLAN) and the color around it; nil outside. A cave first, then a
+-- buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_LOOKS) and the color around it; nil outside. A cave first, then a
 -- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
@@ -414,7 +424,8 @@ local function Follow(_, elapsed)
             end
         end
     end
-    local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook], BUILDING_VIEW)
+    local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook],
+        BUILDING_VIEW_LOOKS[addon.Settings().buildingViewLook])
     PlaceInside(insideMinimap, zone, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
     -- In a cave, the fade dips through the cave's rock (in a building, its surround color): what lies above
@@ -808,7 +819,8 @@ function zoneMapProvider:PlaceInside(elapsed)
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local column, row = PlayerCell(zone, map:GetMapID())
-    local inside, file = InsideOf(zone, column, row, CAVE_LOOKS[addon.Settings().caveLook], BUILDING_PLAN)
+    local inside, file = InsideOf(zone, column, row, CAVE_LOOKS[addon.Settings().caveLook],
+        BUILDING_LOOKS[addon.Settings().buildingLook])
     PlaceInside(self.inside, zone, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end

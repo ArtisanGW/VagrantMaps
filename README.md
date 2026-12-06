@@ -13,8 +13,9 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
-- Buildings: inside one, the minimap shows its inside (the game's own indoor picture, painted) and the zone map
-  lays its floor plan over its roof
+- Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
+  Parchment (default), Timber or Lamplit
+- Building look: how the building you are in shows on the zone map, over its roof: Cutaway (default), Paper or Roof
 - Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
   reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
