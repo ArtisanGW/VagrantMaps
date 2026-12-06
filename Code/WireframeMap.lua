@@ -1,5 +1,5 @@
 -- The wireframe map (Wireframe map checkbox, off by default): Diablo / Path of Exile style outlines of the
--- walkable ground, the water and the houses, with the same cave, campfire and dungeon pins as the
+-- walkable ground, the water and the houses, with the same cave, fire and dungeon pins as the
 -- minimap, drawn over the game world around the player, north up.
 -- The outlines are tiles of their own (Zone<uiMapID>_outline_<row>_<column> in Code/Media/WalkMap,
 -- outlineTileSize, outlineTileRows, outlineTileColumns and outlineFlatTiles in the zone's Lua), cut by
@@ -101,7 +101,7 @@ local function Follow()
             tile:SetSize(tileSize, tileSize)
         end
     end
-    -- The same cave, campfire and dungeon pins as the minimap and the zone map, over the outlines.
+    -- The same cave, fire and dungeon pins as the minimap and the zone map, over the outlines.
     addon.PlacePins(wireframeMap.pins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, wireframeMap.mask)
     wireframeMap.arrow:SetPoint("CENTER", wireframeMap, "CENTER", -panX, panY)
     local facing = GetPlayerFacing()

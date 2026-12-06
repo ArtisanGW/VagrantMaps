@@ -18,8 +18,8 @@
 -- ever be discovered (the open sea) there is no fog. The minimap has no fog,
 -- as in the game.
 -- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
--- painted marks, drawn over the picture instead of painted into it. Campfires,
--- bonfires, pyres and ground braziers too (Campfires checkbox, off by default),
+-- painted marks, drawn over the picture instead of painted into it. Fires (fire pits,
+-- bonfires, pyres and ground braziers) too (Fires checkbox, off by default),
 -- and cave mouths, each turned the way its cave opens (Cave size slider).
 -- Climb paths (Climb paths checkbox, minimap only): thin brown lines up the
 -- mountains, tiles of their own over the picture's, faded by the Climb path
@@ -267,7 +267,7 @@ local function PictureOnMap(zone)
     return left, top, zone.cellSize / mapWidthYards, zone.cellSize / mapHeightYards
 end
 
--- The zone's pins on a map (caves, Campfires, Dungeon pins): one texture per spot from the pins list
+-- The zone's pins on a map (caves, Fires, Dungeon pins): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
 -- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
@@ -797,7 +797,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The Walk map, Whole map, Dungeon pins, Campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Walk map, Whole map, Dungeon pins, Fires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     ShowOnMinimap()

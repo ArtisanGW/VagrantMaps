@@ -36,8 +36,8 @@ function addon.RegisterSettings()
         addon.RefreshWalkMap)
     addCheckbox(category, "dungeonPins", "Dungeon pins",
         "Shows the dungeon and raid entrances on the walk map.", addon.RefreshWalkMap)
-    addCheckbox(category, "firePins", "Campfires",
-        "Shows the campfires, bonfires and braziers on the walk map.", addon.RefreshWalkMap)
+    addCheckbox(category, "firePins", "Fires",
+        "Shows the bonfires, fire pits and braziers on the walk map.", addon.RefreshWalkMap)
     addSlider(category, "caveSize", "Cave size",
         "How big the cave entrances show on the walk map.", 0.5, 2, 0.1,
         function(value) return string.format("%d%%", value * 100 + 0.5) end, addon.RefreshWalkMap)

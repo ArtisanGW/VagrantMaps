@@ -106,7 +106,7 @@ walkOverlay.scripts.OnUpdate()
 check(#shownPins() == 0, "dungeon pins: off, none drawn")
 WayfarerMapDB.dungeonPins = true
 
--- Campfires: off by default; on, a fire pin per fire, under the dungeon pins, sized in yards.
+-- Fires: off by default; on, a fire pin per fire, under the dungeon pins, sized in yards.
 local function shownFires()
     local fires = {}
     for _, frame in ipairs(harness.frames) do
@@ -119,16 +119,16 @@ local function shownFires()
 end
 local shippedFires = barrensZone.fires
 barrensZone.fires = { { row = 300, column = 400 } }
-check(WayfarerMapDB.firePins == false and #shownFires() == 0, "campfires: off by default, none drawn")
+check(WayfarerMapDB.firePins == false and #shownFires() == 0, "fires: off by default, none drawn")
 WayfarerMapDB.firePins = true
 walkOverlay.scripts.OnUpdate()
 local fires = shownFires()
-check(#fires == 1 and #shownPins() == 2, "campfires: on, a fire pin beside the dungeon pins")
+check(#fires == 1 and #shownPins() == 2, "fires: on, a fire pin beside the dungeon pins")
 check(math.abs(fires[1].width / shownPins()[1].width - (32 / barrensZone.cellSize) / 92) < 1e-9,
-    "campfires: the pin is 32 yards wide")
+    "fires: the pin is 32 yards wide")
 WayfarerMapDB.firePins = false
 walkOverlay.scripts.OnUpdate()
-check(#shownFires() == 0 and #shownPins() == 2, "campfires: off again, the dungeon pins stay")
+check(#shownFires() == 0 and #shownPins() == 2, "fires: off again, the dungeon pins stay")
 barrensZone.fires = shippedFires
 
 -- Caves: always drawn, turned the way the cave opens, 35 yards wide at the Cave size default (100%).

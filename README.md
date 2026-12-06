@@ -8,7 +8,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 - Walk map: the painted map over the minimap and the zone map (off by default)
 - On the minimap: off leaves the game minimap, the zone map keeps the painted map
 - Dungeon pins: the dungeon and raid entrances
-- Campfires: the campfires, bonfires and braziers (off by default)
+- Fires: the bonfires, fire pits and braziers placed in the world (off by default; campfires are the ones players make)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
 - Cave look: how the cave you are in shows on the zone map: Cutaway, Depth or Hill (default).
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
