@@ -55,13 +55,14 @@ local FOG_FOLDER = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
 -- The pin pictures (DevTools terrain_map/export_wayfarermap.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
--- FIRE_PIN_YARDS: the fire picture's width in yards, twice the flame's height.
+-- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
+-- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_wayfarermap.py.
 local PIN_TEXTURES = {
     dungeon = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\dungeon.png",
     raid = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\raid.png",
-    fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
+    fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
     cookingFire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cooking_fire.png",
-    campfire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
+    campfire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
     cave = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave.png",
     caveExit = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave_exit.png",
 }

@@ -113,7 +113,9 @@ local function shownFires()
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
             if texture.shown and file and (file:find("WalkMap\\fire.png", 1, true)
-                or file:find("WalkMap\\cooking_fire.png", 1, true)) then fires[#fires + 1] = texture end
+                or file:find("WalkMap\\cooking_fire.png", 1, true) or file:find("WalkMap\\campfire.png", 1, true)) then
+                fires[#fires + 1] = texture
+            end
         end
     end
     return fires
@@ -161,7 +163,11 @@ harness.mapPosition = { standingPosition[1] + 0.01, standingPosition[2] }
 harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 818)
 harness.nearCookingFire = true
 tick(1)
-check(#WayfarerMapDB.cookingFires[1413] == 1 and #shownFires() == 2,
+local campfirePins = 0
+for _, pin in ipairs(shownFires()) do
+    if pin.texture:find("campfire.png", 1, true) then campfirePins = campfirePins + 1 end
+end
+check(#WayfarerMapDB.cookingFires[1413] == 1 and #shownFires() == 2 and campfirePins == 1,
     "cooking fires: the player's campfire drawn, not saved as a cooking fire")
 harness.nearCookingFire = false
 harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", harness.secret(818))
