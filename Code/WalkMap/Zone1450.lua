@@ -30,19 +30,6 @@ addon.walkMapZones[1450] = {
     },
     -- Campfires, bonfires, pyres and ground braziers: where their pins go, in cells from the picture's top left.
     fires = {
-        { row = 1667.4, column = 677.2 },
-        { row = 1749.2, column = 739.3 },
-        { row = 1717.8, column = 720.7 },
-        { row = 1807.6, column = 723.1 },
-        { row = 1851.6, column = 669.6 },
-        { row = 1886.8, column = 649.6 },
-        { row = 1883.7, column = 685.6 },
-        { row = 1863.8, column = 721.2 },
-        { row = 1780.9, column = 819.5 },
-        { row = 1770.8, column = 814.6 },
-        { row = 1773.0, column = 780.8 },
-        { row = 994.3, column = 3435.4 },
-        { row = 972.9, column = 3437.2 },
         { row = 845.5, column = 3606.0 },
     },
     -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
@@ -69,5 +56,15 @@ addon.walkMapZones[1450] = {
         { index = 3, row = 1288, column = 2305, size = 512, floorTop = 1319, floorLeft = 2334, floorBottom = 1562, floorRight = 2569, exits = { { row = 1516.9, column = 2455.7, angle = 311.0 }, } },
         { index = 4, row = 1269, column = 2264, size = 256, floorTop = 1299, floorLeft = 2295, floorBottom = 1455, floorRight = 2414, exits = { { row = 1446.2, column = 2381.2, angle = 28.5 }, } },
         { index = 5, row = 2015, column = 3300, size = 512, floorTop = 2045, floorLeft = 3330, floorBottom = 2275, floorRight = 3596, exits = { { row = 2094.7, column = 3484.8, angle = 108.5 }, } },
+    },
+    -- Building insides (tilePath .. "building" .. index .. "_" .. floor .. "_" .. look; floor "ground" or a number),
+    -- shown while the player is in the building: the picture's top left cell, its side in cells (a square), the
+    -- floors' box (where the player is inside). With more floors: rooms (each one's floor number, floor height in
+    -- world yards and floor box in cells: the floor of the highest room under the player's feet shows) and the
+    -- flight masters whose distance tells the player's height (TaxiNodes ID, world x, y, z; best first).
+    buildingInsides = {
+        { index = 1, row = 1590, column = 626, size = 85.33333333333333, floorTop = 1598, floorLeft = 634, floorBottom = 1643, floorRight = 676, rooms = { }, nodes = { } },
+        { index = 2, row = 1330, column = 1724, size = 42.666666666666664, floorTop = 1338, floorLeft = 1732, floorBottom = 1360, floorRight = 1756, rooms = { }, nodes = { } },
+        { index = 3, row = 1959, column = 3674, size = 42.666666666666664, floorTop = 1967, floorLeft = 3682, floorBottom = 1989, floorRight = 3702, rooms = { }, nodes = { } },
     },
 }

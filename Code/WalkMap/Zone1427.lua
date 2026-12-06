@@ -34,20 +34,9 @@ addon.walkMapZones[1427] = {
     },
     -- Campfires, bonfires, pyres and ground braziers: where their pins go, in cells from the picture's top left.
     fires = {
-        { row = 2341.2, column = 863.3 },
-        { row = 888.5, column = 1419.1 },
         { row = 2158.5, column = 2643.8 },
-        { row = 2555.6, column = 2315.8 },
-        { row = 2547.3, column = 2321.1 },
-        { row = 1327.2, column = 2819.3 },
-        { row = 1324.3, column = 2824.8 },
-        { row = 1324.2, column = 2829.7 },
         { row = 1850.8, column = 2881.8 },
         { row = 2699.0, column = 3249.6 },
-        { row = 2227.7, column = 2707.9 },
-        { row = 2221.9, column = 2695.8 },
-        { row = 2367.8, column = 2745.0 },
-        { row = 2179.5, column = 2666.9 },
     },
     -- Cave mouths: where their pins go, and the way each cave opens (degrees, counter-clockwise from down).
     caves = {
@@ -91,5 +80,19 @@ addon.walkMapZones[1427] = {
         { index = 10, row = 2468, column = 3149, size = 512, floorTop = 2497, floorLeft = 3179, floorBottom = 2744, floorRight = 3365, exits = { { row = 2516.3, column = 3307.3, angle = 126.5 }, } },
         { index = 11, row = 361, column = 3516, size = 512, floorTop = 408, floorLeft = 3545, floorBottom = 654, floorRight = 3633, exits = { { row = 411.0, column = 3640.7, angle = 142.0 }, } },
         { index = 12, row = 379, column = 3461, size = 256, floorTop = 410, floorLeft = 3492, floorBottom = 485, floorRight = 3573, exits = { { row = 475.5, column = 3560.1, angle = 63.5 }, { row = 422.2, column = 3507.5, angle = 243.5 }, } },
+    },
+    -- Building insides (tilePath .. "building" .. index .. "_" .. floor .. "_" .. look; floor "ground" or a number),
+    -- shown while the player is in the building: the picture's top left cell, its side in cells (a square), the
+    -- floors' box (where the player is inside). With more floors: rooms (each one's floor number, floor height in
+    -- world yards and floor box in cells: the floor of the highest room under the player's feet shows) and the
+    -- flight masters whose distance tells the player's height (TaxiNodes ID, world x, y, z; best first).
+    buildingInsides = {
+        { index = 1, row = 2098, column = 1465, size = 170.66666666666666, floorTop = 2106, floorLeft = 1473, floorBottom = 2241, floorRight = 1551, rooms = { }, nodes = { } },
+        { index = 2, row = 2345, column = 1773, size = 170.66666666666666, floorTop = 2353, floorLeft = 1781, floorBottom = 2446, floorRight = 1876, rooms = { { floor = 1, height = 140.8, top = 2428.5, left = 1804.9, bottom = 2440.2, right = 1816.7 }, { floor = 1, height = 140.8, top = 2358.7, left = 1839.1, bottom = 2370.4, right = 1851.0 }, { floor = 1, height = 140.8, top = 2366.0, left = 1832.0, bottom = 2380.3, right = 1848.3 }, { floor = 1, height = 140.8, top = 2418.4, left = 1807.2, bottom = 2432.7, right = 1823.5 }, { floor = 1, height = 140.8, top = 2378.2, left = 1791.0, bottom = 2389.8, right = 1801.9 }, { floor = 1, height = 140.8, top = 2409.2, left = 1854.0, bottom = 2420.5, right = 1864.4 }, { floor = 1, height = 140.8, top = 2410.1, left = 1860.1, bottom = 2426.8, right = 1876.0 }, { floor = 1, height = 141.1, top = 2372.4, left = 1802.3, bottom = 2426.5, right = 1853.4 }, { floor = 1, height = 145.2, top = 2426.2, left = 1830.4, bottom = 2445.6, right = 1848.4 }, { floor = 1, height = 145.2, top = 2377.0, left = 1854.9, bottom = 2393.2, right = 1874.1 }, { floor = 1, height = 145.3, top = 2353.4, left = 1807.4, bottom = 2372.7, right = 1825.6 }, { floor = 1, height = 145.3, top = 2405.5, left = 1781.8, bottom = 2421.9, right = 1801.0 }, { floor = 1, height = 145.6, top = 2433.2, left = 1814.3, bottom = 2441.9, right = 1833.8 }, { floor = 2, height = 145.6, top = 2418.0, left = 1792.6, bottom = 2435.7, right = 1809.1 }, { floor = 2, height = 145.6, top = 2416.3, left = 1842.0, bottom = 2433.6, right = 1859.8 }, { floor = 1, height = 145.6, top = 2387.6, left = 1788.8, bottom = 2406.6, right = 1798.5 }, { floor = 2, height = 145.6, top = 2363.2, left = 1846.8, bottom = 2381.0, right = 1863.2 }, { floor = 1, height = 145.6, top = 2357.4, left = 1822.0, bottom = 2365.8, right = 1841.6 }, { floor = 1, height = 145.7, top = 2392.4, left = 1857.4, bottom = 2411.1, right = 1866.8 }, { floor = 2, height = 145.7, top = 2365.4, left = 1795.4, bottom = 2382.7, right = 1813.8 }, }, nodes = { horde = { { id = 75, x = -6554.93, y = -1100.05, z = 309.57 }, { id = 21, x = -6633.99, y = -2180.05, z = 244.14 }, { id = 56, x = -10456.97, y = -3279.25, z = 21.35 }, }, alliance = { { id = 74, x = -6552.59, y = -1168.27, z = 309.31 }, { id = 6, x = -4821.78, y = -1155.44, z = 502.21 }, { id = 8, x = -5421.91, y = -2930.01, z = 347.25 }, }, } },
+        { index = 3, row = 250, column = 2516, size = 85.33333333333333, floorTop = 258, floorLeft = 2524, floorBottom = 288, floorRight = 2547, rooms = { }, nodes = { } },
+        { index = 4, row = 1116, column = 2648, size = 85.33333333333333, floorTop = 1124, floorLeft = 2656, floorBottom = 1168, floorRight = 2708, rooms = { }, nodes = { } },
+        { index = 5, row = 155, column = 3225, size = 85.33333333333333, floorTop = 163, floorLeft = 3233, floorBottom = 211, floorRight = 3280, rooms = { }, nodes = { } },
+        { index = 6, row = 1151, column = 2757, size = 42.666666666666664, floorTop = 1159, floorLeft = 2765, floorBottom = 1177, floorRight = 2781, rooms = { }, nodes = { } },
+        { index = 7, row = 2599, column = 3259, size = 85.33333333333333, floorTop = 2607, floorLeft = 3267, floorBottom = 2647, floorRight = 3303, rooms = { }, nodes = { } },
     },
 }
