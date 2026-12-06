@@ -424,26 +424,46 @@ function harness.drag(frame, point, relativePoint, x, y)
     return box
 end
 
--- The Settings API: each page's rows in harness.settingsRows, in order ({ kind = "checkbox", "slider" or
--- "button", label, buttonText, onClick }).
+-- The Settings API: every row made in harness.settingsRows, in order ({ kind = "checkbox", "slider" or
+-- "button", label, buttonText, onClick, setting }); each page's layout in harness.settingsPages[page name]
+-- (its rows: layout:GetInitializers()). SettingsPanel:SetCurrentLayout stands for the game drawing a page.
 harness.settingsRows = {}
-local settingsLayout = { AddInitializer = function(_, initializer) table.insert(harness.settingsRows, initializer) end }
-local function newCategory(name) return { name = name, GetID = function() return name end } end
-local function addSettingsRow(kind) return function(_, setting) table.insert(harness.settingsRows, { kind = kind, label = setting.label }) end end
+harness.settingsPages = {}
+local function newPage(name)
+    local layout = { initializers = {} }
+    function layout:GetInitializers() return self.initializers end
+    function layout:AddInitializer(initializer)
+        table.insert(self.initializers, initializer)
+        table.insert(harness.settingsRows, initializer)
+        return initializer
+    end
+    harness.settingsPages[name] = layout
+    return { name = name, layout = layout, GetID = function() return name end }, layout
+end
+local function addSettingsRow(kind)
+    return function(category, setting)
+        return category.layout:AddInitializer({ kind = kind, label = setting.label, setting = setting })
+    end
+end
 Settings = {
     VarType = { Boolean = "boolean", Number = "number" },
-    RegisterVerticalLayoutCategory = function(name) return newCategory(name), settingsLayout end,
-    RegisterVerticalLayoutSubcategory = function(_, name) return newCategory(name), settingsLayout end,
+    RegisterVerticalLayoutCategory = newPage,
+    RegisterVerticalLayoutSubcategory = function(_, name) return newPage(name) end,
     RegisterInitializer = function() end,
     RegisterAddOnCategory = function() end,
-    RegisterAddOnSetting = function(_, _, _, _, _, label) return { label = label } end,
-    RegisterProxySetting = function(_, _, _, label) return { label = label } end,
+    RegisterAddOnSetting = function(_, variableName, key, variableTable, _, label)
+        return { variableName = variableName, key = key, variableTable = variableTable, label = label }
+    end,
+    RegisterProxySetting = function(_, variableName, _, label) return { variableName = variableName, label = label } end,
     CreateSliderOptions = function() return { SetLabelFormatter = function() end } end,
     CreateSlider = addSettingsRow("slider"),
     CreateCheckbox = addSettingsRow("checkbox"),
     SetOnValueChangedCallback = function() end,
     OpenToCategory = function() end,
 }
+SettingsPanel = {}
+function SettingsPanel:SetCurrentLayout(layout) self.currentLayout = layout end
+function SettingsPanel:GetCurrentLayout() return self.currentLayout end
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 function CreateSettingsButtonInitializer(label, buttonText, onClick)
     return { kind = "button", label = label, buttonText = buttonText, onClick = onClick }

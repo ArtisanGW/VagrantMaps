@@ -162,9 +162,9 @@ local function Zones()
     return addon.walkMapZones or {}
 end
 
--- Tile the grain texture over a map canvas at the Map grain slider's strength; hidden at 0%.
-local function ApplyGrain(grain, mapCanvas)
-    local strength = addon.Settings().walkMapGrain
+-- Tile the grain texture over a map canvas at its map's Map grain slider strength (mapName: MapSettings'); hidden at 0%.
+local function ApplyGrain(grain, mapCanvas, mapName)
+    local strength = addon.MapSettings(mapName).walkMapGrain
     grain:SetShown(strength > 0)
     if strength == 0 then return end
     if not grain:GetTexture() then grain:SetTexture(GRAIN_TEXTURE, "REPEAT", "REPEAT") end
@@ -357,9 +357,10 @@ end
 -- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeon pins): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
--- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
-local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
-    local settings = addon.Settings()
+-- the minimap's round mask, or nil; mapName: the map's own settings (MapSettings). Caves and fires go first,
+-- so a dungeon pin covers them at its door.
+local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask, mapName)
+    local settings = addon.MapSettings(mapName)
     local spots = {}
     local icons = PIN_ICONS[settings.iconStyle]
     local caveCells = CAVE_PIN_YARDS * settings.caveSize * icons.caveScale / zone.cellSize
@@ -443,7 +444,7 @@ local function ShowZoneTiles(zone, zoneID)
     end
     -- The climb path tiles: only where a line runs, over the picture tile of the same key.
     for _, climbTile in ipairs(climbTiles) do climbTile:Hide() end
-    if not addon.Settings().climbPaths then return end
+    if not addon.MapSettings("minimap").climbPaths then return end
     index = 0
     for tileRow = 0, zone.tileRows - 1 do
         for tileColumn = 0, zone.tileColumns - 1 do
@@ -457,7 +458,7 @@ local function ShowZoneTiles(zone, zoneID)
                     climbTiles[index] = climbTile
                 end
                 climbTile:SetTexture(zone.climbTilePath .. "climb_" .. key)
-                climbTile:SetAlpha(addon.Settings().climbPathsOpacity)
+                climbTile:SetAlpha(addon.MapSettings("minimap").climbPathsOpacity)
                 climbTile.tileRow, climbTile.tileColumn = tileRow, tileColumn
                 climbTile:Show()
             end
@@ -562,8 +563,7 @@ local function Follow(_, elapsed)
             insideMinimap:SetRotation(0)
         end
     end
-    PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
-    local icons = PIN_ICONS[addon.Settings().iconStyle]
+    PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask, "minimap")
     if turn ~= 0 then
         for _, pin in ipairs(minimapPins) do
             if pin:IsShown() then
@@ -588,7 +588,9 @@ local function Follow(_, elapsed)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
-    local exitPinSize = CAVE_PIN_YARDS * addon.Settings().caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
+    local minimapSettings = addon.MapSettings("minimap")
+    local icons = PIN_ICONS[minimapSettings.iconStyle]
+    local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
         if pin.isCave then
             pin:SetAlpha(1 - inCave ^ 3)
@@ -597,7 +599,7 @@ local function Follow(_, elapsed)
             pin:SetAlpha(1 - outdoorFade)
         end
     end
-    for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(addon.Settings().climbPathsOpacity * (1 - outdoorFade)) end
+    for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
     local exits = shownInside and shownInside.exits or {}
@@ -627,7 +629,7 @@ local function Follow(_, elapsed)
     local around = insideMinimap.surround
     view.background:SetColorTexture(Lerp(BACKGROUND.red, around.red, outdoorFade),
         Lerp(BACKGROUND.green, around.green, outdoorFade), Lerp(BACKGROUND.blue, around.blue, outdoorFade))
-    ApplyGrain(grainMinimap, canvas)
+    ApplyGrain(grainMinimap, canvas, "minimap")
     local facing = GetPlayerFacing()
     -- Our arrow shows only where the game's can't (no SetDrawGroundTextures); on a turned map it points up.
     if facing then arrow:SetRotation(facing + turn) end
@@ -755,7 +757,7 @@ end
 -- A climb path tile on the zone map over the picture tile at place, when a line runs there (Climb paths
 -- on); hidden otherwise.
 local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHeight)
-    local settings = addon.Settings()
+    local settings = addon.MapSettings("zoneMap")
     local key = place.row .. "_" .. place.column
     if not (settings.climbPaths and zone.climbTiles and zone.climbTiles[key]) then
         tile:Hide()
@@ -940,10 +942,10 @@ function zoneMapProvider:RefreshAllData()
         self:ShowExplored(zone, places, tileWidth, tileHeight)
     end
     PlacePins(self.pins, self.layer, zone, left * mapWidth, top * mapHeight, cellWidth * mapWidth,
-        cellHeight * mapHeight)
+        cellHeight * mapHeight, nil, "zoneMap")
     self.inside.inside, self.inside.fade = nil, 0
     self:PlaceInside()
-    ApplyGrain(self.grain, self.layer)
+    ApplyGrain(self.grain, self.layer, "zoneMap")
     self:OnGlobalAlphaChanged()
     self.layer:Show()
 end
