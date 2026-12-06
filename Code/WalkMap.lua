@@ -18,9 +18,11 @@
 -- ever be discovered (the open sea) there is no fog. The minimap has no fog,
 -- as in the game.
 -- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
--- painted marks, drawn over the picture instead of painted into it. Campfires,
--- bonfires, pyres and ground braziers too (Campfires checkbox, off by default),
--- and cave mouths, each turned the way its cave opens (Cave size slider).
+-- painted marks, drawn over the picture instead of painted into it. Cooking fires
+-- too (Cooking fires checkbox, CookingFires.lua: the ones the player has stood near,
+-- and their own campfire while it burns), the campfires, bonfires and cooking spits
+-- drawn in the world (Map campfires checkbox, off by default), and cave mouths,
+-- each turned the way its cave opens (Cave size slider).
 -- Climb paths (Climb paths checkbox, minimap only): thin brown lines up the
 -- mountains, tiles of their own over the picture's, faded by the Climb path
 -- opacity slider.
@@ -58,6 +60,8 @@ local PIN_TEXTURES = {
     dungeon = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\dungeon.png",
     raid = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\raid.png",
     fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
+    cookingFire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
+    campfire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\fire.png",
     cave = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave.png",
     caveExit = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave_exit.png",
 }
@@ -118,12 +122,17 @@ local function ApplyGrain(grain, mapCanvas)
 end
 
 -- The player's spot on the zone picture, in cells from its top left corner.
-local function PlayerCell(zone, mapID)
+-- The player's world position in yards (x north, y west), from their spot on the zone's map.
+local function PlayerWorld(zone, mapID)
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
     if not position then return nil end
     local region = zone.region
-    local worldX = region.maxX - position.y * (region.maxX - region.minX)
-    local worldY = region.maxY - position.x * (region.maxY - region.minY)
+    return region.maxX - position.y * (region.maxX - region.minX), region.maxY - position.x * (region.maxY - region.minY)
+end
+
+local function PlayerCell(zone, mapID)
+    local worldX, worldY = PlayerWorld(zone, mapID)
+    if not worldX then return nil end
     local column = (zone.worldTop - worldY) / zone.cellSize - zone.firstColumn
     local row = (zone.worldTop - worldX) / zone.cellSize - zone.firstRow
     return column, row
@@ -267,7 +276,14 @@ local function PictureOnMap(zone)
     return left, top, zone.cellSize / mapWidthYards, zone.cellSize / mapHeightYards
 end
 
--- The zone's pins on a map (caves, Campfires, Dungeon pins): one texture per spot from the pins list
+-- The zone's uiMapID (the cooking fires are saved by it).
+local function ZoneMapID(zone)
+    for mapID, other in pairs(Zones()) do
+        if other == zone then return mapID end
+    end
+end
+
+-- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeon pins): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
 -- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
@@ -279,10 +295,15 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
         spots[#spots + 1] = { row = cave.row, column = cave.column, texture = PIN_TEXTURES.cave, cells = caveCells,
             angle = math.rad(cave.angle) }
     end
+    local fireCells = FIRE_PIN_YARDS / zone.cellSize
     if settings.firePins then
-        local fireCells = FIRE_PIN_YARDS / zone.cellSize
         for _, fire in ipairs(zone.fires or {}) do
             spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES.fire, cells = fireCells }
+        end
+    end
+    if settings.cookingFirePins then
+        for _, fire in ipairs(addon.CookingFireSpots(zone, ZoneMapID(zone))) do
+            spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES[fire.kind], cells = fireCells }
         end
     end
     if settings.dungeonPins then
@@ -313,6 +334,7 @@ end
 
 -- Shared with the wireframe map (WireframeMap.lua).
 addon.PlayerCell = PlayerCell
+addon.PlayerWorld = PlayerWorld
 addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
 addon.PlacePins = PlacePins
@@ -797,7 +819,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The Walk map, Whole map, Dungeon pins, Campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Walk map, Whole map, Dungeon pins, Cooking fires, Map campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     ShowOnMinimap()

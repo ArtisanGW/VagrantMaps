@@ -170,7 +170,11 @@ function harness.setCombat(value)
 end
 geterrorhandler = function() return error end
 
-Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 } }
+Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent = 2, Zone = 3 }, Profession = { Cooking = 13 } }
+harness.nearCookingFire = false
+C_TradeSkillUI = { IsNearProfessionSpellFocus = function(profession)
+    return profession == Enum.Profession.Cooking and harness.nearCookingFire
+end }
 PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 1, g = 0, b = 0 }, ENERGY = { r = 1, g = 1, b = 0 } }
 local powerType, powerToken = Enum.PowerType.Mana, "MANA"
 UnitPowerType = function() return powerType, powerToken end

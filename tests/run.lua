@@ -131,6 +131,48 @@ walkOverlay.scripts.OnUpdate()
 check(#shownFires() == 0 and #shownPins() == 2, "campfires: off again, the dungeon pins stay")
 barrensZone.fires = shippedFires
 
+-- Cooking fires: on by default. Standing near one (the game says so) saves the spot once; the player's
+-- own campfire shows while it burns and is not saved.
+local function cookingFrame()
+    for _, frame in ipairs(harness.frames) do
+        if frame.events["UNIT_SPELLCAST_SUCCEEDED"] then return frame end
+    end
+end
+local function tick(seconds)
+    harness.now = harness.now + seconds
+    cookingFrame().scripts.OnUpdate(cookingFrame(), seconds)
+    walkOverlay.scripts.OnUpdate()
+end
+check(WayfarerMapDB.cookingFirePins == true and #shownFires() == 0, "cooking fires: on by default, none known yet")
+harness.nearCookingFire = true
+tick(1)
+tick(1)
+local learned = WayfarerMapDB.cookingFires and WayfarerMapDB.cookingFires[1413]
+check(learned and #learned == 1 and #shownFires() == 1, "cooking fires: standing near one, saved once and drawn")
+local fireColumn, fireRow = harness.addon.PlayerCell(barrensZone, 1413)
+local firePin = shownFires()[1]
+check(math.abs(firePin.points[1][4] / -firePin.points[1][5] - fireColumn / fireRow) < 1e-6,
+    "cooking fires: the pin where the player stood")
+harness.nearCookingFire = false
+local standingPosition = harness.mapPosition
+harness.mapPosition = { standingPosition[1] + 0.01, standingPosition[2] }
+harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 818)
+harness.nearCookingFire = true
+tick(1)
+check(#WayfarerMapDB.cookingFires[1413] == 1 and #shownFires() == 2,
+    "cooking fires: the player's campfire drawn, not saved as a cooking fire")
+harness.nearCookingFire = false
+harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", harness.secret(818))
+tick(601)
+check(#shownFires() == 1, "cooking fires: the campfire gone when it burns out; a secret spell ID ignored")
+harness.mapPosition = standingPosition
+WayfarerMapDB.cookingFirePins = false
+walkOverlay.scripts.OnUpdate()
+check(#shownFires() == 0, "cooking fires: off, none drawn")
+WayfarerMapDB.cookingFirePins = true
+WayfarerMapDB.cookingFires = nil
+walkOverlay.scripts.OnUpdate()
+
 -- Caves: always drawn, turned the way the cave opens, 35 yards wide at the Cave size default (100%).
 local function shownCaves()
     local caves = {}
