@@ -156,7 +156,7 @@ local shownZoneID
 local zoneMapProvider
 -- The game's own ground setting, read before we first hide it; nil while the game draws it as it chose.
 local groundBefore
-local CAN_HIDE_GROUND = C_Minimap and C_Minimap.SetDrawGroundTextures and C_Minimap.GetDrawGroundTextures
+local CAN_HIDE_GROUND = C_Minimap ~= nil and C_Minimap.SetDrawGroundTextures ~= nil and C_Minimap.GetDrawGroundTextures ~= nil
 
 local function Zones()
     return addon.walkMapZones or {}
@@ -531,7 +531,7 @@ local function Follow(_, elapsed)
         caveZoomSettling = false
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
-    SetUnderGameMinimap(CAN_HIDE_GROUND and inCave == 0 and not IsIndoors() and GetCVar("rotateMinimap") ~= "1" or false)
+    SetUnderGameMinimap(CAN_HIDE_GROUND and inCave == 0 and not IsIndoors() and GetCVar("rotateMinimap") ~= "1")
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
