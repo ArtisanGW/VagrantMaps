@@ -10,7 +10,8 @@
 -- The game adds its providers before its maps open; one added to an open map gets the map's OnShow from here,
 -- and one removed from an open map its OnHide. Removed, some leave callbacks behind (forever, 2026-12-06: the
 -- quest pins' Supertracking.OnChanged, the quest area's highlight callbacks, unregistered under the wrong
--- names), which then run on a provider with no map: those are unregistered here too.
+-- names), which then run on a provider with no map: those are unregistered here too. The quest area's one
+-- permanent pin (acquired in its OnAdded) is released here as well.
 local _, addon = ...
 
 -- Each setting and the providers it adds.
@@ -79,6 +80,11 @@ function addon.RefreshZoneMapQuests()
                 map:RemoveDataProvider(provider)
                 for _, event in ipairs(LEFTOVER_REGISTRY_EVENTS) do EventRegistry:UnregisterCallback(event, provider) end
                 for _, event in ipairs(LEFTOVER_MAP_EVENTS) do map:UnregisterCallback(event, provider) end
+                local leftoverPins = {}
+                for pin in map:EnumeratePinsByTemplate("QuestBlobPinTemplate") do
+                    if pin.dataProvider == provider then leftoverPins[#leftoverPins + 1] = pin end
+                end
+                for _, pin in ipairs(leftoverPins) do map:RemovePin(pin) end
             end
             providers[layer.key] = nil
         end

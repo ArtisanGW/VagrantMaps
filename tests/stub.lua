@@ -398,6 +398,21 @@ function harness.loadZoneMap(childWidth)
         table.insert(self.inserted, level)
     end
     map.levelsManager = levelsManager
+    function map:EnumeratePinsByTemplate(template)
+        assert(template == "QuestBlobPinTemplate")
+        local index = 0
+        return function()
+            index = index + 1
+            local pins = rawget(self, "blobPins")
+            return pins and pins[index]
+        end
+    end
+    function map:RemovePin(pin)
+        for index, other in ipairs(self.blobPins) do
+            if other == pin then table.remove(self.blobPins, index) return end
+        end
+        error("pin not acquired")
+    end
     local mapCallbacks = harness.newCallbackRegistry()
     map.callbacks = mapCallbacks.callbacks
     map.RegisterCallback, map.UnregisterCallback = mapCallbacks.RegisterCallback, mapCallbacks.UnregisterCallback
@@ -457,6 +472,9 @@ QuestDataProviderMixin.OnShow = function(self)
 end
 QuestBlobDataProviderMixin.OnAdded = function(self, map)
     self.owningMap = map
+    self.pin = { dataProvider = self }
+    map.blobPins = rawget(map, "blobPins") or {}
+    table.insert(map.blobPins, self.pin)
     map:RegisterCallback("SetHighlightedQuestID", function() end, self)
     EventRegistry:RegisterCallback("SetHighlightedQuestPOI", function() end, self)
 end

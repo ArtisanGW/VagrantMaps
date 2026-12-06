@@ -1137,8 +1137,9 @@ local function leftovers(callbacks)
     end
     return count
 end
-check(questProvider.hiddenCount == 1 and leftovers(EventRegistry.callbacks) == 0 and leftovers(zoneMap.callbacks) == 0,
-    "zone map quests: removed from the open zone map, hidden, and no callbacks left behind")
+check(questProvider.hiddenCount == 1 and leftovers(EventRegistry.callbacks) == 0 and leftovers(zoneMap.callbacks) == 0
+    and #rawget(zoneMap, "blobPins") == 0,
+    "zone map quests: removed from the open zone map, hidden, no callbacks or quest area pin left behind")
 check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and pageRow("Zone map", "Quest givers")
     and pageRow("Zone map", "Waypoints") and not pageRow("Minimap", "Quests"),
     "settings pages: the quest rows on the Zone map page")
