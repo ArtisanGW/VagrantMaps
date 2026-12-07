@@ -1,35 +1,35 @@
--- The map's pictures and zone data come in packs, each an addon folder of its own (WayfarerMap_Data,
--- WayfarerMap_Caves, ...; made by DevTools terrain_map/wayfarermap_packs.py), so an update to this addon's
+-- The map's pictures and zone data come in packs, each an addon folder of its own (VagrantMaps_Data,
+-- VagrantMaps_Caves, ...; made by DevTools terrain_map/vagrantmaps_packs.py), so an update to this addon's
 -- code doesn't mean downloading the pictures again. Each pack's Pack.lua registers it in the global
--- WayfarerMapPacks: { formatVersion, mediaPath, zones = { [uiMapID] = the zone's fields this pack owns } }.
--- At login (WayfarerMap.lua) the Data pack makes each zone of addon.walkMapZones and the others add their
+-- VagrantMapsPacks: { formatVersion, mediaPath, zones = { [uiMapID] = the zone's fields this pack owns } }.
+-- At login (VagrantMaps.lua) the Data pack makes each zone of addon.walkMapZones and the others add their
 -- fields to it, with each pack's pictures path in the zone field the pack names (pathField): its Media
 -- folder plus "Zone<uiMapID>_". A missing pack only leaves its feature out.
 local _, addon = ...
 
--- The packs' format this code reads (wayfarermap_packs.FORMAT_VERSION): a pack of another format is skipped.
+-- The packs' format this code reads (vagrantmaps_packs.FORMAT_VERSION): a pack of another format is skipped.
 addon.DATA_FORMAT = 1
 
--- Each pack: its name in WayfarerMapPacks, its addon folder and title, the zone field its pictures path goes in,
+-- Each pack: its name in VagrantMapsPacks, its addon folder and title, the zone field its pictures path goes in,
 -- and its settings row's label, tooltip and page for the "Get the addon" button. The Data pack first: the
 -- others add to its zones. The links are the CurseForge pages the packs will have once released.
 addon.PACKS = {
-    { name = "Data", folder = "WayfarerMap_Data", title = "Wayfarer Map Data", pathField = "tilePath",
-      label = "Painted map", link = "https://www.curseforge.com/wow/addons/wayfarer-map-data",
-      tooltip = "The painted map of each zone, with its dungeon, fire and cave pins. Wayfarer Map draws nothing without it." },
-    { name = "Caves", folder = "WayfarerMap_Caves", title = "Wayfarer Map Caves", pathField = "caveTilePath",
-      label = "Cave insides", link = "https://www.curseforge.com/wow/addons/wayfarer-map-caves",
+    { name = "Data", folder = "VagrantMaps_Data", title = "Vagrant Maps Data", pathField = "tilePath",
+      label = "Painted map", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data",
+      tooltip = "The painted map of each zone, with its dungeon, fire and cave pins. Vagrant Maps draws nothing without it." },
+    { name = "Caves", folder = "VagrantMaps_Caves", title = "Vagrant Maps Caves", pathField = "caveTilePath",
+      label = "Cave insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-caves",
       tooltip = "The insides of caves, shown while you are in one." },
-    { name = "Buildings", folder = "WayfarerMap_Buildings", title = "Wayfarer Map Buildings",
+    { name = "Buildings", folder = "VagrantMaps_Buildings", title = "Vagrant Maps Buildings",
       pathField = "buildingTilePath", label = "Building insides",
-      link = "https://www.curseforge.com/wow/addons/wayfarer-map-buildings",
+      link = "https://www.curseforge.com/wow/addons/vagrant-maps-buildings",
       tooltip = "The insides of buildings and their floors, shown while you are in one." },
-    { name = "Wireframe", folder = "WayfarerMap_Wireframe", title = "Wayfarer Map Wireframe",
+    { name = "Wireframe", folder = "VagrantMaps_Wireframe", title = "Vagrant Maps Wireframe",
       pathField = "outlineTilePath", label = "Wireframe map",
-      link = "https://www.curseforge.com/wow/addons/wayfarer-map-wireframe",
+      link = "https://www.curseforge.com/wow/addons/vagrant-maps-wireframe",
       tooltip = "The outlines for the wireframe map." },
-    { name = "Climb", folder = "WayfarerMap_Climb", title = "Wayfarer Map Climb Paths", pathField = "climbTilePath",
-      label = "Climb paths", link = "https://www.curseforge.com/wow/addons/wayfarer-map-climb-paths",
+    { name = "Climb", folder = "VagrantMaps_Climb", title = "Vagrant Maps Climb Paths", pathField = "climbTilePath",
+      label = "Climb paths", link = "https://www.curseforge.com/wow/addons/vagrant-maps-climb-paths",
       tooltip = "The climb path lines over the walk map." },
 }
 
@@ -37,7 +37,7 @@ addon.PACKS = {
 local packStates = {}
 
 function addon.LoadPacks()
-    local registry = WayfarerMapPacks or {}
+    local registry = VagrantMapsPacks or {}
     local zones = {}
     for _, info in ipairs(addon.PACKS) do
         local pack = registry[info.name]

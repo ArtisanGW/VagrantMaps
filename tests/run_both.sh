@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.." || exit 1
 WOW_FOLDER="$(while [ ! -d ThirdParty ] && [ "$PWD" != / ]; do cd ..; done; pwd)"
 ELUNE="${ELUNE:-$WOW_FOLDER/ThirdParty/elune/build/linux/bin/Release/lua5.1}"
 # The data packs the tests load (tests/stub.lua).
-export WAYFARER_MAP_DATA="${WAYFARER_MAP_DATA:-$WOW_FOLDER/Addons_Private/WayfarerMapData}"
+export VAGRANT_MAPS_DATA="${VAGRANT_MAPS_DATA:-$WOW_FOLDER/Addons_Private/VagrantMapsData}"
 echo "== luajit =="
 luajit tests/run.lua || exit 1
 echo "== elune =="

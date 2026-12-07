@@ -52,27 +52,27 @@ local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
 -- blend, so it darkens the map under it. Not "MOD": MOD ignores alpha, so the round minimap mask
 -- could not cut it and the grain showed square. GRAIN_TILE_PIXELS is how many canvas pixels one
 -- grain tile spans (map-fixed).
-local GRAIN_TEXTURE = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\grain_shade.png"
+local GRAIN_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\grain_shade.png"
 local GRAIN_TILE_PIXELS = 170
 -- The painted fog over the undiscovered parts of the zone map (Art/Tools/fog/export_fog.py), bottom to
 -- top: the zone's ground colour, blurred to one wash (FOG_FOLDER Zone<id>_color.png, stretched over the
 -- map); a watercolour wash (wash.png, stretched over the map's width); smaller washes (detail.png,
 -- seamless, FOG_DETAIL_PIXELS canvas pixels a tile, map-fixed). All three are masked by
 -- Zone<id>_explorable.png: where any zone map can be discovered (no fog on the open sea).
-local FOG_FOLDER = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\Fog\\"
+local FOG_FOLDER = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
--- The pin pictures (DevTools terrain_map/export_wayfarermap.py): the mark in the middle half of the
+-- The pin pictures (DevTools terrain_map/export_vagrantmaps.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
 -- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
--- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_wayfarermap.py.
+-- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_vagrantmaps.py.
 local PIN_TEXTURES = {
-    dungeon = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\dungeon.png",
-    raid = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\raid.png",
-    fire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
-    cookingFire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cooking_fire.png",
-    campfire = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\campfire.png",
-    cave = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave.png",
-    caveExit = "Interface\\AddOns\\WayfarerMap\\Code\\Media\\WalkMap\\cave_exit.png",
+    dungeon = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\dungeon.png",
+    raid = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\raid.png",
+    fire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\campfire.png",
+    cookingFire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cooking_fire.png",
+    campfire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\campfire.png",
+    cave = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cave.png",
+    caveExit = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cave_exit.png",
 }
 local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
@@ -104,7 +104,7 @@ local function ShowPinPicture(pin, file, atlas)
         pin:SetTexCoord(0, 1, 0, 1)
     end
 end
--- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_wayfarermap.py): the minimap's in-cave views,
+-- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_vagrantmaps.py): the minimap's in-cave views,
 -- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
 -- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
 -- edge, where it fades out: painted_cave_insides.VIEW_EDGE_FADE).
@@ -123,7 +123,7 @@ local CAVE_LOOKS = {
 }
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
--- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_wayfarermap.py; Fable's looks, picked
+-- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_vagrantmaps.py; Fable's looks, picked
 -- 2026-12-06): the minimap's in-building views (Building inside slider), surround: the color around the picture
 -- (painted_building_looks.SURROUND); and the zone map's (Building look slider), over the building's roof.
 local BUILDING_VIEW_LOOKS = {

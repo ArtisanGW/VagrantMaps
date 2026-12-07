@@ -81,7 +81,7 @@ local function hidePopup()
 end
 
 local function buildPopup()
-    frame = CreateFrame("Frame", "WayfarerMapPopup", UIParent, "SecureHandlerBaseTemplate")
+    frame = CreateFrame("Frame", "VagrantMapsPopup", UIParent, "SecureHandlerBaseTemplate")
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:EnableMouse(true)
@@ -104,7 +104,7 @@ local function buildPopup()
     -- Reload (created now, out of combat).
     frame.buttons = {}
     for index = 1, Popup.BUTTONS do
-        local button = CreateFrame("Button", "WayfarerMapPopupButton" .. index, frame,
+        local button = CreateFrame("Button", "VagrantMapsPopupButton" .. index, frame,
             "SecureFrameTemplate,UIPanelButtonTemplate")
         button:SetSize(Popup.BUTTON_WIDTH, Popup.BUTTON_HEIGHT)
         button:RegisterForClicks("AnyUp")
@@ -118,7 +118,7 @@ local function buildPopup()
         SecureHandlerWrapScript(button, "OnClick", frame, "owner:ClearBindings()")
         frame.buttons[index] = button
     end
-    frame.reloadButton = CreateFrame("Button", "WayfarerMapPopupReload", frame,
+    frame.reloadButton = CreateFrame("Button", "VagrantMapsPopupReload", frame,
         "SecureActionButtonTemplate,UIPanelButtonTemplate")
     frame.reloadButton:SetSize(Popup.BUTTON_WIDTH, Popup.BUTTON_HEIGHT)
     frame.reloadButton:SetAttribute("type", "macro")

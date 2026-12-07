@@ -1,7 +1,7 @@
 -- Cooking fires on the walk map (Cooking fires checkbox): the ones the player has stood near, learned as
 -- they play (the game says when a cooking fire is in range; where the fires are is only known to the
 -- server), and the player's own campfire while it burns. Saved per zone in world yards
--- (WayfarerMapDB.cookingFires[uiMapID]), so a new render of the zone keeps them.
+-- (VagrantMapsDB.cookingFires[uiMapID]), so a new render of the zone keeps them.
 local _, addon = ...
 
 -- How often the game is asked whether a cooking fire is in range.
@@ -40,8 +40,8 @@ local function LearnFire()
     if not x then return end
     local campfire = OwnCampfireBurning()
     if campfire and campfire.mapID == mapID and Distance(x, y, campfire.x, campfire.y) < SAME_FIRE_YARDS then return end
-    local saved = WayfarerMapDB.cookingFires or {}
-    WayfarerMapDB.cookingFires = saved
+    local saved = VagrantMapsDB.cookingFires or {}
+    VagrantMapsDB.cookingFires = saved
     saved[mapID] = saved[mapID] or {}
     for _, fire in ipairs(saved[mapID]) do
         if Distance(x, y, fire.x, fire.y) < SAME_FIRE_YARDS then return end
@@ -68,7 +68,7 @@ function addon.CookingFireSpots(zone, mapID)
         spots[#spots + 1] = { kind = kind, column = (zone.worldTop - y) / zone.cellSize - zone.firstColumn,
             row = (zone.worldTop - x) / zone.cellSize - zone.firstRow }
     end
-    for _, fire in ipairs((WayfarerMapDB.cookingFires or {})[mapID] or {}) do Add(fire.x, fire.y, "cookingFire") end
+    for _, fire in ipairs((VagrantMapsDB.cookingFires or {})[mapID] or {}) do Add(fire.x, fire.y, "cookingFire") end
     local campfire = OwnCampfireBurning()
     if campfire and campfire.mapID == mapID then Add(campfire.x, campfire.y, "campfire") end
     return spots

@@ -3,13 +3,13 @@
 -- minimap, drawn over the game world around the player, north up.
 -- The outlines are tiles of their own (Zone<uiMapID>_outline_<row>_<column> in the Wireframe pack, Packs.lua;
 -- outlineTileSize, outlineTileRows, outlineTileColumns and outlineFlatTiles in the zone's Lua), cut by
--- DevTools terrain_map/export_wayfarermap.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
+-- DevTools terrain_map/export_vagrantmaps.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
 -- size. Clicks go through it to the world.
 -- A small button on the zone map (Shift+M), left of its close button, switches to it; a Zone map
 -- button above it switches back, and Shift+M opening the zone map closes it too. The button shows
 -- the letter W; a drag moves it anywhere inside the zone map (wireframeMapButtonX, wireframeMapButtonY: its
 -- top left from the map's top left).
--- Zoom: the Wireframe map zoom in / out keys (Key Bindings > AddOns > Wayfarer Map), Alt + mouse wheel by
+-- Zoom: the Wireframe map zoom in / out keys (Key Bindings > AddOns > Vagrant Maps), Alt + mouse wheel by
 -- default (bound once at login, only where the game left those keys free). Standing still, Alt +
 -- left drag moves around the zone; walking brings it back on you. Only while Alt is held does the
 -- wireframe map take the mouse, so plain clicks still reach the world under it.
@@ -23,12 +23,12 @@ local SCREEN_SHARE = 0.6
 local ZOOM_STEP = 1.25
 local MIN_YARDS, MAX_YARDS = 350, 2800
 local ZOOM_KEYS = {
-    WAYFARERMAP_WIREFRAMEMAP_ZOOMIN = "ALT-MOUSEWHEELUP",
-    WAYFARERMAP_WIREFRAMEMAP_ZOOMOUT = "ALT-MOUSEWHEELDOWN",
+    VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN = "ALT-MOUSEWHEELUP",
+    VAGRANTMAPS_WIREFRAMEMAP_ZOOMOUT = "ALT-MOUSEWHEELDOWN",
 }
-BINDING_HEADER_WAYFARERMAP = "Wayfarer Map"
-BINDING_NAME_WAYFARERMAP_WIREFRAMEMAP_ZOOMIN = "Wireframe map zoom in"
-BINDING_NAME_WAYFARERMAP_WIREFRAMEMAP_ZOOMOUT = "Wireframe map zoom out"
+BINDING_HEADER_VAGRANTMAPS = "Vagrant Maps"
+BINDING_NAME_VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN = "Wireframe map zoom in"
+BINDING_NAME_VAGRANTMAPS_WIREFRAMEMAP_ZOOMOUT = "Wireframe map zoom out"
 local ALPHA = 0.85
 local BUTTON_SIZE = 22
 local BACK_BUTTON_HEIGHT = 22
@@ -173,7 +173,7 @@ function ShowWireframeMap(show)
 end
 
 -- The Wireframe map zoom keys (Bindings.xml): +1 a step in, -1 a step out, while it is open.
-function WayfarerMap_ZoomWireframeMap(steps)
+function VagrantMaps_ZoomWireframeMap(steps)
     if not (wireframeMap and wireframeMap:IsShown()) then return end
     local settings = addon.Settings()
     settings.wireframeMapYards = math.max(MIN_YARDS, math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
