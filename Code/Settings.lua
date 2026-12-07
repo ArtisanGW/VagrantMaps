@@ -1,8 +1,8 @@
--- The settings (Options > AddOns > Map > Wayfarer Map): checkboxes, sliders and buttons, so the controller can
--- move through them. /wfmp and the addon compartment open them.
--- The Wayfarer Map page holds what every map shares (the packs' Get the addon buttons, Walk map, Building
+-- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
+-- move through them. /vmap and the addon compartment open them.
+-- The Vagrant Maps page holds what every map shares (the packs' Get the addon buttons, Walk map, Building
 -- floors); a page per map (Minimap, Zone map, Wireframe map) holds that map's own. Each map has its own pins,
--- icons and lines (addon.MAP_SETTING_KEYS), unless Shared settings is on: then one set on the Wayfarer Map
+-- icons and lines (addon.MAP_SETTING_KEYS), unless Shared settings is on: then one set on the Vagrant Maps
 -- page serves every map.
 -- A page's rows follow Shared settings the next time the game draws the page (Options reopened, or the page
 -- picked again): rows changed while a page is on screen (shown by a condition of ours, or a redraw we ask
@@ -20,9 +20,9 @@ local function refreshEveryMap()
 end
 
 -- A row of one setting: a checkbox, or a slider when row.minimum is set. The setting is the key in
--- variableTable, saved as WayfarerMap_<variablePrefix><key>.
+-- variableTable, saved as VagrantMaps_<variablePrefix><key>.
 local function addRow(category, row, variableTable, variablePrefix, onChange)
-    local variableName = "WayfarerMap_" .. variablePrefix .. row.key
+    local variableName = "VagrantMaps_" .. variablePrefix .. row.key
     local setting = settingObjects[variableName]
     if not setting then
         local default = addon.DEFAULTS[row.key]
@@ -91,7 +91,7 @@ local function addPackButtons(layout)
             local outdated = addon.PackState(info.name) == "outdated"
             layout:AddInitializer(CreateSettingsButtonInitializer(info.label, outdated and "Update" or "Get the addon",
                 function() addon.ShowPackLink(info) end,
-                info.title .. "\n\n" .. info.tooltip .. "\n\nA separate download, so updates to Wayfarer Map stay small."
+                info.title .. "\n\n" .. info.tooltip .. "\n\nA separate download, so updates to Vagrant Maps stay small."
                     .. (outdated and "\n\nThe one installed is out of date." or ""), true))
         end
     end
@@ -149,11 +149,11 @@ local function buildZoneMapPage(category, layout)
         tooltip = "How big the zone map is. You can also drag the handle in its bottom right corner.",
         minimum = addon.ZONE_MAP_SIZE_MIN, maximum = addon.ZONE_MAP_SIZE_MAX, step = 0.1, format = percent },
         settings, "", addon.ApplyZoneMapSize)
-    local lockSetting = settingObjects.WayfarerMap_zoneMapLocked
+    local lockSetting = settingObjects.VagrantMaps_zoneMapLocked
     if not lockSetting then
-        lockSetting = Settings.RegisterProxySetting(category, "WayfarerMap_zoneMapLocked", Settings.VarType.Boolean,
+        lockSetting = Settings.RegisterProxySetting(category, "VagrantMaps_zoneMapLocked", Settings.VarType.Boolean,
             "Lock", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
-        settingObjects.WayfarerMap_zoneMapLocked = lockSetting
+        settingObjects.VagrantMaps_zoneMapLocked = lockSetting
     end
     Settings.CreateCheckbox(category, lockSetting, "Off: hold left click on the Zone Map tab and drag to move the zone map.")
     if addon.HasPack("Caves") then
@@ -215,7 +215,7 @@ end
 function addon.RegisterSettings()
     if addon.category then return end
     if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
-    local category, layout = addon.SettingsGroup.Register("Map", "Wayfarer Map")
+    local category, layout = addon.SettingsGroup.Register("Map", "Vagrant Maps")
     addon.category = category
     addPage(category, layout, buildMainPage)
     local minimapCategory, minimapLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Minimap")
@@ -238,10 +238,10 @@ local function openSettings()
     if addon.category then Settings.OpenToCategory(addon.category:GetID()) end
 end
 
-function WayfarerMap_OnAddonCompartmentClick()
+function VagrantMaps_OnAddonCompartmentClick()
     openSettings()
 end
 
-SLASH_WAYFARERMAP1 = "/wfmp"
-SLASH_WAYFARERMAP2 = "/wayfarermap"
-SlashCmdList.WAYFARERMAP = openSettings
+SLASH_VAGRANTMAPS1 = "/vmap"
+SLASH_VAGRANTMAPS2 = "/vagrantmaps"
+SlashCmdList.VAGRANTMAPS = openSettings

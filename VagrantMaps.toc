@@ -1,14 +1,14 @@
 ## Interface: 16001
-## Title: Wayfarer Map
-## Notes: A hand-painted map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins. Commands: /wfmp.
+## Title: Vagrant Maps
+## Notes: A hand-painted map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins. Commands: /vmap.
 ## Author: Artisan
 ## Version: @project-version@
-## SavedVariables: WayfarerMapDB
+## SavedVariables: VagrantMapsDB
 ## Category: Unreleased Map
-## AddonCompartmentFunc: WayfarerMap_OnAddonCompartmentClick
+## AddonCompartmentFunc: VagrantMaps_OnAddonCompartmentClick
 
 Code/SettingsGroup.lua
-Code/WayfarerMap.lua
+Code/VagrantMaps.lua
 Code/Packs.lua
 Code/Popup.lua
 Code/FlightFloor.lua

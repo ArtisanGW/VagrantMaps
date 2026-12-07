@@ -1,9 +1,9 @@
--- Wayfarer Map: a hand-painted map of the ground you can walk on, over the minimap and the
+-- Vagrant Maps: a hand-painted map of the ground you can walk on, over the minimap and the
 -- zone map (Shift+M), with dungeon and raid pins.
 -- Files, in load order:
 --   Code/SettingsGroup.lua  one Options > AddOns row for our addons of one system
---   Code/WayfarerMap.lua  saved settings, events
---   Code/Packs.lua        the data packs (WayfarerMap_Data, _Caves, ...): each zone's pictures and data, merged at login
+--   Code/VagrantMaps.lua  saved settings, events
+--   Code/Packs.lua        the data packs (VagrantMaps_Data, _Caves, ...): each zone's pictures and data, merged at login
 --   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing packs)
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
@@ -12,7 +12,7 @@
 --   Code/ZoneMapTab.lua   the zone map tab: its lock, dragging it
 --   Code/QuestGivers.lua  quest givers from QuestieDB, for the zone map (QuestGivers.xml: their pin)
 --   Code/ZoneMapQuests.lua  quest pins, quest areas, quest givers and waypoints on the zone map
---   Code/Settings.lua     the settings page (Options > AddOns), /wfmp
+--   Code/Settings.lua     the settings page (Options > AddOns), /vmap
 local addonName, addon = ...
 
 local DEFAULTS = {
@@ -49,8 +49,8 @@ addon.MAP_SETTING_KEYS = {
 
 local filledSettings  -- the saved settings table the maps' own settings were last filled in
 function addon.Settings()
-    WayfarerMapDB = WayfarerMapDB or {}
-    local settings = WayfarerMapDB
+    VagrantMapsDB = VagrantMapsDB or {}
+    local settings = VagrantMapsDB
     for key, value in pairs(DEFAULTS) do
         if settings[key] == nil then settings[key] = value end
     end
@@ -78,7 +78,7 @@ end
 
 -- The wireframe map was the free map until 2026-12-05: its saved choices carry over once.
 local function MoveFreeMapSettings()
-    local settings = WayfarerMapDB
+    local settings = VagrantMapsDB
     if not settings then return end
     for key, value in pairs(settings) do
         local renamed = key:match("^freeMap(.*)$")

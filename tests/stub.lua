@@ -411,8 +411,8 @@ function harness.loadZoneMap(childWidth)
     -- Our pins (QuestGivers.lua): each made from its template's mixin, in questGiverPins.
     map.questGiverPins = {}
     function map:AcquirePin(template, ...)
-        assert(template == "WayfarerMapQuestGiverPinTemplate")
-        local pin = CreateFromMixins(WayfarerMapQuestGiverPinMixin)
+        assert(template == "VagrantMapsQuestGiverPinTemplate")
+        local pin = CreateFromMixins(VagrantMapsQuestGiverPinMixin)
         pin.Icon = { SetAtlas = function(icon, atlas) icon.atlas = atlas end }
         function pin:UseFrameLevelType(level) self.frameLevelType = level end
         function pin:SetScalingLimits() end
@@ -424,7 +424,7 @@ function harness.loadZoneMap(childWidth)
         return pin
     end
     function map:RemoveAllPinsByTemplate(template)
-        assert(template == "WayfarerMapQuestGiverPinTemplate")
+        assert(template == "VagrantMapsQuestGiverPinTemplate")
         self.questGiverPins = {}
     end
     function map:RemovePin(pin)
@@ -582,17 +582,17 @@ function CreateSettingsButtonInitializer(label, buttonText, onClick)
     return { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
 end
 
--- The data packs (Addons_Private/WayfarerMapData, made by DevTools terrain_map): tests/run_both.sh says where.
-harness.DATA_ROOT = os.getenv("WAYFARER_MAP_DATA") or "../WayfarerMapData"
+-- The data packs (Addons_Private/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
+harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
 harness.PACKS = { "Data", "Caves", "Buildings", "Wireframe", "Climb" }
 
 -- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
 function harness.loadPack(packName)
-    local folder = harness.DATA_ROOT .. "/WayfarerMap_" .. packName
+    local folder = harness.DATA_ROOT .. "/VagrantMaps_" .. packName
     local pack = {}
-    for line in io.lines(folder .. "/WayfarerMap_" .. packName .. ".toc") do
+    for line in io.lines(folder .. "/VagrantMaps_" .. packName .. ".toc") do
         local path = line:match("^([^#%s].-%.lua)%s*$")
-        if path then assert(loadfile(folder .. "/" .. path:gsub("\\", "/")))("WayfarerMap_" .. packName, pack) end
+        if path then assert(loadfile(folder .. "/" .. path:gsub("\\", "/")))("VagrantMaps_" .. packName, pack) end
     end
 end
 
@@ -600,12 +600,12 @@ end
 -- ones installed, every pack by default), then fires the load events.
 function harness.load(packNames)
     local addon = {}
-    for line in io.lines("WayfarerMap.toc") do
+    for line in io.lines("VagrantMaps.toc") do
         local path = line:match("^(Code[/\\].-%.lua)%s*$")
-        if path then assert(loadfile((path:gsub("\\", "/"))))("WayfarerMap", addon) end
+        if path then assert(loadfile((path:gsub("\\", "/"))))("VagrantMaps", addon) end
     end
     harness.addon = addon
-    harness.fire("ADDON_LOADED", "WayfarerMap")
+    harness.fire("ADDON_LOADED", "VagrantMaps")
     for _, packName in ipairs(packNames or harness.PACKS) do harness.loadPack(packName) end
     harness.fire("PLAYER_LOGIN")
     harness.fire("PLAYER_ENTERING_WORLD")

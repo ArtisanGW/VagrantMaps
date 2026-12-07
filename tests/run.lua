@@ -1,4 +1,4 @@
--- Wayfarer Map, with stand-ins for the game.
+-- Vagrant Maps, with stand-ins for the game.
 -- From the repo root: tests/run_both.sh (or luajit tests/run.lua)
 local harness = dofile("tests/stub.lua")
 local failures = 0
@@ -7,22 +7,22 @@ local function check(condition, message)
 end
 
 -- Saved before the free map became the wireframe map: its choices carry over, the old keys go.
-WayfarerMapDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11 }
+VagrantMapsDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11 }
 harness.load()
-check(WayfarerMapDB.wireframeMap == false and WayfarerMapDB.wireframeMapArrowSize == 52
-    and WayfarerMapDB.freeMap == nil and WayfarerMapDB.freeMapArrowSize == nil and WayfarerMapDB.freeMapIcon == nil,
+check(VagrantMapsDB.wireframeMap == false and VagrantMapsDB.wireframeMapArrowSize == 52
+    and VagrantMapsDB.freeMap == nil and VagrantMapsDB.freeMapArrowSize == nil and VagrantMapsDB.freeMapIcon == nil,
     "settings: the free map's saved choices move to the wireframe map")
-WayfarerMapDB.wireframeMapArrowSize = 40
+VagrantMapsDB.wireframeMapArrowSize = 40
 
 -- Shared settings off by default, each map's own settings filled from the top level ones (the choices made
 -- before maps had their own).
-local mapSettings = WayfarerMapDB.maps
-check(WayfarerMapDB.sharedSettings == false and mapSettings.minimap.dungeonPins == WayfarerMapDB.dungeonPins
-    and mapSettings.zoneMap.iconStyle == WayfarerMapDB.iconStyle and mapSettings.wireframeMap.caveSize == WayfarerMapDB.caveSize
+local mapSettings = VagrantMapsDB.maps
+check(VagrantMapsDB.sharedSettings == false and mapSettings.minimap.dungeonPins == VagrantMapsDB.dungeonPins
+    and mapSettings.zoneMap.iconStyle == VagrantMapsDB.iconStyle and mapSettings.wireframeMap.caveSize == VagrantMapsDB.caveSize
     and mapSettings.wireframeMap.climbPaths == nil,
     "map settings: Shared off by default, each map starts from the top level settings")
 -- The tests below set the pins, icons and lines at the top level: every map uses those with Shared on.
-WayfarerMapDB.sharedSettings = true
+VagrantMapsDB.sharedSettings = true
 
 -- Walk map: off by default, nothing over the minimap.
 local function minimapChildren()
@@ -32,12 +32,12 @@ local function minimapChildren()
     end
     return children
 end
-check(WayfarerMapDB.walkMap == false and WayfarerMapDB.zoneMapZoomOut == 3, "walk map: off by default, zone map 3x")
+check(VagrantMapsDB.walkMap == false and VagrantMapsDB.zoneMapZoomOut == 3, "walk map: off by default, zone map 3x")
 check(#minimapChildren() == 0, "walk map: off, nothing over the minimap")
 
 -- On, in The Barrens: the picture over the minimap, the 9x13 tiles from our folder.
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
-WayfarerMapDB.walkMap = true
+VagrantMapsDB.walkMap = true
 harness.addon.RefreshWalkMap()
 local walkOverlay = minimapChildren()[1]
 local walkView
@@ -48,7 +48,7 @@ local walkTiles, walkColors = 0, 0
 for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         local file = rawget(texture, "texture")
-        if file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true) and texture.shown then
+        if file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true) and texture.shown then
             walkTiles = walkTiles + 1
         elseif texture.shown and rawget(texture, "colorTexture") then
             walkColors = walkColors + 1
@@ -77,7 +77,7 @@ for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[3] == 0.6 then flatColors = flatColors + 1 end
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
+        if texture.shown and file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
     end
 end
 check(flatColors == 1 and flatFiles == 116, "walk map: a flat tile is drawn as its color, the other 116 from files")
@@ -111,13 +111,13 @@ local function shownAtlas(atlas)
     end
     return found
 end
-check(WayfarerMapDB.dungeonPins == true, "dungeon pins: on by default")
+check(VagrantMapsDB.dungeonPins == true, "dungeon pins: on by default")
 walkOverlay.width = 140  -- the minimap: a cell gets a size
 walkOverlay.scripts.OnUpdate()
 -- Icons: Classic by default, the game's lit arch for a dungeon and the player's faction crest for a raid
 -- (their marks as big as the painted ones). Painted for the tests after.
 local gameDungeons, gameRaids = shownAtlas("Delves-Bountiful"), shownAtlas("HordeAssaultsMapBanner")
-check(WayfarerMapDB.iconStyle == 1 and #gameDungeons == 1 and #gameRaids == 1 and #shownPins() == 0
+check(VagrantMapsDB.iconStyle == 1 and #gameDungeons == 1 and #gameRaids == 1 and #shownPins() == 0
     and math.abs(gameDungeons[1].width / gameRaids[1].width - (92 * 0.64) / (120 * 0.55)) < 1e-9,
     "icons: Classic by default, the game's arch for a dungeon, the Horde crest for a raid")
 harness.faction = "Alliance"
@@ -128,7 +128,7 @@ harness.faction = "Neutral"
 walkOverlay.scripts.OnUpdate()
 check(#shownAtlas("MajorFactions_MapIcons_Centaur64") == 1, "icons: a neutral player, the shield on spears")
 harness.faction = "Horde"
-WayfarerMapDB.iconStyle = 2
+VagrantMapsDB.iconStyle = 2
 walkOverlay.scripts.OnUpdate()
 check(#shownAtlas("Delves-Bountiful") == 0 and #shownAtlas("HordeAssaultsMapBanner") == 0,
     "icons: Painted, no game icons")
@@ -136,7 +136,7 @@ local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
 -- Shared off: the minimap's own settings, its dungeon pins off while the shared ones are on.
-WayfarerMapDB.sharedSettings = false
+VagrantMapsDB.sharedSettings = false
 mapSettings.minimap.dungeonPins = false
 walkOverlay.scripts.OnUpdate()
 check(#shownPins() == 0 and #shownAtlas("Delves-Bountiful") == 0, "map settings: the minimap's own Dungeon pins off, none shown")
@@ -144,15 +144,15 @@ mapSettings.minimap.dungeonPins = true
 walkOverlay.scripts.OnUpdate()
 check(#shownAtlas("Delves-Bountiful") == 1 and #shownPins() == 0,
     "map settings: the minimap's own Icons (Classic) over the shared ones (Painted)")
-WayfarerMapDB.sharedSettings = true
+VagrantMapsDB.sharedSettings = true
 walkOverlay.scripts.OnUpdate()
 check(math.abs(pins[2].width / pins[1].width - 120 / 92) < 1e-9, "dungeon pins: a raid pin is bigger")
 check(pins[1].points[1][1] == "CENTER" and pins[1].points[1][3] == "TOPLEFT"
     and math.abs(pins[1].points[1][4] / -pins[1].points[1][5] - 2) < 1e-9, "dungeon pins: centered on the entrance")
-WayfarerMapDB.dungeonPins = false
+VagrantMapsDB.dungeonPins = false
 walkOverlay.scripts.OnUpdate()
 check(#shownPins() == 0, "dungeon pins: off, none drawn")
-WayfarerMapDB.dungeonPins = true
+VagrantMapsDB.dungeonPins = true
 
 -- Fires: off by default; on, a fire pin per fire, under the dungeon pins, sized in yards.
 local function shownFires()
@@ -170,14 +170,14 @@ local function shownFires()
 end
 local shippedFires = barrensZone.fires
 barrensZone.fires = { { row = 300, column = 400 } }
-check(WayfarerMapDB.firePins == false and #shownFires() == 0, "fires: off by default, none drawn")
-WayfarerMapDB.firePins = true
+check(VagrantMapsDB.firePins == false and #shownFires() == 0, "fires: off by default, none drawn")
+VagrantMapsDB.firePins = true
 walkOverlay.scripts.OnUpdate()
 local fires = shownFires()
 check(#fires == 1 and #shownPins() == 2, "fires: on, a fire pin beside the dungeon pins")
 check(math.abs(fires[1].width / shownPins()[1].width - (32 / barrensZone.cellSize) / 92) < 1e-9,
     "fires: the pin is 32 yards wide")
-WayfarerMapDB.firePins = false
+VagrantMapsDB.firePins = false
 walkOverlay.scripts.OnUpdate()
 check(#shownFires() == 0 and #shownPins() == 2, "fires: off again, the dungeon pins stay")
 barrensZone.fires = shippedFires
@@ -194,11 +194,11 @@ local function tick(seconds)
     cookingFrame().scripts.OnUpdate(cookingFrame(), seconds)
     walkOverlay.scripts.OnUpdate()
 end
-check(WayfarerMapDB.cookingFirePins == true and #shownFires() == 0, "cooking fires: on by default, none known yet")
+check(VagrantMapsDB.cookingFirePins == true and #shownFires() == 0, "cooking fires: on by default, none known yet")
 harness.nearCookingFire = true
 tick(1)
 tick(1)
-local learned = WayfarerMapDB.cookingFires and WayfarerMapDB.cookingFires[1413]
+local learned = VagrantMapsDB.cookingFires and VagrantMapsDB.cookingFires[1413]
 check(learned and #learned == 1 and #shownFires() == 1
     and shownFires()[1].texture:find("cooking_fire.png", 1, true), "cooking fires: standing near one, saved once and drawn")
 local fireColumn, fireRow = harness.addon.PlayerCell(barrensZone, 1413)
@@ -215,18 +215,18 @@ local campfirePins = 0
 for _, pin in ipairs(shownFires()) do
     if pin.texture:find("campfire.png", 1, true) then campfirePins = campfirePins + 1 end
 end
-check(#WayfarerMapDB.cookingFires[1413] == 1 and #shownFires() == 2 and campfirePins == 1,
+check(#VagrantMapsDB.cookingFires[1413] == 1 and #shownFires() == 2 and campfirePins == 1,
     "cooking fires: the player's campfire drawn, not saved as a cooking fire")
 harness.nearCookingFire = false
 harness.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", harness.secret(818))
 tick(601)
 check(#shownFires() == 1, "cooking fires: the campfire gone when it burns out; a secret spell ID ignored")
 harness.mapPosition = standingPosition
-WayfarerMapDB.cookingFirePins = false
+VagrantMapsDB.cookingFirePins = false
 walkOverlay.scripts.OnUpdate()
 check(#shownFires() == 0, "cooking fires: off, none drawn")
-WayfarerMapDB.cookingFirePins = true
-WayfarerMapDB.cookingFires = nil
+VagrantMapsDB.cookingFirePins = true
+VagrantMapsDB.cookingFires = nil
 walkOverlay.scripts.OnUpdate()
 
 -- Caves: always drawn, turned the way the cave opens, 35 yards wide at the Cave size default (100%).
@@ -244,24 +244,24 @@ local shippedCaves = barrensZone.caves
 barrensZone.caves = { { row = 200, column = 300, angle = 90 } }
 walkOverlay.scripts.OnUpdate()
 local caves = shownCaves()
-check(WayfarerMapDB.caveSize == 1 and #caves == 1 and #shownPins() == 2, "caves: a cave pin beside the dungeon pins")
+check(VagrantMapsDB.caveSize == 1 and #caves == 1 and #shownPins() == 2, "caves: a cave pin beside the dungeon pins")
 check(math.abs(caves[1].rotation - math.pi / 2) < 1e-9, "caves: turned the way the cave opens")
 check(math.abs(caves[1].width / shownPins()[1].width - (35 / barrensZone.cellSize) / 92) < 1e-9,
     "caves: 35 yards wide at 100%")
 check(shownPins()[1].rotation == 0, "caves: a dungeon pin reusing a texture is not turned")
-WayfarerMapDB.caveSize = 2
+VagrantMapsDB.caveSize = 2
 walkOverlay.scripts.OnUpdate()
 check(math.abs(shownCaves()[1].width / shownPins()[1].width - (70 / barrensZone.cellSize) / 92) < 1e-9,
     "caves: the Cave size slider at 200% doubles them")
-WayfarerMapDB.caveSize = 1
-WayfarerMapDB.iconStyle = 1
+VagrantMapsDB.caveSize = 1
+VagrantMapsDB.iconStyle = 1
 walkOverlay.scripts.OnUpdate()
 local gameCaves = shownAtlas("CaveUnderground-Up")
 check(#shownCaves() == 0 and #gameCaves == 1 and gameCaves[1].rotation == 0
     and math.abs(gameCaves[1].width / shownAtlas("HordeAssaultsMapBanner")[1].width
         - (35 * 1.3 / barrensZone.cellSize) / (120 * 0.55)) < 1e-9,
     "icons: Classic, the game's cave icon, upright, 1.3x the painted picture")
-WayfarerMapDB.iconStyle = 2
+VagrantMapsDB.iconStyle = 2
 barrensZone.caves = shippedCaves
 walkOverlay.scripts.OnUpdate()
 
@@ -272,7 +272,7 @@ local function shownCaveInsides(look)
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WayfarerMap_Caves\\Media\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find("VagrantMaps_Caves\\Media\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
         end
     end
     return found
@@ -297,7 +297,7 @@ local function firstTile()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WayfarerMap_Data\\Media\\Zone1413_%d") then return texture end
+            if texture.shown and file and file:find("VagrantMaps_Data\\Media\\Zone1413_%d") then return texture end
         end
     end
 end
@@ -328,19 +328,19 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
     "cave insides: fully in, only the in-cave view, its picture 256 cells wide")
-check(WayfarerMapDB.caveViewLook == 1, "cave insides: Rock by default")
+check(VagrantMapsDB.caveViewLook == 1, "cave insides: Rock by default")
 local caveExits = shownCaveExits()
 check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rotation - math.pi / 2) < 1e-9
     and caveExits[1].points[1][5] == -(barrensZone.caveInsides[1].exits[1].row * caveView.width / 256)
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
-WayfarerMapDB.iconStyle = 1
+VagrantMapsDB.iconStyle = 1
 walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local gameExits = shownAtlas("CaveUnderground-Down")
 check(#shownCaveExits() == 0 and #gameExits == 2 and gameExits[1].rotation == 0,
     "icons: Classic, the ways out are the game's cave-down icon, upright")
-WayfarerMapDB.iconStyle = 2
+VagrantMapsDB.iconStyle = 2
 walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local caveViewWidthOut = caveView.width
 Minimap.zoom = 4  -- the game zooms its minimap in indoors, at once
@@ -348,15 +348,15 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
 check(math.abs(caveView.width / caveViewWidthOut - math.sqrt(466.67 / 200)) < 1e-6,
     "cave insides: the game zoomed in, ours eases there: halfway in time, halfway in scale")
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
-local outdoorPinWidth = 35 * WayfarerMapDB.caveSize * walkOverlay:GetWidth() / 466.67
+local outdoorPinWidth = 35 * VagrantMapsDB.caveSize * walkOverlay:GetWidth() / 466.67
 check(math.abs(shownCaveExits()[1].width - outdoorPinWidth) < 1e-6
     and math.abs(caveView.width / caveViewWidthOut - 466.67 / 200) < 1e-6,
     "cave insides: the minimap zoomed in, the exit pins keep the outdoor cave pin size")
 Minimap.zoom = 0
-WayfarerMapDB.caveViewLook = 4
+VagrantMapsDB.caveViewLook = 4
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
-WayfarerMapDB.caveViewLook = 1
+VagrantMapsDB.caveViewLook = 1
 Minimap.zoom = 4  -- leaving, the game says outdoors before it zooms back out
 harness.indoors = false
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.05)
@@ -382,7 +382,7 @@ local function shownCaveIndexes()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            local index = texture.shown and file and file:match("WayfarerMap_Caves\\Media\\Zone1413_cave(%d+)_rock")
+            local index = texture.shown and file and file:match("VagrantMaps_Caves\\Media\\Zone1413_cave(%d+)_rock")
             if index then found[#found + 1] = tonumber(index) end
         end
     end
@@ -424,7 +424,7 @@ local function shownBuildingInsides()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            local name = texture.shown and file and file:match("WayfarerMap_Buildings\\Media\\Zone1413_(building%d+_[%w]+_%a+)$")
+            local name = texture.shown and file and file:match("VagrantMaps_Buildings\\Media\\Zone1413_(building%d+_[%w]+_%a+)$")
             if name then found[#found + 1] = name end
         end
     end
@@ -450,10 +450,10 @@ check(#buildingShown == 1 and buildingShown[1] == "building3_ground_plan" and fi
 local aroundColor = walkView.textures[1].colorTexture
 check(math.abs(aroundColor[1] - 241 / 255) < 1e-9 and math.abs(aroundColor[3] - 165 / 255) < 1e-9,
     "building insides: around the picture, the Parchment look's surround color")
-WayfarerMapDB.buildingViewLook = 2
+VagrantMapsDB.buildingViewLook = 2
 stepMinimap(1)
 check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides: the Building inside slider picks Timber")
-WayfarerMapDB.buildingViewLook = 1
+VagrantMapsDB.buildingViewLook = 1
 stepMinimap(1)
 
 -- A building with floors: Building floors off by default, the ground floor and the player's tracking kept.
@@ -472,12 +472,12 @@ barrensZone.buildingInsides = { tower }
 harness.superTrack = { questID = 840 }
 harness.indoors = true
 stepMinimap(1)
-check(WayfarerMapDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_plan"
+check(VagrantMapsDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_plan"
     and harness.superTrack.questID == 840, "building floors: off by default, the ground floor, nothing tracked")
 
 -- On: the first flight master tracked, the beacon see-through; its distance gives the height (21 yards, the
 -- answer under it), the highest room under the feet: floor 2.
-WayfarerMapDB.buildingFloors = true
+VagrantMapsDB.buildingFloors = true
 harness.navigationDistance = nil
 stepMinimap(0.1)
 SuperTrackedFrame:UpdateAlpha()
@@ -543,7 +543,7 @@ stepMinimap(1)
 harness.superTrack = { questID = 840 }
 harness.indoors = true
 stepMinimap(0.1)
-WayfarerMapDB.buildingFloors = false
+VagrantMapsDB.buildingFloors = false
 stepMinimap(0.1)
 check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil,
     "building floors: unchecked inside, the quest tracked again")
@@ -558,25 +558,25 @@ local function shownClimbTiles()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WayfarerMap_Climb\\Media\\Zone1413_climb_", 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find("VagrantMaps_Climb\\Media\\Zone1413_climb_", 1, true) then found[#found + 1] = texture end
         end
     end
     return found
 end
 local shippedClimbTiles = barrensZone.climbTiles
 barrensZone.climbTiles = { ["1_2"] = true, ["3_4"] = true }
-check(WayfarerMapDB.climbPaths == false and #shownClimbTiles() == 0, "climb paths: off by default, none drawn")
-WayfarerMapDB.climbPaths = true
+check(VagrantMapsDB.climbPaths == false and #shownClimbTiles() == 0, "climb paths: off by default, none drawn")
+VagrantMapsDB.climbPaths = true
 harness.addon.RefreshWalkMap()
 local climbShown = shownClimbTiles()
 check(#climbShown == 2 and climbShown[1].alpha == 0.45, "climb paths: on, a tile per key at 45% opacity")
 local tileSize = climbShown[1].width
 check(tileSize > 0 and climbShown[1].points[1][4] == 2 * tileSize and climbShown[1].points[1][5] == -tileSize,
     "climb paths: over the picture tile of the same key")
-WayfarerMapDB.climbPathsOpacity = 1
+VagrantMapsDB.climbPathsOpacity = 1
 harness.addon.RefreshWalkMap()
 check(shownClimbTiles()[1].alpha == 1, "climb paths: the opacity slider fades them")
-WayfarerMapDB.climbPaths, WayfarerMapDB.climbPathsOpacity = false, 0.45
+VagrantMapsDB.climbPaths, VagrantMapsDB.climbPathsOpacity = false, 0.45
 harness.addon.RefreshWalkMap()
 check(#shownClimbTiles() == 0, "climb paths: off again, none drawn")
 barrensZone.climbTiles = shippedClimbTiles
@@ -607,7 +607,7 @@ zoneLayer.scripts.OnUpdate()
 check(zoneScroll.panTarget[1] == 0.3, "zone map: standing still, a drag stays")
 
 -- The slider: 5x.
-WayfarerMapDB.zoneMapZoomOut = 5
+VagrantMapsDB.zoneMapZoomOut = 5
 harness.addon.RefreshWalkMap()
 check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
@@ -621,12 +621,12 @@ zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("hill") == 0, "cave insides: zone map, outdoors, no cave drawn")
 harness.indoors = true
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
-check(WayfarerMapDB.caveLook == 3 and #shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
-WayfarerMapDB.caveLook = 1
+check(VagrantMapsDB.caveLook == 3 and #shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
+VagrantMapsDB.caveLook = 1
 harness.addon.RefreshWalkMap()
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cave insides: zone map, the Cutaway look")
-WayfarerMapDB.caveLook = 3
+VagrantMapsDB.caveLook = 3
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
 harness.addon.RefreshWalkMap()
@@ -640,12 +640,12 @@ harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 local planShown = shownBuildingInsides()
 check(#planShown == 1 and planShown[1] == "building3_ground_cutaway", "building insides: zone map, inside, the Cutaway look")
-WayfarerMapDB.buildingLook = 3
+VagrantMapsDB.buildingLook = 3
 harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 planShown = shownBuildingInsides()
 check(#planShown == 1 and planShown[1] == "building3_ground_roof", "building insides: zone map, the Building look slider picks Roof")
-WayfarerMapDB.buildingLook = 1
+VagrantMapsDB.buildingLook = 1
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()
@@ -656,7 +656,7 @@ local function zoneMapTiles()
     for _, texture in ipairs(zoneLayer.textures) do
         local file = rawget(texture, "texture")
         if texture.shown and (rawget(texture, "colorTexture") and texture ~= zoneLayer.textures[1]
-            or file and file:find("WayfarerMap_Data\\Media\\Zone1413_", 1, true)) then
+            or file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true)) then
             if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
         end
     end
@@ -668,8 +668,8 @@ local function zoneMapFog()
         if file and file:find("WalkMap\\Fog\\Zone1413_color.png", 1, true) then return texture end
     end
 end
-check(WayfarerMapDB.wholeMap == false, "fog of war: on by default, Whole map off")
-WayfarerMapDB.wholeMap = true
+check(VagrantMapsDB.wholeMap == false, "fog of war: on by default, Whole map off")
+VagrantMapsDB.wholeMap = true
 harness.addon.RefreshWalkMap()
 local plainTiles, maskedTiles = zoneMapTiles()
 check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
@@ -679,7 +679,7 @@ check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
 -- two pieces of the game's 256 px tiles, 256x200 and 44x200, in 256x256 and 64x256 files.
 harness.explored = { [1413] = { { offsetX = 100, offsetY = 50, textureWidth = 300, textureHeight = 200, fileDataIDs = { 11, 12 } },
     { offsetX = 600, offsetY = 300, textureWidth = 100, textureHeight = 100, fileDataIDs = { 13 }, isShownByMouseOver = true } } }
-WayfarerMapDB.wholeMap = false
+VagrantMapsDB.wholeMap = false
 harness.addon.RefreshWalkMap()
 plainTiles, maskedTiles = zoneMapTiles()
 local fog = zoneMapFog()
@@ -712,7 +712,7 @@ local function zoneMapClimbTiles()
     local plain, masked = {}, {}
     for _, texture in ipairs(zoneLayer.textures) do
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WayfarerMap_Climb\\Media\\Zone1413_climb_", 1, true) then
+        if texture.shown and file and file:find("VagrantMaps_Climb\\Media\\Zone1413_climb_", 1, true) then
             if rawget(texture, "masks") then masked[#masked + 1] = texture else plain[#plain + 1] = texture end
         end
     end
@@ -726,14 +726,14 @@ end
 harness.addon.RefreshWalkMap()
 local plainClimb, maskedClimb = zoneMapClimbTiles()
 check(#plainClimb == 0 and #maskedClimb == 0, "climb paths: zone map, off, none drawn")
-WayfarerMapDB.climbPaths = true
+VagrantMapsDB.climbPaths = true
 harness.addon.RefreshWalkMap()
 plainClimb, maskedClimb = zoneMapClimbTiles()
 local fogLayer = rawget(zoneMapFog(), "layer")
 check(#plainClimb == 117 and #maskedClimb == #maskedTiles and plainClimb[1].alpha == 0.45
     and plainClimb[1].layer == "BACKGROUND" and maskedClimb[1].layer == "ARTWORK" and fogLayer == "BORDER",
     "climb paths: zone map, on, under the fog with the picture, copies over each discovered copy")
-WayfarerMapDB.climbPaths = false
+VagrantMapsDB.climbPaths = false
 barrensZone.climbTiles = shippedZoneClimbTiles
 harness.addon.RefreshWalkMap()
 
@@ -776,20 +776,20 @@ harness.addon.RefreshWalkMap()
 local coordinates = rawget(fogDetail, "texCoord")
 check(coordinates and coordinates[2] == coordinates[2] and math.abs(coordinates[2] - 1002 / 590) < 1e-6,
     "fog of war: sized, the fog's washes placed")
-WayfarerMapDB.wholeMap = true
+VagrantMapsDB.wholeMap = true
 harness.addon.RefreshWalkMap()
 plainTiles, maskedTiles = zoneMapTiles()
 check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog of war: Whole map back on, the whole picture")
-WayfarerMapDB.wholeMap = false
+VagrantMapsDB.wholeMap = false
 barrensZone.dungeons = shippedDungeons
 
 -- On the minimap: on by default; off hides the minimap overlay but leaves the zone map.
-check(WayfarerMapDB.walkMapOnMinimap == true, "walk map: on the minimap by default")
-WayfarerMapDB.walkMapOnMinimap = false
+check(VagrantMapsDB.walkMapOnMinimap == true, "walk map: on the minimap by default")
+VagrantMapsDB.walkMapOnMinimap = false
 harness.addon.RefreshWalkMap()
 check(not walkOverlay.shown and zoneLayer.shown,
     "walk map: on the minimap off, the game minimap shows, the zone map stays")
-WayfarerMapDB.walkMapOnMinimap = true
+VagrantMapsDB.walkMapOnMinimap = true
 harness.addon.RefreshWalkMap()
 check(walkOverlay.shown, "walk map: on the minimap back on, drawn again")
 
@@ -805,27 +805,27 @@ local function grainTextures()
     end
     return found
 end
-check(WayfarerMapDB.walkMapGrain == 45 and #grainTextures() > 0 and grainTextures()[1].alpha == 0.45,
+check(VagrantMapsDB.walkMapGrain == 45 and #grainTextures() > 0 and grainTextures()[1].alpha == 0.45,
     "map grain: 45% by default, the grain at alpha 0.45")
-WayfarerMapDB.walkMapGrain = 0
+VagrantMapsDB.walkMapGrain = 0
 harness.addon.RefreshWalkMap()
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 local grainHidden = true
 for _, grain in ipairs(grainTextures()) do grainHidden = grainHidden and not grain.shown end
 check(grainHidden, "map grain: 0%, no grain")
-WayfarerMapDB.walkMapGrain = 100
+VagrantMapsDB.walkMapGrain = 100
 harness.addon.RefreshWalkMap()
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 check(grainTextures()[1].shown and grainTextures()[1].alpha == 1, "map grain: 100%, full strength")
-WayfarerMapDB.walkMapGrain = 45
+VagrantMapsDB.walkMapGrain = 45
 
-WayfarerMapDB.walkMap = false
+VagrantMapsDB.walkMap = false
 harness.addon.RefreshWalkMap()
 check(not walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
     "walk map: off again, hidden on both maps, the game's own zoom")
 
 -- Zone map size: the slider scales the whole zone map; the drag handle does too.
-WayfarerMapDB.zoneMapSize = 1.5
+VagrantMapsDB.zoneMapSize = 1.5
 harness.addon.ApplyZoneMapSize()
 check(math.abs(zoneMap.scale - 1.5) < 1e-9, "zone map size: the slider scales the map")
 
@@ -835,25 +835,25 @@ for _, frame in ipairs(harness.frames) do
 end
 -- The map's left edge at 100 px, 400 px wide: grabbing its right edge keeps the size.
 zoneMap.left, zoneMap.width, zoneMap.effectiveScale = 100, 400, 1
-WayfarerMapDB.zoneMapSize = 1
+VagrantMapsDB.zoneMapSize = 1
 harness.cursorX = 500
 sizeHandle.scripts.OnMouseDown()
 sizeHandle.scripts.OnUpdate()
-check(math.abs(WayfarerMapDB.zoneMapSize - 1) < 1e-9, "zone map size: grabbing the handle keeps the size")
+check(math.abs(VagrantMapsDB.zoneMapSize - 1) < 1e-9, "zone map size: grabbing the handle keeps the size")
 -- Dragging the right edge out to 700 px makes the map 1.5x the 400 px width.
 harness.cursorX = 700
 sizeHandle.scripts.OnUpdate()
-check(math.abs(WayfarerMapDB.zoneMapSize - 1.5) < 1e-9 and math.abs(zoneMap.scale - 1.5) < 1e-9,
+check(math.abs(VagrantMapsDB.zoneMapSize - 1.5) < 1e-9 and math.abs(zoneMap.scale - 1.5) < 1e-9,
     "zone map size: dragging the handle out grows the map")
 -- Past the range it clamps (200% at most).
 harness.cursorX = 1300
 sizeHandle.scripts.OnUpdate()
-check(math.abs(WayfarerMapDB.zoneMapSize - 2) < 1e-9, "zone map size: clamped to 200%")
+check(math.abs(VagrantMapsDB.zoneMapSize - 2) < 1e-9, "zone map size: clamped to 200%")
 -- Letting go stops it: later cursor moves do nothing.
 sizeHandle.scripts.OnMouseUp()
 harness.cursorX = 300
 sizeHandle.scripts.OnUpdate()
-check(math.abs(WayfarerMapDB.zoneMapSize - 2) < 1e-9, "zone map size: letting go stops resizing")
+check(math.abs(VagrantMapsDB.zoneMapSize - 2) < 1e-9, "zone map size: letting go stops resizing")
 
 -- Zone map tab: no game drag handler (an error on the map); the lock is the game's own.
 check(#BattlefieldMapTab.dragButtons == 0, "zone map tab: the game's drag (an error on the map) is off")
@@ -868,11 +868,11 @@ local wireframeMapButton
 for _, frame in ipairs(harness.frames) do
     if frame.parent == zoneMap and frame.scripts.OnEnter then wireframeMapButton = frame end
 end
-check(WayfarerMapDB.wireframeMap == false and wireframeMapButton and not wireframeMapButton.shown,
+check(VagrantMapsDB.wireframeMap == false and wireframeMapButton and not wireframeMapButton.shown,
     "wireframe map: off by default, its zone map button hidden")
 
 -- On: the button left of the zone map's close button, the letter W by default.
-WayfarerMapDB.wireframeMap = true
+VagrantMapsDB.wireframeMap = true
 harness.addon.RefreshWireframeMap()
 local buttonPoint, buttonRelative, buttonRelativePoint = wireframeMapButton:GetPoint(1)
 local buttonLetter = wireframeMapButton.fontStrings[1]
@@ -891,7 +891,7 @@ wireframeMapButton.scripts.OnDragStop(wireframeMapButton)
 wireframeMapButton.scripts.OnClick(wireframeMapButton)
 local movedPoint, movedRelative, movedRelativePoint, movedX, movedY = wireframeMapButton:GetPoint(1)
 check(movedPoint == "TOPLEFT" and movedRelative == zoneMap and movedRelativePoint == "TOPLEFT" and movedX == 50 and movedY == -40
-    and WayfarerMapDB.wireframeMapButtonX == 50 and WayfarerMapDB.wireframeMapButtonY == -40 and not WayfarerMapDB.wireframeMapOpen,
+    and VagrantMapsDB.wireframeMapButtonX == 50 and VagrantMapsDB.wireframeMapButtonY == -40 and not VagrantMapsDB.wireframeMapOpen,
     "wireframe map: dragged, the button stays where dropped, the wireframe map not opened")
 wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
 wireframeMapButton.scripts.OnDragStart(wireframeMapButton)
@@ -916,11 +916,11 @@ local outlineFiles, outlineFlat = 0, 0
 for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("WayfarerMap_Wireframe\\Media\\Zone1413_outline_", 1, true) then outlineFiles = outlineFiles + 1 end
+        if texture.shown and file and file:find("VagrantMaps_Wireframe\\Media\\Zone1413_outline_", 1, true) then outlineFiles = outlineFiles + 1 end
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[4] == 0 then outlineFlat = outlineFlat + 1 end
     end
 end
-check(wireframeMapFrame.shown and not zoneMap.shown and WayfarerMapDB.wireframeMapOpen == true,
+check(wireframeMapFrame.shown and not zoneMap.shown and VagrantMapsDB.wireframeMapOpen == true,
     "wireframe map: the button opens it and closes the zone map")
 check(outlineFiles == 34 and outlineFlat == 1, "wireframe map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
 check(wireframeMapFrame.backButton.shown, "wireframe map: its Zone map button shows above it")
@@ -967,23 +967,23 @@ wireframeMapFrame.scripts.OnUpdate()
 -- Zoom keys: Alt + mouse wheel bound once at login, where free; each step 1.25x, held in 350-2800 yards.
 harness.bindings["ALT-MOUSEWHEELDOWN"] = "SOMETHING_ELSE"
 harness.fire("PLAYER_LOGIN")
-check(harness.bindings["ALT-MOUSEWHEELUP"] == "WAYFARERMAP_WIREFRAMEMAP_ZOOMIN"
+check(harness.bindings["ALT-MOUSEWHEELUP"] == "VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN"
     and harness.bindings["ALT-MOUSEWHEELDOWN"] == "SOMETHING_ELSE" and harness.bindingSaves == 1
-    and WayfarerMapDB.wireframeMapZoomKeysBound,
+    and VagrantMapsDB.wireframeMapZoomKeysBound,
     "wireframe map: Alt + wheel up bound to zoom in; a key the game already uses left alone")
 harness.bindings["ALT-MOUSEWHEELUP"] = nil
 harness.fire("PLAYER_LOGIN")
 check(harness.bindings["ALT-MOUSEWHEELUP"] == nil and harness.bindingSaves == 1,
     "wireframe map: bound only once; a key the player cleared stays cleared")
 harness.bindings["ALT-MOUSEWHEELDOWN"] = nil
-check(WayfarerMapDB.wireframeMapYards == 1400, "wireframe map: 1400 yards across by default")
-WayfarerMap_ZoomWireframeMap(1)
-check(math.abs(WayfarerMapDB.wireframeMapYards - 1120) < 1e-6, "wireframe map: zoom in, 1.25x closer")
-for _ = 1, 20 do WayfarerMap_ZoomWireframeMap(-1) end
-check(WayfarerMapDB.wireframeMapYards == 2800, "wireframe map: zoom out stops at 2800 yards")
-for _ = 1, 20 do WayfarerMap_ZoomWireframeMap(1) end
-check(WayfarerMapDB.wireframeMapYards == 350, "wireframe map: zoom in stops at 350 yards")
-WayfarerMapDB.wireframeMapYards = 1400
+check(VagrantMapsDB.wireframeMapYards == 1400, "wireframe map: 1400 yards across by default")
+VagrantMaps_ZoomWireframeMap(1)
+check(math.abs(VagrantMapsDB.wireframeMapYards - 1120) < 1e-6, "wireframe map: zoom in, 1.25x closer")
+for _ = 1, 20 do VagrantMaps_ZoomWireframeMap(-1) end
+check(VagrantMapsDB.wireframeMapYards == 2800, "wireframe map: zoom out stops at 2800 yards")
+for _ = 1, 20 do VagrantMaps_ZoomWireframeMap(1) end
+check(VagrantMapsDB.wireframeMapYards == 350, "wireframe map: zoom in stops at 350 yards")
+VagrantMapsDB.wireframeMapYards = 1400
 
 -- The same pins as the minimap: a cave and a dungeon over the outlines, cut by the round view.
 barrens.caves = { { row = 10, column = 20, angle = 90 } }
@@ -1009,7 +1009,7 @@ wireframeMapFrame.scripts.OnUpdate()
 
 -- Shift+M opens the zone map: the wireframe map gives way.
 BattlefieldMap_ToggleUI()
-check(zoneMap.shown and not wireframeMapFrame.shown and WayfarerMapDB.wireframeMapOpen == nil and not wireframeMapFrame.backButton.shown,
+check(zoneMap.shown and not wireframeMapFrame.shown and VagrantMapsDB.wireframeMapOpen == nil and not wireframeMapFrame.backButton.shown,
     "wireframe map: Shift+M closes it")
 
 -- Its Zone map button switches back.
@@ -1018,13 +1018,13 @@ wireframeMapFrame.backButton.scripts.OnClick()
 check(zoneMap.shown and not wireframeMapFrame.shown, "wireframe map: its Zone map button brings the zone map back")
 
 -- The Wireframe map arrow slider.
-WayfarerMapDB.wireframeMapArrowSize = 48
+VagrantMapsDB.wireframeMapArrowSize = 48
 harness.addon.RefreshWireframeMap()
 check(wireframeMapFrame.arrow.width == 48, "wireframe map: the arrow slider sizes the arrow")
 
 -- Off: no button, no wireframe map.
 wireframeMapButton.scripts.OnClick(wireframeMapButton)
-WayfarerMapDB.wireframeMap = false
+VagrantMapsDB.wireframeMap = false
 harness.addon.RefreshWireframeMap()
 check(not wireframeMapButton.shown and not wireframeMapFrame.shown, "wireframe map: off, button and wireframe map hidden")
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
@@ -1038,18 +1038,18 @@ local function settingsRow(label, kind)
     end
 end
 local barrensZone = addon.walkMapZones[1413]
-check(barrensZone.tilePath == "Interface\\AddOns\\WayfarerMap_Data\\Media\\Zone1413_"
-    and barrensZone.caveTilePath == "Interface\\AddOns\\WayfarerMap_Caves\\Media\\Zone1413_"
-    and barrensZone.buildingTilePath == "Interface\\AddOns\\WayfarerMap_Buildings\\Media\\Zone1413_"
-    and barrensZone.outlineTilePath == "Interface\\AddOns\\WayfarerMap_Wireframe\\Media\\Zone1413_"
-    and barrensZone.climbTilePath == "Interface\\AddOns\\WayfarerMap_Climb\\Media\\Zone1413_",
+check(barrensZone.tilePath == "Interface\\AddOns\\VagrantMaps_Data\\Media\\Zone1413_"
+    and barrensZone.caveTilePath == "Interface\\AddOns\\VagrantMaps_Caves\\Media\\Zone1413_"
+    and barrensZone.buildingTilePath == "Interface\\AddOns\\VagrantMaps_Buildings\\Media\\Zone1413_"
+    and barrensZone.outlineTilePath == "Interface\\AddOns\\VagrantMaps_Wireframe\\Media\\Zone1413_"
+    and barrensZone.climbTilePath == "Interface\\AddOns\\VagrantMaps_Climb\\Media\\Zone1413_",
     "packs: each pack's pictures path in its own zone field")
 check(settingsRow("Cave inside", "slider") and settingsRow("Climb paths", "checkbox") and settingsRow("Wireframe map", "checkbox")
     and not settingsRow("Cave insides", "button"), "packs: all installed, every row and no Get the addon button")
 
 -- Caves missing, Climb of another format: their fields and rows left out, a Get the addon and an Update button.
-local installedPacks = WayfarerMapPacks
-WayfarerMapPacks = { Data = installedPacks.Data, Buildings = installedPacks.Buildings, Wireframe = installedPacks.Wireframe,
+local installedPacks = VagrantMapsPacks
+VagrantMapsPacks = { Data = installedPacks.Data, Buildings = installedPacks.Buildings, Wireframe = installedPacks.Wireframe,
     Climb = setmetatable({ formatVersion = addon.DATA_FORMAT + 1 }, { __index = installedPacks.Climb }) }
 addon.LoadPacks()
 harness.settingsRows, addon.category = {}, nil
@@ -1065,22 +1065,22 @@ check(not settingsRow("Cave inside", "slider") and not settingsRow("Climb paths"
     "packs: their rows left out, Get the addon for the missing one, Update for the outdated one")
 
 -- No Data pack: no zones at all (the other packs only add to its zones).
-WayfarerMapPacks = { Caves = installedPacks.Caves }
+VagrantMapsPacks = { Caves = installedPacks.Caves }
 addon.LoadPacks()
 check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
-WayfarerMapPacks = installedPacks
+VagrantMapsPacks = installedPacks
 addon.LoadPacks()
 
--- Settings pages: with Shared off, each map's page holds its own pins, icons and lines; the Wayfarer Map page
--- none. With Shared on, once each page is drawn again: the Wayfarer Map page holds the shared ones, the maps none.
+-- Settings pages: with Shared off, each map's page holds its own pins, icons and lines; the Vagrant Maps page
+-- none. With Shared on, once each page is drawn again: the Vagrant Maps page holds the shared ones, the maps none.
 local function pageRow(pageName, label)
     for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
         if row.label == label then return row end
     end
 end
 local function drawPage(pageName) SettingsPanel:SetCurrentLayout(harness.settingsPages[pageName]) end
-WayfarerMapDB.sharedSettings = false
-for _, pageName in ipairs({ "Wayfarer Map", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
+VagrantMapsDB.sharedSettings = false
+for _, pageName in ipairs({ "Vagrant Maps", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
 -- Without QuestieDB, Quest givers is a button offering it.
 local giversButton = pageRow("Zone map", "Quest givers")
 check(giversButton and giversButton.kind == "button" and giversButton.buttonText == "Get the addon",
@@ -1159,22 +1159,22 @@ check(giverNames(1411) == "Grunt: After Done or Open" and giverNames(1412) == ""
 harness.questsDone[1], harness.questsInLog[7] = nil, nil
 local minimapPins, zoneMapGrain = pageRow("Minimap", "Dungeon pins"), pageRow("Zone map", "Map grain")
 check(minimapPins and minimapPins.setting.variableTable == mapSettings.minimap
-    and minimapPins.setting.variableName == "WayfarerMap_minimap_dungeonPins"
+    and minimapPins.setting.variableName == "VagrantMaps_minimap_dungeonPins"
     and zoneMapGrain and zoneMapGrain.setting.variableTable == mapSettings.zoneMap
     and pageRow("Wireframe map", "Icons") and not pageRow("Wireframe map", "Climb paths")
-    and not pageRow("Wayfarer Map", "Dungeon pins") and pageRow("Wayfarer Map", "Shared settings")
+    and not pageRow("Vagrant Maps", "Dungeon pins") and pageRow("Vagrant Maps", "Shared settings")
     and pageRow("Minimap", "Cave inside") and pageRow("Zone map", "Cave look") and pageRow("Zone map", "Lock"),
     "settings pages: Shared off, each map's page has its own rows")
 check(addon.MapSettings("zoneMap") == mapSettings.zoneMap, "map settings: Shared off, a map reads its own")
-WayfarerMapDB.sharedSettings = true
+VagrantMapsDB.sharedSettings = true
 check(pageRow("Minimap", "Dungeon pins"), "settings pages: a page on screen keeps its rows until drawn again")
-for _, pageName in ipairs({ "Wayfarer Map", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
-local sharedPins = pageRow("Wayfarer Map", "Dungeon pins")
-check(sharedPins and sharedPins.setting.variableTable == WayfarerMapDB and pageRow("Wayfarer Map", "Climb paths")
+for _, pageName in ipairs({ "Vagrant Maps", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
+local sharedPins = pageRow("Vagrant Maps", "Dungeon pins")
+check(sharedPins and sharedPins.setting.variableTable == VagrantMapsDB and pageRow("Vagrant Maps", "Climb paths")
     and not pageRow("Minimap", "Dungeon pins") and not pageRow("Zone map", "Map grain")
     and not pageRow("Wireframe map", "Icons") and pageRow("Minimap", "On the minimap"),
-    "settings pages: Shared on, the shared rows on the Wayfarer Map page, none on the maps' pages")
-check(addon.MapSettings("zoneMap") == WayfarerMapDB, "map settings: Shared on, every map reads the shared ones")
+    "settings pages: Shared on, the shared rows on the Vagrant Maps page, none on the maps' pages")
+check(addon.MapSettings("zoneMap") == VagrantMapsDB, "map settings: Shared on, every map reads the shared ones")
 
 -- Quests on the zone map: off by default, nothing added; each setting adds the game's own providers, with the
 -- pin levels they need placed once.
@@ -1185,10 +1185,10 @@ local function zoneMapMixins()
     end
     return table.concat(names, " ")
 end
-check(WayfarerMapDB.zoneMapQuests == false and WayfarerMapDB.zoneMapWaypoints == false and zoneMapMixins() == ""
+check(VagrantMapsDB.zoneMapQuests == false and VagrantMapsDB.zoneMapWaypoints == false and zoneMapMixins() == ""
     and #zoneMap.levelsManager.inserted == 0, "zone map quests: off by default, no providers added")
 zoneMap:Show()
-WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapWaypoints = true, true
+VagrantMapsDB.zoneMapQuests, VagrantMapsDB.zoneMapWaypoints = true, true
 addon.RefreshZoneMapQuests()
 local questProvider = zoneMap.dataProviders[#zoneMap.dataProviders - 2]
 check(questProvider.mixinName == "QuestDataProviderMixin" and questProvider.shownCount == 1 and questProvider.refreshCount == 1,
@@ -1198,13 +1198,13 @@ check(zoneMapMixins() == "QuestDataProviderMixin WaypointLocationDataProviderMix
     and #zoneMap.levelsManager.inserted == 7 and levels.PIN_FRAME_LEVEL_ACTIVE_QUEST.range == 25
     and levels.PIN_FRAME_LEVEL_QUEST_OFFER.range == 10,
     "zone map quests: Quests and Waypoints on, their providers added and the quest pin levels placed")
-WayfarerMapDB.zoneMapQuests, WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers = false, true, true
+VagrantMapsDB.zoneMapQuests, VagrantMapsDB.zoneMapQuestAreas, VagrantMapsDB.zoneMapQuestGivers = false, true, true
 addon.RefreshZoneMapQuests()
 check(zoneMapMixins() == "WaypointLocationDataProviderMixin SuperTrackWaypointDataProviderMixin QuestBlobDataProviderMixin"
     and zoneMap.dataProviders[#zoneMap.dataProviders].RefreshAllData == addon.QuestGiverDataProviderMixin.RefreshAllData
     and #zoneMap.levelsManager.inserted == 7,
     "zone map quests: Quests off removes its provider, Quest areas and Quest givers add theirs, the levels placed once")
-WayfarerMapDB.zoneMapQuestAreas, WayfarerMapDB.zoneMapQuestGivers, WayfarerMapDB.zoneMapWaypoints = false, false, false
+VagrantMapsDB.zoneMapQuestAreas, VagrantMapsDB.zoneMapQuestGivers, VagrantMapsDB.zoneMapWaypoints = false, false, false
 addon.RefreshZoneMapQuests()
 check(#zoneMap.dataProviders == 1, "zone map quests: all off, none left but the walk map")
 local function leftovers(callbacks)
@@ -1223,7 +1223,7 @@ check(pageRow("Zone map", "Quests") and pageRow("Zone map", "Quest areas") and p
 
 -- Quest givers on the open zone map: a pin for each, redrawn when a quest is taken.
 zoneMap.ScrollContainer.mapID = 1411
-WayfarerMapDB.zoneMapQuestGivers = true
+VagrantMapsDB.zoneMapQuestGivers = true
 addon.RefreshZoneMapQuests()
 local giverProvider = zoneMap.dataProviders[#zoneMap.dataProviders]
 local firstPin = zoneMap.questGiverPins[1]
@@ -1237,7 +1237,7 @@ firstPin = zoneMap.questGiverPins[1]
 firstPin:OnMouseEnter()
 check(GameTooltip.shown, "quest givers: hovering a pin shows the giver and its quests")
 firstPin:OnMouseLeave()
-WayfarerMapDB.zoneMapQuestGivers = false
+VagrantMapsDB.zoneMapQuestGivers = false
 addon.RefreshZoneMapQuests()
 check(#zoneMap.dataProviders == 1 and not giverProvider.events.QUEST_ACCEPTED,
     "quest givers: off, its provider removed and its events let go")

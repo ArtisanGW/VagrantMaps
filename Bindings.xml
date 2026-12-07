@@ -1,9 +1,9 @@
 <!-- Keys for the wireframe map, in Options > Key Bindings > AddOns (WireframeMap.lua). -->
 <Bindings>
-	<Binding name="WAYFARERMAP_WIREFRAMEMAP_ZOOMIN" header="WAYFARERMAP" category="ADDONS">
-		WayfarerMap_ZoomWireframeMap(1)
+	<Binding name="VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN" header="VAGRANTMAPS" category="ADDONS">
+		VagrantMaps_ZoomWireframeMap(1)
 	</Binding>
-	<Binding name="WAYFARERMAP_WIREFRAMEMAP_ZOOMOUT" category="ADDONS">
-		WayfarerMap_ZoomWireframeMap(-1)
+	<Binding name="VAGRANTMAPS_WIREFRAMEMAP_ZOOMOUT" category="ADDONS">
+		VagrantMaps_ZoomWireframeMap(-1)
 	</Binding>
 </Bindings>

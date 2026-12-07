@@ -1,11 +1,11 @@
-# Wayfarer Map
+# Vagrant Maps
 
 A hand-painted watercolor map of the ground you can walk on, over the minimap and the zone map
 (Shift+M), with dungeon and raid pins. Split out of Wayfarer UI (its walk map).
 
-## Settings (Options > AddOns > Map > Wayfarer Map, `/wfmp`)
+## Settings (Options > AddOns > Map > Vagrant Maps, `/vmap`)
 
-Wayfarer Map page:
+Vagrant Maps page:
 - Walk map: the painted map over the minimap and the zone map (off by default)
 - Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
@@ -14,7 +14,7 @@ Wayfarer Map page:
 - Shared settings: one set of pins, icons and lines for every map, on this page (off by default: each map
   sets its own on its page, starting from the same values). The pages change once Options is opened again.
 
-Each map's pins, icons and lines (on its own page, or on the Wayfarer Map page with Shared settings on):
+Each map's pins, icons and lines (on its own page, or on the Vagrant Maps page with Shared settings on):
 - Dungeon pins: the dungeon and raid entrances
 - Cooking fires: the cooking fires you have stood near (learned as you play: the game only says when one
   is in range), and your own campfire while it burns
@@ -50,20 +50,20 @@ Wireframe map page:
 - Wireframe map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style
   outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches back (off by default)
 - Arrow size: the size of your arrow on the wireframe map (16-64 px, 40 by default)
-- Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Wayfarer Map, set once where the
+- Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Vagrant Maps, set once where the
   game leaves those keys free); standing still, Alt + left drag moves around the zone, walking recenters
 
 ## Where the pictures come from
 
-The pictures ship apart from the code, in data packs: one addon folder per feature (`WayfarerMap_Data`,
-`_Caves`, `_Buildings`, `_Wireframe`, `_Climb`), in the private repo `Addons_Private/WayfarerMapData` (their
-Lua only: the .blp pictures are never in git). Each pack's `Pack.lua` registers it in `WayfarerMapPacks`;
+The pictures ship apart from the code, in data packs: one addon folder per feature (`VagrantMaps_Data`,
+`_Caves`, `_Buildings`, `_Wireframe`, `_Climb`), in the private repo `Addons_Private/VagrantMapsData` (their
+Lua only: the .blp pictures are never in git). Each pack's `Pack.lua` registers it in `VagrantMapsPacks`;
 `Code/Packs.lua` merges them at login, and a missing pack only leaves its feature out (its settings row shows
 "Get the addon").
 
-DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_wayfarermap.py <uiMapID>`
+DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_vagrantmaps.py <uiMapID>`
 cuts it into .blp tiles in the packs' `Media` folders and writes each pack's `Zones/Zone<uiMapID>.lua`
-(`wayfarermap_packs.py` sorts the fields and pictures into the packs): where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
+(`vagrantmaps_packs.py` sorts the fields and pictures into the packs): where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
 `Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor and its flight masters:
 `Zone<uiMapID>_building<n>_<floor>_<look>`, painted_building_insides.py), and the free
 map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.

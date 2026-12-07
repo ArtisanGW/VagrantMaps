@@ -15,7 +15,7 @@ addon.QuestGivers = QuestGivers
 
 -- The LibQuestieDB API version this file is written for.
 local QUESTIEDB_CONTRACT = 5
-local PIN_TEMPLATE = "WayfarerMapQuestGiverPinTemplate"
+local PIN_TEMPLATE = "VagrantMapsQuestGiverPinTemplate"
 local TRIVIAL_ALPHA = 0.5
 
 local questieDB        -- LibQuestieDB once it agrees to QUESTIEDB_CONTRACT
@@ -192,21 +192,21 @@ function QuestGivers.OnMap(uiMapID)
 end
 
 -- The pin: the game's quest offer "!" (QuestOfferDataProvider.lua's atlas), the giver and its quests on hover.
-WayfarerMapQuestGiverPinMixin = CreateFromMixins(MapCanvasPinMixin)
+VagrantMapsQuestGiverPinMixin = CreateFromMixins(MapCanvasPinMixin)
 
-function WayfarerMapQuestGiverPinMixin:OnLoad()
+function VagrantMapsQuestGiverPinMixin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_QUEST_OFFER")
     self:SetScalingLimits(1, 1.0, 1.2)
 end
 
-function WayfarerMapQuestGiverPinMixin:OnAcquired(giver)
+function VagrantMapsQuestGiverPinMixin:OnAcquired(giver)
     self.giver = giver
     self.Icon:SetAtlas("QuestNormal")
     self:SetAlpha(giver.trivial and TRIVIAL_ALPHA or 1)
     self:SetPosition(giver.x, giver.y)
 end
 
-function WayfarerMapQuestGiverPinMixin:OnMouseEnter()
+function VagrantMapsQuestGiverPinMixin:OnMouseEnter()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.giver.name or "")
     for _, quest in ipairs(self.giver.quests) do
@@ -216,7 +216,7 @@ function WayfarerMapQuestGiverPinMixin:OnMouseEnter()
     GameTooltip:Show()
 end
 
-function WayfarerMapQuestGiverPinMixin:OnMouseLeave()
+function VagrantMapsQuestGiverPinMixin:OnMouseLeave()
     GameTooltip:Hide()
 end
 
