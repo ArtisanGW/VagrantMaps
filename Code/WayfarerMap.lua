@@ -22,8 +22,8 @@ local DEFAULTS = {
     caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
-    -- buildingViewLook 1: Parchment, buildingLook 1: Cutaway, the first of WalkMap.lua's building looks.
-    buildingViewLook = 1, buildingLook = 1,
+    -- buildingViewLook 1: Parchment, the first of WalkMap.lua's in-building views.
+    buildingViewLook = 1,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
@@ -84,6 +84,12 @@ local function MoveFreeMapSettings()
         if key:match("^freeMap") then settings[key] = nil end
     end
     settings.wireframeMapIcon = nil
+    -- Building looks cut on 2026-12-07: the zone map's Building look slider is gone, and an in-building view
+    -- past the ones left (Lamplit) goes back to the first.
+    settings.buildingLook = nil
+    if settings.buildingViewLook and not addon.BUILDING_VIEW_LOOKS[settings.buildingViewLook] then
+        settings.buildingViewLook = nil
+    end
 end
 
 local eventFrame = CreateFrame("Frame")

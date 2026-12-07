@@ -7,11 +7,14 @@ local function check(condition, message)
 end
 
 -- Saved before the free map became the wireframe map: its choices carry over, the old keys go.
-WayfarerMapDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11 }
+-- Saved before the building looks were cut: Lamplit (3) back to Parchment, the zone map's Building look gone.
+WayfarerMapDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11, buildingViewLook = 3, buildingLook = 3 }
 harness.load()
 check(WayfarerMapDB.wireframeMap == false and WayfarerMapDB.wireframeMapArrowSize == 52
     and WayfarerMapDB.freeMap == nil and WayfarerMapDB.freeMapArrowSize == nil and WayfarerMapDB.freeMapIcon == nil,
     "settings: the free map's saved choices move to the wireframe map")
+check(WayfarerMapDB.buildingViewLook == 1 and WayfarerMapDB.buildingLook == nil,
+    "settings: a cut building look goes back to Parchment, the zone map's Building look is dropped")
 WayfarerMapDB.wireframeMapArrowSize = 40
 
 -- Shared settings off by default, each map's own settings filled from the top level ones (the choices made
@@ -741,12 +744,6 @@ harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 local planShown = shownBuildingInsides()
 check(#planShown == 1 and planShown[1] == "building3_ground_cutaway", "building insides: zone map, inside, the Cutaway look")
-WayfarerMapDB.buildingLook = 3
-harness.now = harness.now + 1
-zoneLayer.scripts.OnUpdate(zoneLayer, 1)
-planShown = shownBuildingInsides()
-check(#planShown == 1 and planShown[1] == "building3_ground_roof", "building insides: zone map, the Building look slider picks Roof")
-WayfarerMapDB.buildingLook = 1
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()
