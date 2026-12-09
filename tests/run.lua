@@ -1405,8 +1405,29 @@ for _, passage in ipairs({ false, true }) do
     check(passage == (#views == 1 and views[1].alpha > 0),
         "passage: outdoors to the game, its view " .. (passage and "shows" or "stays off for a cave"))
 end
-passageZone.caveInsides = passageShipped
+-- A passage the game announces by name shows without the Tunnels setting while that name is the subzone.
 VagrantMapsDB.tunnelViews = false
+for _, announced in ipairs({ false, true }) do
+    harness.subZone = announced and "Cleft of Shadow" or "Valley of Strength"
+    passageZone.caveInsides = {}
+    for _ = 1, 3 do walkOverlay.scripts.OnUpdate(walkOverlay, 0.2) end
+    passageZone.caveInsides = { { index = 7, row = passageRow - 50, column = passageColumn - 60, size = 256,
+        floorTop = passageRow - 20, floorLeft = passageColumn - 20, floorBottom = passageRow + 20,
+        floorRight = passageColumn + 20, passage = true, subZone = "Cleft of Shadow", exits = {} } }
+    for _ = 1, 5 do walkOverlay.scripts.OnUpdate(walkOverlay, 0.2) end
+    local shown = false
+    for _, frame in ipairs(harness.frames) do
+        if insideWalkOverlay(frame) then
+            for _, texture in ipairs(frame.textures) do
+                local file = rawget(texture, "texture")
+                if texture.shown and file and file:find("Zone1413_cave7_", 1, true) then shown = true end
+            end
+        end
+    end
+    check(shown == announced, "passage: " .. (announced and "the subzone is its name, it shows without Tunnels" or "another subzone, Tunnels off, it stays off"))
+end
+harness.subZone = nil
+passageZone.caveInsides = passageShipped
 
 if failures > 0 then
     print(failures .. " test(s) failed")
