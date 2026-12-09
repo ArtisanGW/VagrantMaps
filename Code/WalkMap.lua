@@ -840,7 +840,8 @@ local function Follow(_, elapsed)
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade)) end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
-    local exits = shownInside and shownInside.exits or {}
+    -- A passage (a tunnel) has no cave exit pins: it is a street under a roof.
+    local exits = shownInside and not shownInside.passage and shownInside.exits or {}
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
         if not caveExit then

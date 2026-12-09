@@ -1391,7 +1391,8 @@ local passageShipped = passageZone.caveInsides
 for _, passage in ipairs({ false, true }) do
     passageZone.caveInsides = { { index = 7, row = passageRow - 50, column = passageColumn - 60, size = 256,
         floorTop = passageRow - 20, floorLeft = passageColumn - 20, floorBottom = passageRow + 20,
-        floorRight = passageColumn + 20, passage = passage, exits = {} } }
+        floorRight = passageColumn + 20, passage = passage,
+        exits = { { row = passageRow + 18, column = passageColumn, angle = 90 } } } }
     for _ = 1, 5 do walkOverlay.scripts.OnUpdate(walkOverlay, 0.2) end
     local views = {}
     for _, frame in ipairs(harness.frames) do
@@ -1404,6 +1405,7 @@ for _, passage in ipairs({ false, true }) do
     end
     check(passage == (#views == 1 and views[1].alpha > 0),
         "passage: outdoors to the game, its view " .. (passage and "shows" or "stays off for a cave"))
+    if passage then check(#shownCaveExits() == 0, "passage: a tunnel shows no cave exit pin") end
 end
 -- A passage the game announces by name shows without the Tunnels setting while that name is the subzone.
 VagrantMapsDB.tunnelViews = false
