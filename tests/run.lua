@@ -691,9 +691,15 @@ check(harness.superTrack.questID == 77, "building floors: leaving after that, th
 
 -- No map asks for the floor any more (the player's spot unknown, the minimap view hidden): the tracking
 -- goes back after half a second.
-local flightFloorFrame
+-- The frames that watch for that (FlightFloor.lua, DungeonPosition.lua): no parent, no events, an OnUpdate.
+local unaskedWatches = {}
 for _, frame in ipairs(harness.frames) do
-    if frame.events and frame.events.SUPER_TRACKING_CHANGED and frame.scripts.OnUpdate then flightFloorFrame = frame end
+    if not rawget(frame, "parent") and not next(frame.events) and frame.scripts.OnUpdate then
+        unaskedWatches[#unaskedWatches + 1] = frame
+    end
+end
+local function watchUnasked(seconds)
+    for _, watch in ipairs(unaskedWatches) do watch.scripts.OnUpdate(watch, seconds) end
 end
 harness.superTrack = { questID = 840 }
 harness.indoors = false
@@ -703,10 +709,10 @@ stepMinimap(0.1)
 local shippedPosition = harness.mapPosition
 harness.mapPosition = nil
 stepMinimap(0.2)
-flightFloorFrame.scripts.OnUpdate(flightFloorFrame, 0.2)
+watchUnasked(0.2)
 check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode, "building floors: unasked 0.2 s, still tracked")
 stepMinimap(0.4)
-flightFloorFrame.scripts.OnUpdate(flightFloorFrame, 0.4)
+watchUnasked(0.4)
 check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil,
     "building floors: no map asking for half a second, the quest tracked again")
 harness.mapPosition = shippedPosition
@@ -1283,13 +1289,14 @@ check(not settingsRow("Cave inside", "slider") and not settingsRow("Climb paths"
     and settingsRow("Building inside", "slider") and caveButton and caveButton.buttonText == "Get the addon"
     and climbButton and climbButton.buttonText == "Update",
     "packs: their rows left out, Get the addon for the missing one, Update for the outdated one")
--- The Data pack has its own CurseForge page; every other pack ships in the Extras project.
+-- The Data and Dungeons packs ship in the Data project; every other pack in the Extras project.
 local packLinksRight = true
 for _, info in ipairs(addon.PACKS) do
-    local page = info.name == "Data" and "vagrant-maps-data" or "vagrant-maps-extras"
+    local inData = info.name == "Data" or info.name == "Dungeons"
+    local page = inData and "vagrant-maps-data" or "vagrant-maps-extras"
     if info.link ~= "https://www.curseforge.com/wow/addons/" .. page then packLinksRight = false end
 end
-check(packLinksRight, "packs: the Data pack links to its page, the others to the Extras page")
+check(packLinksRight, "packs: the Data and Dungeons packs link to the Data page, the others to the Extras page")
 
 -- No Data pack: no zones at all (the other packs only add to its zones).
 VagrantMapsPacks = { Caves = installedPacks.Caves }
@@ -1457,6 +1464,96 @@ for _, announced in ipairs({ false, true }) do
 end
 harness.subZone = nil
 passageZone.caveInsides = passageShipped
+
+-- Dungeon insides: off by default; on, inside a dungeon of the Dungeons pack, the flight masters tracked in turn,
+-- the spot their distances fit gives the floor, drawn as a zone in the Dungeon look.
+local function dungeonFloor(id, top)
+    return { id = id, cellSize = 0.4, worldTop = 0, firstRow = 100, firstColumn = -650, width = 300, height = 300,
+        tileSize = 256, tileRows = 2, tileColumns = 2, flat = { plan = "1_1", lamplit = "" },
+        boxes = { { -160, 140, top - 20, -40, 260, top } },
+        tilePrefix = "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor" .. id .. "_" }
+end
+local ragefire = harness.addon.dungeonInstances[389]
+check(ragefire and ragefire.floors[1].id == 213 and #ragefire.floors[1].boxes > 0
+    and ragefire.floors[1].tilePrefix == "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor213_",
+    "dungeon insides: the Dungeons pack's Ragefire Chasm, its floor's boxes and pictures path")
+harness.addon.dungeonInstances = { [389] = { floors = { dungeonFloor(9001, -40), dungeonFloor(9002, -10) } } }
+-- The masters' spots (DungeonPosition.lua MASTERS).
+local masterSpots = { [6] = { -4821.78, -1155.44, 502.21 }, [61] = { 2302.39, -2524.55, 104.4 },
+    [79] = { -6113.82, -1142.7, -187.63 }, [31] = { -4491.88, -775.89, -39.52 },
+    [52] = { 6799.24, -4742.44, 701.5 }, [75] = { -6554.93, -1100.05, 309.57 } }
+local dungeonSpot = { -100, 200, -50 }
+local function stepDungeon(frames)
+    for _ = 1, frames do
+        local master = harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and masterSpots[harness.superTrack.pinID]
+        harness.navigationDistance = master and math.sqrt((master[1] - dungeonSpot[1]) ^ 2
+            + (master[2] - dungeonSpot[2]) ^ 2 + (master[3] - dungeonSpot[3]) ^ 2)
+        stepMinimap(0.02)
+    end
+end
+local function shownDungeonTiles(prefix)
+    local count = 0
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find(prefix, 1, true) then count = count + 1 end
+        end
+    end
+    return count
+end
+harness.superTrack = { questID = 840 }
+harness.mapID, harness.instanceID = nil, 389
+stepDungeon(20)
+check(VagrantMapsDB.dungeonInsides == false and VagrantMapsDB.dungeonLook == 1 and harness.superTrack.questID == 840
+    and not walkView.shown, "dungeon insides: off by default, nothing tracked, the game minimap")
+VagrantMapsDB.dungeonInsides = true
+stepDungeon(1)
+check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and harness.superTrack.pinID == 6
+    and not walkView.shown, "dungeon insides: on, the first master tracked, the game minimap till the spot is known")
+stepDungeon(12)
+check(walkView.shown and shownDungeonTiles("Floor9001_plan_") == 3 and shownDungeonTiles("Floor9002_") == 0,
+    "dungeon insides: four masters' distances, the floor under the player in the plan look (its flat tile a color)")
+dungeonSpot = { -100, 200, -20 }
+stepDungeon(14)
+check(shownDungeonTiles("Floor9002_plan_") == 3 and shownDungeonTiles("Floor9001_") == 0,
+    "dungeon insides: up the stairs, the floor above")
+VagrantMapsDB.dungeonLook = 2
+stepDungeon(1)
+check(shownDungeonTiles("Floor9002_lamplit_") == 4, "dungeon insides: the Dungeon look slider, the lamplit tiles")
+
+-- The zone map: the whole floor and a dot for the player.
+local dungeonWatches = {}
+for _, frame in ipairs(harness.frames) do
+    if frame.parent == zoneMap and frame.scripts.OnUpdate and not frame.scripts.OnMouseDown then
+        dungeonWatches[#dungeonWatches + 1] = frame
+    end
+end
+for _, watch in ipairs(dungeonWatches) do watch.scripts.OnUpdate(watch, 0.02) end
+local dungeonDot
+for _, texture in ipairs(zoneLayer.textures) do
+    if texture.shown and texture.width == 12 and rawget(texture, "colorTexture") then dungeonDot = texture end
+end
+check(zoneLayer.shown and shownDungeonTiles("Floor9002_lamplit_") == 8 and dungeonDot,
+    "dungeon insides: the zone map shows the whole floor and the player's dot")
+
+-- Leaving: the quest tracked again, the game minimap.
+harness.instanceID = nil
+stepDungeon(1)
+check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and not walkView.shown,
+    "dungeon insides: leaving, the player's quest tracked again")
+
+-- The player tracks something else inside: theirs, the game minimap till they leave.
+harness.instanceID = 389
+stepDungeon(30)
+C_SuperTrack.SetSuperTrackedQuestID(77)
+stepDungeon(5)
+check(harness.superTrack.questID == 77 and not walkView.shown,
+    "dungeon insides: the player tracks a quest inside, it stays, the game minimap")
+harness.instanceID = nil
+stepDungeon(1)
+check(harness.superTrack.questID == 77, "dungeon insides: leaving after that, their quest left alone")
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonLook = false, 1
+harness.superTrack, harness.navigationDistance, harness.mapID = { questID = 0 }, nil, 1413
 
 if failures > 0 then
     print(failures .. " test(s) failed")

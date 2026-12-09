@@ -4,7 +4,9 @@
 -- VagrantMapsPacks: { formatVersion, mediaPath, zones = { [uiMapID] = the zone's fields this pack owns } }.
 -- At login (VagrantMaps.lua) the Data pack makes each zone of addon.walkMapZones and the others add their
 -- fields to it, with each pack's pictures path in the zone field the pack names (pathField): its Media
--- folder plus "Zone<uiMapID>_". A missing pack only leaves its feature out.
+-- folder plus "Zone<uiMapID>_". The Dungeons pack holds no zones: its dungeons (pack.dungeons, by the instance
+-- ID GetInstanceInfo gives) go to addon.dungeonInstances, each floor with its pictures path (tilePrefix: its
+-- Media folder plus "Floor<floorID>_"). A missing pack only leaves its feature out.
 local _, addon = ...
 
 -- The packs' format this code reads (vagrantmaps_packs.FORMAT_VERSION): a pack of another format is skipped.
@@ -12,12 +14,15 @@ addon.DATA_FORMAT = 1
 
 -- Each pack: its name in VagrantMapsPacks, its addon folder and title, the zone field its pictures path goes in,
 -- and its settings row's label, tooltip and page for the "Get the addon" button. The Data pack first: the
--- others add to its zones. The Data pack has its own CurseForge page; the other packs all ship in the
--- Vagrant Maps Extras project, so their buttons give that page.
+-- others add to its zones. The Data and Dungeons packs ship in the Vagrant Maps Data project; the other packs
+-- all ship in the Vagrant Maps Extras project, so their buttons give that page.
 addon.PACKS = {
     { name = "Data", title = "Vagrant Maps Data", pathField = "tilePath",
       label = "Painted map", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data",
       tooltip = "The painted map of each zone, with its dungeon, fire and cave pins. Vagrant Maps draws nothing without it." },
+    { name = "Dungeons", title = "Vagrant Maps Dungeons",
+      label = "Dungeon insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data",
+      tooltip = "The insides of dungeons and raids, floor by floor, in five painted looks." },
     { name = "Caves", title = "Vagrant Maps Caves", pathField = "caveTilePath",
       label = "Cave insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "The insides of caves, shown while you are in one." },
@@ -43,6 +48,7 @@ local packStates = {}
 function addon.LoadPacks()
     local registry = VagrantMapsPacks or {}
     local zones = {}
+    local instances = {}
     for _, info in ipairs(addon.PACKS) do
         local pack = registry[info.name]
         packStates[info.name] = nil
@@ -61,9 +67,16 @@ function addon.LoadPacks()
                     zone[info.pathField] = pack.mediaPath .. "Zone" .. mapID .. "_"
                 end
             end
+            for instanceID, instance in pairs(pack.dungeons or {}) do
+                for _, floor in ipairs(instance.floors) do
+                    floor.tilePrefix = pack.mediaPath .. "Floor" .. floor.id .. "_"
+                end
+                instances[instanceID] = instance
+            end
         end
     end
     addon.walkMapZones = zones
+    addon.dungeonInstances = instances
 end
 
 function addon.HasPack(name)

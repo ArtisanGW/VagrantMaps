@@ -14,13 +14,14 @@ All Rights Reserved
 
 Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in watercolor.
 
-**Needs [Vagrant Maps Data](https://www.curseforge.com/projects/1863070).** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures. It installs with the addon; without it nothing is drawn.
+**Needs [Vagrant Maps Data](https://www.curseforge.com/projects/1863070).** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures and the dungeon insides. It installs with the addon; without it nothing is drawn.
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
 - Painted minimap and zone map (Shift+M), and the world map (M) as an experimental option
 - Fog of war in watercolor washes
 - Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
+- Dungeon and raid insides, floor by floor, in five painted looks
 - Dungeon and raid pins, cooking fires, climb paths
 - Trees: green by default, or in their own colors with Colored Trees
 - Wireframe map of the ground you can walk on

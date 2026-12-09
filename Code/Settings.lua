@@ -1,7 +1,7 @@
 -- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
 -- move through them. /vmap and the addon compartment open them.
 -- The Vagrant Maps page holds what every map shares (the packs' Get the addon buttons, Walk map, Building
--- floors); a page per map (Minimap, Zone map, Wireframe map) holds that map's own. Each map has its own pins,
+-- floors, Dungeon insides); a page per map (Minimap, Zone map, Wireframe map) holds that map's own. Each map has its own pins,
 -- icons and lines (addon.MAP_SETTING_KEYS), unless Shared settings is on: then one set on the Vagrant Maps
 -- page serves every map.
 -- A page's rows follow Shared settings the next time the game draws the page (Options reopened, or the page
@@ -128,6 +128,15 @@ local function buildMainPage(category, layout)
         addRow(category, { key = "buildingFloors", label = "Building floors",
             tooltip = "Inside a building with floors, the maps show the floor you are on. While inside, it tracks a far flight master to know your height: your own tracking comes back when you leave. Off: the ground floor." },
             settings, "", addon.RefreshWalkMap)
+    end
+    if addon.HasPack("Dungeons") then
+        addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
+            tooltip = "Inside a dungeon or raid, the maps show its painted floor you are on (Redraw map on). While inside, it tracks far flight masters to know where you are: your own tracking comes back when you leave. Off: the game minimap." },
+            settings, "", addon.RefreshWalkMap)
+        addRow(category, { key = "dungeonLook", label = "Dungeon look",
+            tooltip = "How a dungeon's floor is painted: Parchment plan, Lamplit, Cutaway, Treasure map or Lantern.",
+            minimum = 1, maximum = #addon.DUNGEON_LOOKS, step = 1,
+            format = function(value) return addon.DUNGEON_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
     end
     addRow(category, { key = "sharedSettings", label = "Shared settings",
         tooltip = "One set of pins, icons and lines for every map, on this page. Off: each map sets its own on its page. The pages refresh once Options is opened again." },

@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: Vagrant Maps
-## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins. Works only with Vagrant Maps Data. Commands: /vmap.
+## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins and dungeon insides. Works only with Vagrant Maps Data. Commands: /vmap.
 ## Author: Artisan
 ## Version: @project-version@
 ## SavedVariables: VagrantMapsDB
 ## Category: Map
 ## Dependencies: VagrantMaps_Data
-## OptionalDeps: VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Wireframe, VagrantMaps_Climb, VagrantMaps_Trees
+## OptionalDeps: VagrantMaps_Dungeons, VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Wireframe, VagrantMaps_Climb, VagrantMaps_Trees
 ## IconTexture: Interface\AddOns\VagrantMaps\Code\Media\icon-64.png
 ## AddonCompartmentFunc: VagrantMaps_OnAddonCompartmentClick
 
@@ -14,7 +14,9 @@ Code/SettingsGroup.lua
 Code/VagrantMaps.lua
 Code/Packs.lua
 Code/Popup.lua
+Code/TrackingHold.lua
 Code/FlightFloor.lua
+Code/DungeonPosition.lua
 Code/WalkMap.lua
 Code/OpenMapLayer.lua
 Code/CookingFires.lua

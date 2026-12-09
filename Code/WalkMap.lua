@@ -41,6 +41,10 @@
 -- indoor picture, painted) and the zone map lays its floor plan over its roof. A
 -- building with floors shows the floor the player is on (FlightFloor.lua, Building
 -- floors checkbox), the ground floor while that isn't known.
+-- Dungeons (Dungeon insides checkbox, the Dungeons pack): inside a dungeon or raid the maps show the painted
+-- floor the player is on (DungeonPosition.lua), in the Dungeon look slider's look, drawn as a zone is. The game
+-- gives no facing there: the minimap stays north up with the game's own arrow; the zone map (and the world map,
+-- World map on) shows the whole floor with a dot for the player.
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -137,6 +141,18 @@ local BUILDING_VIEW_LOOKS = {
 }
 addon.BUILDING_VIEW_LOOKS = BUILDING_VIEW_LOOKS
 local BUILDING_ZONE_MAP_LOOK = { file = "cutaway" }
+-- The dungeon floor pictures (Floor<floorID>_<look>_<row>_<column>, DevTools export_dungeons.py; Fable's looks,
+-- 2026-12-09), one per Dungeon look slider step; surround: the color beyond the walls (painted_dungeons.LOOKS),
+-- drawn around the picture and for its flat tiles.
+local DUNGEON_LOOKS = {
+    { file = "plan", name = "Parchment plan", surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
+    { file = "lamplit", name = "Lamplit", surround = { red = 36 / 255, green = 26 / 255, blue = 22 / 255 } },
+    { file = "cutaway", name = "Cutaway", surround = { red = 150 / 255, green = 120 / 255, blue = 96 / 255 } },
+    { file = "treasure", name = "Treasure map", surround = { red = 222 / 255, green = 196 / 255, blue = 142 / 255 } },
+    { file = "lantern", name = "Lantern", surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
+}
+addon.DUNGEON_LOOKS = DUNGEON_LOOKS
+local DUNGEON_DOT_SIZE = 12
 -- The zone map stops at 4 wheel steps (about 1.4x); ours goes on, each step
 -- 1.5x, up to 10x the whole-zone view: close to the minimap's yards per pixel.
 local ZONE_MAP_ZOOM_STEP = 1.5
@@ -187,6 +203,7 @@ addon.ZoneWorldMap = ZoneWorldMap
 -- The player's world position in yards (x north, y west), from their spot on the zone's map. Where the game
 -- gives no spot on that map (a zone picked by place, ZoneByPlace), their own world position on its world map.
 local function PlayerWorld(zone, mapID)
+    if zone.dungeonFloor then return addon.DungeonPlayerWorld() end
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
     if not position then
         local worldX, worldY, _, worldMap = UnitPosition("player")
@@ -443,6 +460,10 @@ end
 -- the minimap's round mask, or nil; mapName: the map's own settings (MapSettings). Caves and fires go first,
 -- so a dungeon pin covers them at its door.
 local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask, mapName)
+    if zone.dungeonFloor then
+        for _, pin in ipairs(pins) do pin:Hide() end
+        return
+    end
     local settings = addon.MapSettings(mapName)
     local spots = {}
     local icons = PIN_ICONS[settings.iconStyle]
@@ -687,6 +708,10 @@ end
 -- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells.
 -- Used tiles are kept in neighborTiles; the rest are hidden.
 local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
+    if zone.dungeonFloor then
+        for _, tile in ipairs(neighborTiles) do tile:Hide() end
+        return
+    end
     local settings = addon.Settings()
     local worldMap = ZoneWorldMap(zoneID)
     local reach = NEIGHBOR_YARDS / zone.cellSize
@@ -746,7 +771,8 @@ local function InsideCovers(inside, column, row)
 end
 
 local function Follow(_, elapsed)
-    local zone, mapID = CurrentZone()
+    local zone, mapID = addon.DungeonZone()
+    if not zone then zone, mapID = CurrentZone() end
     local column, row
     if zone then column, row = PlayerCell(zone, mapID) end
     if not column then
@@ -869,9 +895,9 @@ local function Follow(_, elapsed)
         caveExit:Show()
     end
     for index = #exits + 1, #caveExits do caveExits[index]:Hide() end
-    local around = insideMinimap.surround
-    view.background:SetColorTexture(Lerp(BACKGROUND.red, around.red, outdoorFade),
-        Lerp(BACKGROUND.green, around.green, outdoorFade), Lerp(BACKGROUND.blue, around.blue, outdoorFade))
+    local around, ground = insideMinimap.surround, zone.surround or BACKGROUND
+    view.background:SetColorTexture(Lerp(ground.red, around.red, outdoorFade),
+        Lerp(ground.green, around.green, outdoorFade), Lerp(ground.blue, around.blue, outdoorFade))
     ApplyGrain(grainMinimap, canvas, "minimap")
     local facing = GetPlayerFacing()
     -- Our arrow shows only where the game's can't (no SetDrawGroundTextures); on a turned map it points up.
@@ -949,9 +975,8 @@ function zoneMapMixin:OnAdded(map)
     -- Hidden until RefreshAllData finds one of our zones: no following before the map is set.
     self.layer:Hide()
     if not self.isWorldMap then self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end) end
-    local background = self.layer:CreateTexture(nil, "BACKGROUND")
-    background:SetAllPoints(self.layer)
-    background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
+    self.background = self.layer:CreateTexture(nil, "BACKGROUND")
+    self.background:SetAllPoints(self.layer)
     -- The fog, over the whole picture (BORDER: above the tiles, below the discovered copies).
     self.explorableMask = self.layer:CreateMaskTexture()
     self.explorableMask:SetAllPoints(self.layer)
@@ -972,6 +997,17 @@ function zoneMapMixin:OnAdded(map)
     self.pins = {}
     self.grain = self.layer:CreateTexture(nil, "OVERLAY")
     self.inside = self.layer:CreateTexture(nil, "ARTWORK", nil, 2)
+    -- In a dungeon: the player's dot (the game draws none there), and a watch that shows the floor once it is known
+    -- and when it changes, whatever map the game set (it has none for the dungeon).
+    self.dot = self.layer:CreateTexture(nil, "OVERLAY", nil, 1)
+    self.dot:SetSize(DUNGEON_DOT_SIZE, DUNGEON_DOT_SIZE)
+    self.dot:SetColorTexture(1, 0.82, 0.25)
+    local dotMask = self.layer:CreateMaskTexture()
+    dotMask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    dotMask:SetAllPoints(self.dot)
+    self.dot:AddMaskTexture(dotMask)
+    self.watch = CreateFrame("Frame", nil, map)
+    self.watch:SetScript("OnUpdate", function() self:WatchDungeon() end)
 end
 
 -- A new area discovered while the zone map is open.
@@ -982,6 +1018,7 @@ end
 
 function zoneMapMixin:OnHide()
     self:UnregisterEvent("MAP_EXPLORATION_UPDATED")
+    self.dungeonMapID = nil
 end
 
 function zoneMapMixin:OnEvent(event)
@@ -1167,8 +1204,14 @@ end
 
 function zoneMapMixin:RefreshAllData()
     local map = self:GetMap()
-    local zone = Zones()[map:GetMapID()]
+    local dungeon, dungeonKey = addon.DungeonZone()
+    -- The dungeon on the map the zone map (or world map) showed when the floor came; another map browsed to shows as it is.
+    if dungeon and self.dungeonMapID and self.dungeonMapID ~= map:GetMapID() then dungeon = nil end
+    if dungeon then self.dungeonMapID = map:GetMapID() end
+    local zone = dungeon or Zones()[map:GetMapID()]
     local settings = addon.Settings()
+    self.dungeon, self.dungeonKey = nil, dungeonKey
+    self.dot:Hide()
     for _, tile in ipairs(self.tiles) do tile:Hide() end
     for _, tile in ipairs(self.climbTiles) do tile:Hide() end
     for _, slot in ipairs(self.exploredPieces) do
@@ -1183,6 +1226,11 @@ function zoneMapMixin:RefreshAllData()
         self.layer:Hide()
         return
     end
+    if dungeon then
+        self:ShowDungeon(dungeon, mapWidth, mapHeight)
+        return
+    end
+    self.background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local tileWidth, tileHeight = zone.tileSize * cellWidth * mapWidth, zone.tileSize * cellHeight * mapHeight
     local places = {}
@@ -1222,6 +1270,50 @@ function zoneMapMixin:RefreshAllData()
     self.layer:Show()
 end
 
+-- A dungeon floor (DungeonPosition.lua) on the zone map or world map: the whole floor fitted to the map, its
+-- surround color around it, no fog (the game keeps none for dungeons) and no pins.
+function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
+    local scale = math.min(mapWidth / zone.width, mapHeight / zone.height)
+    local left, top = (mapWidth - zone.width * scale) / 2, (mapHeight - zone.height * scale) / 2
+    local tileSide = zone.tileSize * scale
+    local index = 0
+    for tileRow = 0, zone.tileRows - 1 do
+        for tileColumn = 0, zone.tileColumns - 1 do
+            index = index + 1
+            local tile = self.tiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 1)
+            self.tiles[index] = tile
+            PlaceZoneMapTile(tile, zone, { row = tileRow, column = tileColumn, left = left + tileColumn * tileSide,
+                top = top + tileRow * tileSide }, self.layer, tileSide, tileSide)
+        end
+    end
+    for _, texture in ipairs(self.fogTextures) do texture:Hide() end
+    self.inside.inside, self.inside.fade = nil, 0
+    self.inside:Hide()
+    local surround = zone.surround
+    self.background:SetColorTexture(surround.red, surround.green, surround.blue)
+    self.dungeon = { zone = zone, left = left, top = top, scale = scale }
+    self:PlaceDungeonPlayer()
+    ApplyGrain(self.grain, self.layer, "zoneMap")
+    self:OnGlobalAlphaChanged()
+    self.layer:Show()
+end
+
+function zoneMapMixin:PlaceDungeonPlayer()
+    local shown = self.dungeon
+    local column, row = PlayerCell(shown.zone)
+    self.dot:SetShown(column ~= nil)
+    if not column then return end
+    self.dot:ClearAllPoints()
+    self.dot:SetPoint("CENTER", self.layer, "TOPLEFT", shown.left + column * shown.scale, -(shown.top + row * shown.scale))
+end
+
+-- Each frame the zone map shows: the dungeon floor comes, changes or goes as the player's floor does.
+function zoneMapMixin:WatchDungeon()
+    local _, key = addon.DungeonZone()
+    if key ~= self.dungeonKey then self:RefreshAllData() end
+    if self.dungeon then self:PlaceDungeonPlayer() end
+end
+
 -- Yards per screen pixel on the zone map at a canvas scale.
 local function ZoneMapYardsPerScreenPixel(scroll, zone, scale)
     local zoneWidthYards = zone.region.maxY - zone.region.minY
@@ -1234,7 +1326,7 @@ function zoneMapMixin:ApplyDefaultZoom()
     local map = self:GetMap()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
-    if self.isWorldMap or not (settings.walkMap and zone and map:IsVisible()) then return end
+    if self.isWorldMap or self.dungeon or not (settings.walkMap and zone and map:IsVisible()) then return end
     local playerX, playerY = PlayerOnZoneMap(zone, mapID)
     if not playerX then return end
     local scroll = map.ScrollContainer
@@ -1249,7 +1341,7 @@ end
 function zoneMapMixin:PlaceInside(elapsed)
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
-    if not zone then return end
+    if not zone or self.dungeon then return end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local column, row = PlayerCell(zone, map:GetMapID())
@@ -1261,6 +1353,7 @@ end
 -- Each frame the layer shows: the cave or building inside follows the player in and out, and when the player
 -- moved, the map's own smooth pan goes to them. Standing still leaves the map where a drag put it.
 function zoneMapMixin:FollowPlayer(elapsed)
+    if self.dungeon then return end
     self:ShowZoneByPlace()
     self:PlaceInside(elapsed)
     local map = self:GetMap()
