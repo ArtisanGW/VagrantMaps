@@ -130,6 +130,9 @@ local function buildMinimapPage(category)
         tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off: the minimap fades through the inside's color." },
         settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Caves") then
+        addRow(category, { key = "tunnelViews", label = "Tunnels",
+            tooltip = "Shows the inside of a city's tunnels (the gate of Orgrimmar, the Cleft of Shadow) while you are in them, though the game counts them as outdoors. Off: the painted map stays as it is.",
+            }, settings, "", addon.RefreshWalkMap)
         addRow(category, { key = "caveViewLook", label = "Cave inside",
             tooltip = "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.",
             minimum = 1, maximum = #addon.CAVE_VIEW_LOOKS, step = 1,

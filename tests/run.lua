@@ -1384,6 +1384,7 @@ harness.addon.RefreshWalkMap()
 
 -- A passage (Orgrimmar's gate tunnel) shows its view over the floor though the game says outdoors; a cave does not.
 harness.indoors = false
+VagrantMapsDB.tunnelViews = true
 local passageZone, passageZoneID = harness.addon.CurrentZone()
 local passageColumn, passageRow = harness.addon.PlayerCell(passageZone, passageZoneID)
 local passageShipped = passageZone.caveInsides
@@ -1405,6 +1406,7 @@ for _, passage in ipairs({ false, true }) do
         "passage: outdoors to the game, its view " .. (passage and "shows" or "stays off for a cave"))
 end
 passageZone.caveInsides = passageShipped
+VagrantMapsDB.tunnelViews = false
 
 if failures > 0 then
     print(failures .. " test(s) failed")

@@ -4,7 +4,7 @@
 
 - Flights: the minimap and the zone map keep the painted map between two zones, where the game shows the continent (Nighthaven to Thunder Bluff, past Ashenvale)
 - Minimap: where a zone's painted map ends inside the minimap (Orgrimmar), the next zone's shows under it, no empty edge going in or out
-- Orgrimmar's gate tunnel (and other city passages the game counts as outdoors): the minimap shows the inside of the tunnel instead of you running over its roof
+- Tunnels (checkbox, off by default): in a city's tunnels the game counts as outdoors (the gate of Orgrimmar, the Cleft of Shadow), the minimap shows the inside instead of you running over the roof
 - Zone borders: no more flash of an empty map the first time you enter a zone; the next zone's pictures load before you cross
 
 ## 1.0.0
