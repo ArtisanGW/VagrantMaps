@@ -1,6 +1,10 @@
 # A release, built when a version tag (Major.Minor.Patch) is pushed:  git tag v1.1.0 && git push origin v1.1.0
 #
-# 1. No tests run here: they need the picture packs (VagrantMapsData, private), so run tests/run_both.sh before tagging.
+# This releases the code only. The picture packs (Vagrant Maps Data, Vagrant Maps Extras) are their own
+# projects: their pictures are not in git, so VagrantMapsData/tools/release_packs.sh builds and uploads
+# them from the computer that has them, at the same version.
+#
+# 1. No tests run here: they need the picture packs' pictures, so run tests/run_both.sh before tagging.
 # 2. Builds the addon's zip with the BigWigs packager (what goes in: .pkgmeta; the
 #    version in the .toc comes from the tag). Interface 16xxx is the forever client,
 #    so CurseForge files it under "World of Warcraft (forever)".

@@ -3,6 +3,16 @@
 A hand-painted watercolor map of the ground you can walk on, over the minimap and the zone map
 (Shift+M), with dungeon and raid pins.
 
+## Download
+
+| | CurseForge | Wago | GitHub |
+|---|---|---|---|
+| Vagrant Maps | [project 1863043](https://www.curseforge.com/projects/1863043) | [RNL4yDNo](https://addons.wago.io/addons/RNL4yDNo) | [releases](https://github.com/ArtisanGW/VagrantMaps/releases) |
+| Vagrant Maps Data (needed) | to come | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): `VagrantMaps_Data.zip` |
+| Vagrant Maps Extras (caves, buildings, climb paths, colored trees, wireframe) | to come | to come | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+
+From GitHub: unzip each zip into `Interface/AddOns`.
+
 ## Settings (Options > AddOns > Map > Vagrant Maps, `/vmap`)
 
 Vagrant Maps page:
@@ -65,6 +75,8 @@ downloading the pictures again:
   the wireframe map's outlines, climb paths and colored trees (optional dependencies, strongly recommended)
 
 The packs live in the repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
+Its `tools/release_packs.sh` builds and uploads their zips from the computer that has the pictures; this
+repository's workflow releases the code only.
 Each pack's `Pack.lua` registers it in `VagrantMapsPacks`; `Code/Packs.lua` merges them at login, and a missing
 optional pack only leaves its feature out (its settings row shows "Get the addon").
 

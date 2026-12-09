@@ -10,15 +10,12 @@ ignore:
   # offline tools, never run in game
   - tools
 
-# CurseForge relations: the pictures are required, the other packs strongly recommended
+# CurseForge relations: the pictures are required, the other packs (one project, Vagrant Maps Extras)
+# strongly recommended. Those projects' zips come from VagrantMapsData/tools/release_packs.sh.
 required-dependencies:
   - vagrant-maps-data
 optional-dependencies:
-  - vagrant-maps-caves
-  - vagrant-maps-buildings
-  - vagrant-maps-wireframe
-  - vagrant-maps-climb-paths
-  - vagrant-maps-colored-trees
+  - vagrant-maps-extras
 
 # The changelog shown with each release: written by hand, not built from commit messages.
 manual-changelog:
