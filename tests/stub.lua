@@ -293,7 +293,19 @@ C_Map = {
         if mapID ~= harness.mapID or not harness.mapPosition then return nil end
         return { x = harness.mapPosition[1], y = harness.mapPosition[2] }
     end,
+    -- The world map each zone map lies on (the game's UiMapAssignment MapID): 1 Kalimdor but the listed ones.
+    GetWorldPosFromMapPos = function(mapID) return harness.zoneWorldMaps[mapID] or 1 end,
 }
+CreateVector2D = function(x, y) return { x = x, y = y } end
+harness.zoneWorldMaps = { [2521] = 2991, [2665] = 2991 }
+for _, easternMapID in ipairs({ 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430,
+    1431, 1432, 1433, 1434, 1435, 1436, 1437, 1453, 1455, 1458, 2548 }) do
+    harness.zoneWorldMaps[easternMapID] = 0
+end
+-- harness.worldPosition: { x north, y west, z, world map } the player's world position; nil: in a dungeon.
+UnitPosition = function()
+    if harness.worldPosition then return unpack(harness.worldPosition) end
+end
 -- harness.facing: the player's facing in radians (0 north, counterclockwise).
 harness.facing = 0
 GetPlayerFacing = function() return harness.facing end
