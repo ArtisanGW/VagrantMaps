@@ -14,6 +14,8 @@ All Rights Reserved
 
 Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in watercolor.
 
+**Needs Vagrant Maps Data.** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures. It installs with the addon; without it nothing is drawn.
+
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
 - Painted minimap and zone map (Shift+M)
@@ -25,7 +27,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 
 Your blips, tracked herbs and ore, group members and quests stay on top.
 
-Vagrant Maps only works with Vagrant Maps Data, which holds the painted textures. It is a required dependency and installs with it; without it the addon draws nothing. Strongly recommended: Vagrant Maps Extras, with the cave and building insides, climb paths, colored trees and the wireframe map. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
+Strongly recommended: Vagrant Maps Extras, with the cave and building insides, climb paths, colored trees and the wireframe map. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
 
 Which trees should stay? Tell us in the poll on GitHub Discussions (https://github.com/ArtisanGW/VagrantMaps/discussions) or in the comments.
 

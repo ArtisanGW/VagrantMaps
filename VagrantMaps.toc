@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Vagrant Maps
-## Notes: A hand-painted map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins. Commands: /vmap.
+## Notes: A hand-painted map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins. Works only with Vagrant Maps Data. Commands: /vmap.
 ## Author: Artisan
 ## Version: @project-version@
 ## SavedVariables: VagrantMapsDB
