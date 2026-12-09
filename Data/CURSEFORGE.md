@@ -29,6 +29,6 @@ Your blips, tracked herbs and ore, group members and quests stay on top.
 
 Strongly recommended: Vagrant Maps Extras, with the cave and building insides, climb paths, colored trees and the wireframe map. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
 
-Which trees should stay? Tell us in the poll on GitHub Discussions (https://github.com/ArtisanGW/VagrantMaps/discussions) or in the comments.
+Which trees should stay? Tell me in the poll on GitHub Discussions (https://github.com/ArtisanGW/VagrantMaps/discussions) or in the comments.
 
 Settings: Options > AddOns > Map > Vagrant Maps, or /vmap.
