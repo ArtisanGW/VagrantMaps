@@ -42,8 +42,6 @@ Minimap page:
   game minimap, which stops drawing its own ground: the game's dots (herbs and ore you track, group members,
   quests, tracked vendors and innkeepers, your arrow) show on it, indoors too. With Rotate minimap on, the painted
   map turns with the minimap.
-- Seamless transition: going in or out of a cave or building, the outdoors stays visible around the inside while it
-  fades in, with no dip through the inside's color (off by default)
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
 - Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
