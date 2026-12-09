@@ -1180,6 +1180,13 @@ check(not settingsRow("Cave inside", "slider") and not settingsRow("Climb paths"
     and settingsRow("Building inside", "slider") and caveButton and caveButton.buttonText == "Get the addon"
     and climbButton and climbButton.buttonText == "Update",
     "packs: their rows left out, Get the addon for the missing one, Update for the outdated one")
+-- The Data pack has its own CurseForge page; every other pack ships in the Extras project.
+local packLinksRight = true
+for _, info in ipairs(addon.PACKS) do
+    local page = info.name == "Data" and "vagrant-maps-data" or "vagrant-maps-extras"
+    if info.link ~= "https://www.curseforge.com/wow/addons/" .. page then packLinksRight = false end
+end
+check(packLinksRight, "packs: the Data pack links to its page, the others to the Extras page")
 
 -- No Data pack: no zones at all (the other packs only add to its zones).
 VagrantMapsPacks = { Caves = installedPacks.Caves }

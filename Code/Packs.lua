@@ -12,27 +12,28 @@ addon.DATA_FORMAT = 1
 
 -- Each pack: its name in VagrantMapsPacks, its addon folder and title, the zone field its pictures path goes in,
 -- and its settings row's label, tooltip and page for the "Get the addon" button. The Data pack first: the
--- others add to its zones. The links are the CurseForge pages the packs will have once released.
+-- others add to its zones. The Data pack has its own CurseForge page; the other packs all ship in the
+-- Vagrant Maps Extras project, so their buttons give that page.
 addon.PACKS = {
     { name = "Data", title = "Vagrant Maps Data", pathField = "tilePath",
       label = "Painted map", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data",
       tooltip = "The painted map of each zone, with its dungeon, fire and cave pins. Vagrant Maps draws nothing without it." },
     { name = "Caves", title = "Vagrant Maps Caves", pathField = "caveTilePath",
-      label = "Cave insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-caves",
+      label = "Cave insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "The insides of caves, shown while you are in one." },
     { name = "Buildings", title = "Vagrant Maps Buildings",
       pathField = "buildingTilePath", label = "Building insides",
-      link = "https://www.curseforge.com/wow/addons/vagrant-maps-buildings",
+      link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "The insides of buildings and their floors, shown while you are in one." },
     { name = "Wireframe", title = "Vagrant Maps Wireframe",
       pathField = "outlineTilePath", label = "Wireframe map",
-      link = "https://www.curseforge.com/wow/addons/vagrant-maps-wireframe",
+      link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "The outlines for the wireframe map." },
     { name = "Climb", title = "Vagrant Maps Climb Paths", pathField = "climbTilePath",
-      label = "Climb paths", link = "https://www.curseforge.com/wow/addons/vagrant-maps-climb-paths",
+      label = "Climb paths", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "The climb path lines over the walk map." },
     { name = "Trees", title = "Vagrant Maps Colored Trees", pathField = "treeTilePath",
-      label = "Colored trees", link = "https://www.curseforge.com/wow/addons/vagrant-maps-colored-trees",
+      label = "Colored trees", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
       tooltip = "Every tree in its own colors: autumn, gold, pine, dead and burnt trees." },
 }
 
