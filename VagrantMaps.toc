@@ -5,6 +5,7 @@
 ## Version: @project-version@
 ## SavedVariables: VagrantMapsDB
 ## Category: Unreleased Map
+## IconTexture: Interface\AddOns\VagrantMaps\Code\Media\icon-64.png
 ## AddonCompartmentFunc: VagrantMaps_OnAddonCompartmentClick
 
 Code/SettingsGroup.lua
