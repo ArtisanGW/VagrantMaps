@@ -134,14 +134,17 @@ local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
             if count > MAX_MASKS then wanted[edge] = false end
         end
     end
+    -- Removed first: the one that goes must be off before the one that comes is on, or the tile holds 4 for a moment.
     for edge, mask in pairs(masks) do
-        local current = tile.masks[mask]
-        if wanted[edge] and not current then
-            tile:AddMaskTexture(mask)
-            tile.masks[mask] = true
-        elseif current and not wanted[edge] then
+        if tile.masks[mask] and not wanted[edge] then
             tile:RemoveMaskTexture(mask)
             tile.masks[mask] = nil
+        end
+    end
+    for edge, mask in pairs(masks) do
+        if wanted[edge] and not tile.masks[mask] then
+            tile:AddMaskTexture(mask)
+            tile.masks[mask] = true
         end
     end
 end
