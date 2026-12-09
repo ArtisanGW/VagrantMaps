@@ -1,0 +1,34 @@
+# Summary
+
+Every road you walk, redrawn by hand. Replaces the minimap's ground with a hand-painted watercolor map of Azeroth, with trees, lakes, caves, buildings, climb paths and dungeon pins. Zone map included.
+
+# Categories
+
+- Map & Minimap
+
+# License
+
+GNU General Public License version 3 (GPLv3)
+
+# Description
+
+The game draws your minimap as gray terrain. Vagrant Maps paints it instead: a watercolor map of the ground you can walk on, with painted lakes, roads, forests and villages, under your minimap and on the zone map (Shift+M).
+
+[![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
+
+**Needs the Vagrant Maps Data addon**, which holds the pictures. The settings page links to it, and to the optional packs for caves, buildings, the wireframe map and climb paths, while they are missing.
+
+It keeps what the game shows:
+- Your blips, tracked herbs and ore, group members, quests and arrow stay on the painted minimap, indoors too
+- Rotate minimap turns the painted map with it
+
+What it paints:
+- Minimap: the painted ground under the game minimap
+- Zone map: the whole painted map, or painted fog over the parts you have not discovered
+- Caves and buildings: the inside you are in, with the floor of a building shown
+- Pins: dungeon and raid entrances, cooking fires, campfires and cave entrances, in Classic or Painted icons
+- Climb paths: thin brown lines, the ways up the mountains you can walk
+- Wireframe map: outlines of the ground you can walk on, over the world around you
+- Map grain: paper grain over the map
+
+Settings in Options > AddOns > Map > Vagrant Maps, or /vmap.
