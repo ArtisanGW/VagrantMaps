@@ -31,6 +31,9 @@ addon.PACKS = {
     { name = "Climb", title = "Vagrant Maps Climb Paths", pathField = "climbTilePath",
       label = "Climb paths", link = "https://www.curseforge.com/wow/addons/vagrant-maps-climb-paths",
       tooltip = "The climb path lines over the walk map." },
+    { name = "Trees", title = "Vagrant Maps Colored Trees", pathField = "treeTilePath",
+      label = "Colored trees", link = "https://www.curseforge.com/wow/addons/vagrant-maps-colored-trees",
+      tooltip = "Every tree in its own colors: autumn, gold, pine, dead and burnt trees." },
 }
 
 -- Each pack's state, by name: "loaded", "outdated" (another format) or nil (not installed).

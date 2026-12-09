@@ -673,6 +673,31 @@ harness.addon.RefreshWalkMap()
 check(#shownClimbTiles() == 0, "climb paths: off again, none drawn")
 barrensZone.climbTiles = shippedClimbTiles
 
+-- Colored trees: on by default; the Colored Trees pack's tile in place of the Data pack's where it has one.
+local function shownPaintedTiles(pack)
+    local count = 0
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find(pack .. "\\Media\\Zone1413_", 1, true) then count = count + 1 end
+        end
+    end
+    return count
+end
+local dataTileCount = shownPaintedTiles("VagrantMaps_Data")
+barrensZone.treeTilePath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\Zone1413_"
+barrensZone.treeTiles = { ["1_2"] = true, ["3_4"] = true }
+harness.addon.RefreshWalkMap()
+check(VagrantMapsDB.coloredTrees == true and shownPaintedTiles("VagrantMaps_Trees") == 2
+    and shownPaintedTiles("VagrantMaps_Data") == dataTileCount - 2, "colored trees: on by default, 2 tiles from the pack")
+VagrantMapsDB.coloredTrees = false
+harness.addon.RefreshWalkMap()
+check(shownPaintedTiles("VagrantMaps_Trees") == 0 and shownPaintedTiles("VagrantMaps_Data") == dataTileCount,
+    "colored trees: off, every tile from the Data pack")
+VagrantMapsDB.coloredTrees = true
+barrensZone.treeTiles, barrensZone.treeTilePath = nil, nil
+harness.addon.RefreshWalkMap()
+
 -- Zone map: opens on the player, 3x farther out than the minimap (yards per screen pixel).
 local zoneMap = harness.loadZoneMap(1002)
 local zoneScroll = zoneMap.ScrollContainer

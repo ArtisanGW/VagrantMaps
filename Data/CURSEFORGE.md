@@ -18,7 +18,7 @@ The game draws your minimap as gray terrain. Vagrant Maps paints it instead: a w
 
 **Installs with Vagrant Maps Data**, the addon that holds the pictures (a required dependency, so it comes along automatically).
 
-**Strongly recommended:** Vagrant Maps Caves, Buildings, Wireframe and Climb Paths. Each adds its own pictures and features; the settings page links to the ones you have not installed.
+**Strongly recommended:** Vagrant Maps Caves, Buildings, Wireframe, Climb Paths and Colored Trees. Each adds its own pictures and features; the settings page links to the ones you have not installed.
 
 It keeps what the game shows:
 - Your blips, tracked herbs and ore, group members, quests and arrow stay on the painted minimap, indoors too
@@ -31,6 +31,9 @@ What it paints:
 - Pins: dungeon and raid entrances, cooking fires, campfires and cave entrances, in Classic or Painted icons
 - Climb paths: thin brown lines, the ways up the mountains you can walk
 - Wireframe map: outlines of the ground you can walk on, over the world around you
+- Trees: green by default, or each in its own colors (autumn, gold, pine, dead, burnt) with the Colored Trees pack
 - Map grain: paper grain over the map
+
+**Which trees should stay?** Green is the default and Colored Trees is optional. Tell us which you prefer in the poll on GitHub Discussions (https://github.com/ArtisanGW/VagrantMaps/discussions) or in the comments here, and we will keep that one going forward.
 
 Settings in Options > AddOns > Map > Vagrant Maps, or /vmap.

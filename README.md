@@ -37,6 +37,9 @@ Minimap page:
 - Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
   Parchment (default), Timber or Lamplit
 
+Colored trees (main page, with the Colored Trees pack): every tree in its own colors: autumn, gold, pine,
+dead and burnt trees (on when the pack is installed; off: every tree green)
+
 Zone map page (Shift+M):
 - Whole map: the whole walk map; off, painted fog over the parts you have not discovered yet
 - Zoom out: how far out the zone map opens, centered on you (2-7x the minimap)

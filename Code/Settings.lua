@@ -103,6 +103,11 @@ local function buildMainPage(category, layout)
     addRow(category, { key = "walkMap", label = "Redraw map",
         tooltip = "Over the minimap and the zone map (Shift+M)" },
         settings, "", addon.RefreshWalkMap)
+    if addon.HasPack("Trees") then
+        addRow(category, { key = "coloredTrees", label = "Colored trees",
+            tooltip = "Every tree in its own colors: autumn, gold, pine, dead and burnt trees. Off: every tree green." },
+            settings, "", addon.RefreshWalkMap)
+    end
     if addon.HasPack("Buildings") then
         addRow(category, { key = "buildingFloors", label = "Building floors",
             tooltip = "Inside a building with floors, the maps show the floor you are on. While inside, it tracks a far flight master to know your height: your own tracking comes back when you leave. Off: the ground floor." },

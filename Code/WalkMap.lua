@@ -254,6 +254,17 @@ local function ShowTile(tile, path, tileRow, tileColumn, flatTiles)
     end
 end
 
+-- A tile of the painted picture: with Colored trees on, the Colored Trees pack's tile where it has one
+-- (zone.treeTiles), else the Data pack's.
+local function ShowPaintedTile(tile, zone, tileRow, tileColumn)
+    local key = tileRow .. "_" .. tileColumn
+    if zone.treeTiles and zone.treeTiles[key] and addon.Settings().coloredTrees then
+        tile:SetTexture(zone.treeTilePath .. "trees_" .. key)
+    else
+        ShowTile(tile, zone.tilePath, tileRow, tileColumn, zone.flatTiles)
+    end
+end
+
 -- The cave or building the player went into (by list: "caveInsides", "buildingInsides"): kept while they stay
 -- indoors over its floor's box, so one whose box overlaps it (just under or over it) doesn't take its place on the way.
 local entered = {}
@@ -436,7 +447,7 @@ local function ShowZoneTiles(zone, zoneID)
                 tile:AddMaskTexture(overlay.mask)
                 tiles[index] = tile
             end
-            ShowTile(tile, zone.tilePath, tileRow, tileColumn, zone.flatTiles)
+            ShowPaintedTile(tile, zone, tileRow, tileColumn)
             tile.tileRow, tile.tileColumn = tileRow, tileColumn
             tile:Show()
         end
@@ -745,7 +756,7 @@ end
 
 -- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
 local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
-    ShowTile(tile, zone.tilePath, place.row, place.column, zone.flatTiles)
+    ShowPaintedTile(tile, zone, place.row, place.column)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
     tile:SetSize(tileWidth, tileHeight)

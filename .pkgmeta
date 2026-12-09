@@ -18,6 +18,7 @@ optional-dependencies:
   - vagrant-maps-buildings
   - vagrant-maps-wireframe
   - vagrant-maps-climb-paths
+  - vagrant-maps-colored-trees
 
 # The changelog shown with each release: written by hand, not built from commit messages.
 manual-changelog:
