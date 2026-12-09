@@ -6,7 +6,7 @@ A hand-painted watercolor map of the ground you can walk on, over the minimap an
 ## Settings (Options > AddOns > Map > Vagrant Maps, `/vmap`)
 
 Vagrant Maps page:
-- Walk map: the painted map over the minimap and the zone map (off by default)
+- Redraw map: the painted map over the minimap and the zone map (off by default)
 - Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
   reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.

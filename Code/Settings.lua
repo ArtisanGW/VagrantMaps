@@ -100,8 +100,8 @@ end
 local function buildMainPage(category, layout)
     local settings = addon.Settings()
     addPackButtons(layout)
-    addRow(category, { key = "walkMap", label = "Walk map",
-        tooltip = "Over the minimap and the zone map (Shift+M): the ground you can walk on, hand-painted." },
+    addRow(category, { key = "walkMap", label = "Redraw map",
+        tooltip = "Over the minimap and the zone map (Shift+M)" },
         settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Buildings") then
         addRow(category, { key = "buildingFloors", label = "Building floors",
@@ -109,7 +109,7 @@ local function buildMainPage(category, layout)
             settings, "", addon.RefreshWalkMap)
     end
     addRow(category, { key = "sharedSettings", label = "Shared settings",
-        tooltip = "One set of pins, icons and lines for every map, on this page. Off: each map sets its own on its page. The pages change once Options is opened again." },
+        tooltip = "One set of pins, icons and lines for every map, on this page. Off: each map sets its own on its page. The pages refresh once Options is opened again." },
         settings, "", refreshEveryMap)
     if settings.sharedSettings then
         addMapRows(category, addon.MAP_SETTING_KEYS.minimap, settings, "", refreshEveryMap)
@@ -119,7 +119,7 @@ end
 local function buildMinimapPage(category)
     local settings = addon.Settings()
     addRow(category, { key = "walkMapOnMinimap", label = "On the minimap",
-        tooltip = "Draws the walk map over the minimap. Off: the game minimap shows (Walk map on)." },
+        tooltip = "Draws the walk map over the minimap. Off: the game minimap shows (Redraw map on)." },
         settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Caves") then
         addRow(category, { key = "caveViewLook", label = "Cave inside",
@@ -139,10 +139,10 @@ end
 local function buildZoneMapPage(category)
     local settings = addon.Settings()
     addRow(category, { key = "wholeMap", label = "Whole map",
-        tooltip = "Shows the whole walk map. Off: painted fog over the parts you have not discovered yet (Walk map on)." },
+        tooltip = "Shows the whole walk map. Off: painted fog over the parts you have not discovered yet (Redraw map on)." },
         settings, "", addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapZoomOut", label = "Zoom out",
-        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Walk map on).",
+        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Redraw map on).",
         minimum = addon.ZONE_MAP_ZOOM_OUT_MIN, maximum = addon.ZONE_MAP_ZOOM_OUT_MAX, step = 1,
         format = function(value) return value .. "x" end }, settings, "", addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapSize", label = "Size",
