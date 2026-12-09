@@ -492,6 +492,87 @@ addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
 addon.PlacePins = PlacePins
 
+-- Preload --------------------------------------------------------------------
+
+-- The game loads a picture file when a texture is first given it, and draws nothing until then: the first
+-- time a zone was entered, both maps showed only their flat background for a frame or more (probe,
+-- 2026-12-09: Orgrimmar from Durotar, its 4 tiles shown and none loaded). Near a border the next zone's
+-- picture already lies under the player (the pictures reach past their zones), so every zone whose picture
+-- holds the player has its files held by textures nobody sees, and they are loaded when the maps turn to it.
+local PRELOAD_SECONDS = 1
+local preloadFrame
+local preloadTextures = {}
+local preloadedZones
+
+local function PreloadTexture(index)
+    local texture = preloadTextures[index]
+    if not texture then
+        texture = preloadFrame:CreateTexture()
+        texture:SetAllPoints(preloadFrame)
+        preloadTextures[index] = texture
+    end
+    return texture
+end
+
+-- Gives the unseen textures the files of every zone whose picture holds the player: its picture tiles, climb
+-- path tiles and fog. Only when those zones or the settings that pick the files changed.
+local function PreloadZonesAtPlayer()
+    local worldX, worldY, _, worldMap = UnitPosition("player")
+    if not worldX then return end
+    local settings = addon.Settings()
+    local zoneIDs = {}
+    for mapID, zone in pairs(Zones()) do
+        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= 0 then zoneIDs[#zoneIDs + 1] = mapID end
+    end
+    table.sort(zoneIDs)
+    local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.wholeMap and "" or " fog")
+    if wanted == preloadedZones then return end
+    preloadedZones = wanted
+    local index = 0
+    for _, mapID in ipairs(zoneIDs) do
+        local zone = Zones()[mapID]
+        for tileRow = 0, zone.tileRows - 1 do
+            for tileColumn = 0, zone.tileColumns - 1 do
+                local key = tileRow .. "_" .. tileColumn
+                if not (zone.flatTiles and zone.flatTiles[key]) then
+                    index = index + 1
+                    ShowPaintedTile(PreloadTexture(index), zone, tileRow, tileColumn)
+                end
+                if zone.climbTiles and zone.climbTiles[key] then
+                    index = index + 1
+                    PreloadTexture(index):SetTexture(zone.climbTilePath .. "climb_" .. key)
+                end
+            end
+        end
+        if not settings.wholeMap then
+            for _, fogFile in ipairs({ "_explorable.png", "_color.png" }) do
+                index = index + 1
+                PreloadTexture(index):SetTexture(FOG_FOLDER .. "Zone" .. mapID .. fogFile)
+            end
+        end
+    end
+    for unused = index + 1, #preloadTextures do preloadTextures[unused]:SetTexture(nil) end
+end
+
+-- With the walk map on, once every PRELOAD_SECONDS.
+local function ShowPreload()
+    if not preloadFrame then
+        preloadFrame = CreateFrame("Frame", nil, UIParent)
+        preloadFrame:SetSize(1, 1)
+        preloadFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT")
+        preloadFrame:SetAlpha(0)
+        local sincePreload = PRELOAD_SECONDS
+        preloadFrame:SetScript("OnUpdate", function(_, elapsed)
+            sincePreload = sincePreload + elapsed
+            if sincePreload < PRELOAD_SECONDS then return end
+            sincePreload = 0
+            PreloadZonesAtPlayer()
+        end)
+    end
+    preloadFrame:SetShown(addon.Settings().walkMap)
+    preloadedZones = nil
+end
+
 -- Minimap ------------------------------------------------------------------
 
 local function ShowZoneTiles(zone, zoneID)
@@ -1122,6 +1203,7 @@ end)
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     if not addon.Settings().walkMap then addon.ReleaseFlightFloor() end
+    ShowPreload()
     ShowOnMinimap()
     if zoneMapProvider:GetMap() then
         local scroll = zoneMapProvider:GetMap().ScrollContainer

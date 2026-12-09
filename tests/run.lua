@@ -1296,6 +1296,52 @@ zoneMap:SetMapID(1413)
 zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
 check(zoneMap:GetMapID() == 1413 and zoneMapLayer().shown, "zone map by place: a zone the game names, its own map")
 
+-- Preload: the files of every zone whose picture holds the player are held by textures nobody sees, so the
+-- maps have them loaded when they turn to the next zone (the first time, the game drew nothing until loaded).
+local function preloadFrame()
+    for _, frame in ipairs(harness.frames) do
+        if frame.parent == UIParent and frame.alpha == 0 and frame.scripts.OnUpdate and frame.width == 1 then return frame end
+    end
+end
+local function preloadedFiles(pattern)
+    local count = 0
+    for _, texture in ipairs(preloadFrame().textures) do
+        local file = rawget(texture, "texture")
+        if file and file:find(pattern, 1, true) then count = count + 1 end
+    end
+    return count
+end
+local function tilesWithFile(zoneID)
+    local zone, flat = harness.addon.walkMapZones[zoneID], 0
+    for _ in pairs(zone.flatTiles or {}) do flat = flat + 1 end
+    return zone.tileRows * zone.tileColumns - flat
+end
+VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap, VagrantMapsDB.coloredTrees = true, true, false
+harness.addon.RefreshWalkMap()
+harness.mapID, harness.mapPosition, harness.worldPosition = 1442, { 0.3, 0.1 }, { 2728, 1917, 0, 1 }
+preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
+check(preloadFrame().shown and preloadedFiles("Media\\Zone1442_") >= tilesWithFile(1442)
+    and preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == tilesWithFile(1440) and preloadedFiles("Zone1413_") == 0,
+    "preload: at Stonetalon Peak, the tiles of Stonetalon Mountains and Ashenvale (its picture holds the player), not The Barrens")
+check(preloadedFiles("_explorable.png") == 0, "preload: Whole map on, no fog files")
+VagrantMapsDB.wholeMap = false
+harness.addon.RefreshWalkMap()
+preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
+check(preloadedFiles("Zone1440_explorable.png") == 1 and preloadedFiles("Zone1442_color.png") == 1, "preload: Whole map off, each zone fog files too")
+harness.worldPosition = { 2000, 2800, 0, 1 }
+preloadFrame().scripts.OnUpdate(preloadFrame(), 0.5)
+check(preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == tilesWithFile(1440), "preload: once a second, not every frame")
+preloadFrame().scripts.OnUpdate(preloadFrame(), 0.5)
+check(preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == 0 and preloadedFiles("Media\\Zone1442_") >= tilesWithFile(1442),
+    "preload: west in Stonetalon Mountains, Ashenvale let go")
+harness.worldPosition = nil
+VagrantMapsDB.walkMap = false
+harness.addon.RefreshWalkMap()
+check(not preloadFrame().shown, "preload: walk map off, nothing preloaded any more")
+VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap = true, true
+harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
+harness.addon.RefreshWalkMap()
+
 if failures > 0 then
     print(failures .. " test(s) failed")
     os.exit(1)

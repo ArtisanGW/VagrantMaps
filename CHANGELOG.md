@@ -3,6 +3,7 @@
 ## 1.0.1
 
 - Flights: the minimap and the zone map keep the painted map between two zones, where the game shows the continent (Nighthaven to Thunder Bluff, past Ashenvale)
+- Zone borders: no more flash of an empty map the first time you enter a zone; the next zone's pictures load before you cross
 
 ## 1.0.0
 
