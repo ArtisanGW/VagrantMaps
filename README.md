@@ -64,7 +64,7 @@ downloading the pictures again:
 - `VagrantMaps_Caves`, `_Buildings`, `_Wireframe`, `_Climb`, `_Trees`: cave insides, building insides and floors,
   the wireframe map's outlines, climb paths and colored trees (optional dependencies, strongly recommended)
 
-The packs live in the private repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
+The packs live in the repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
 Each pack's `Pack.lua` registers it in `VagrantMapsPacks`; `Code/Packs.lua` merges them at login, and a missing
 optional pack only leaves its feature out (its settings row shows "Get the addon").
 
