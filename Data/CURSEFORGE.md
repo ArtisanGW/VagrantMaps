@@ -16,7 +16,9 @@ The game draws your minimap as gray terrain. Vagrant Maps paints it instead: a w
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
-**Needs the Vagrant Maps Data addon**, which holds the pictures. The settings page links to it, and to the optional packs for caves, buildings, the wireframe map and climb paths, while they are missing.
+**Installs with Vagrant Maps Data**, the addon that holds the pictures (a required dependency, so it comes along automatically).
+
+**Strongly recommended:** Vagrant Maps Caves, Buildings, Wireframe and Climb Paths. Each adds its own pictures and features; the settings page links to the ones you have not installed.
 
 It keeps what the game shows:
 - Your blips, tracked herbs and ore, group members, quests and arrow stay on the painted minimap, indoors too
