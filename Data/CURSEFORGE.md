@@ -24,6 +24,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Dungeon and raid pins, cooking fires, climb paths
 - Trees: green by default, or in their own colors with Colored Trees
 - Wireframe map of the ground you can walk on
+- Works with OpenMap: the painted map shows over its world map when you zoom in
 
 Your blips, tracked herbs and ore, group members and quests stay on top.
 

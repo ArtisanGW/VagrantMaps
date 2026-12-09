@@ -16,6 +16,7 @@ Code/Packs.lua
 Code/Popup.lua
 Code/FlightFloor.lua
 Code/WalkMap.lua
+Code/OpenMapLayer.lua
 Code/CookingFires.lua
 Code/WireframeMap.lua
 Code/ZoneMapSize.lua

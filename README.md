@@ -52,6 +52,9 @@ Minimap page:
 Colored trees (main page, with the Colored Trees pack): every tree in its own colors: autumn, gold, pine,
 dead and burnt trees (on when the pack is installed; off: every tree green)
 
+OpenMap (optional): with OpenMap installed, Redraw map also paints the ground over its world map once zoomed in
+(its menu has a Painted ground switch, Look tab). No fog of war, caves, buildings or pins there yet.
+
 Zone map page (Shift+M):
 - Whole map: the whole walk map; off, painted fog over the parts you have not discovered yet
 - Zoom out: how far out the zone map opens, centered on you (2-7x the minimap)

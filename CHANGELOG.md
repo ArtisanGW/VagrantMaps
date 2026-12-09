@@ -1,5 +1,9 @@
 # Vagrant Maps
 
+## Unreleased
+
+- OpenMap: with OpenMap installed, the painted map shows over its world map once you zoom in (Redraw map on; also a Painted ground switch in OpenMap's menu, Look tab). Climb paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn there yet
+
 ## 1.0.1
 
 - Flights: the minimap and the zone map keep the painted map between two zones, where the game shows the continent (Nighthaven to Thunder Bluff, past Ashenvale)

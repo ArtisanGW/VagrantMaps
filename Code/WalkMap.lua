@@ -180,6 +180,7 @@ local function ZoneWorldMap(mapID)
     end
     return zoneWorldMaps[mapID]
 end
+addon.ZoneWorldMap = ZoneWorldMap
 
 -- The player's world position in yards (x north, y west), from their spot on the zone's map. Where the game
 -- gives no spot on that map (a zone picked by place, ZoneByPlace), their own world position on its world map.
@@ -499,6 +500,7 @@ addon.PlayerCell = PlayerCell
 addon.PlayerWorld = PlayerWorld
 addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
+addon.ShowPaintedTile = ShowPaintedTile
 addon.PlacePins = PlacePins
 
 -- Neighbors: the next zone's picture under ours -------------------------------
@@ -1300,4 +1302,5 @@ function addon.RefreshWalkMap()
         zoneMapProvider:RefreshAllData()
         zoneMapProvider:ApplyDefaultZoom()
     end
+    addon.RefreshOpenMapLayer()
 end

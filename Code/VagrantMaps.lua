@@ -7,6 +7,7 @@
 --   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing packs)
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
+--   Code/OpenMapLayer.lua  the painted map over OpenMap's stitched world map (OpenMapAPI)
 --   Code/CookingFires.lua  the player's own cooking fires as pins on the map
 --   Code/WireframeMap.lua      the wireframe map (outlines over the world) and its button on the zone map
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
