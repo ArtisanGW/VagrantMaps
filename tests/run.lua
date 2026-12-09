@@ -570,6 +570,7 @@ check(#entered == 1 and entered[1] == 8, "cave insides: out and in again, chosen
 harness.indoors = false
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 barrensZone.caveInsides = shippedCaveInsides
+barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 
 -- Building insides: indoors over a building's floor box, the minimap fades to its in-building view, the ground
@@ -1380,6 +1381,30 @@ check(not preloadFrame().shown, "preload: walk map off, nothing preloaded any mo
 VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap = true, true
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 harness.addon.RefreshWalkMap()
+
+-- A passage (Orgrimmar's gate tunnel) shows its view over the floor though the game says outdoors; a cave does not.
+harness.indoors = false
+local passageZone, passageZoneID = harness.addon.CurrentZone()
+local passageColumn, passageRow = harness.addon.PlayerCell(passageZone, passageZoneID)
+local passageShipped = passageZone.caveInsides
+for _, passage in ipairs({ false, true }) do
+    passageZone.caveInsides = { { index = 7, row = passageRow - 50, column = passageColumn - 60, size = 256,
+        floorTop = passageRow - 20, floorLeft = passageColumn - 20, floorBottom = passageRow + 20,
+        floorRight = passageColumn + 20, passage = passage, exits = {} } }
+    for _ = 1, 5 do walkOverlay.scripts.OnUpdate(walkOverlay, 0.2) end
+    local views = {}
+    for _, frame in ipairs(harness.frames) do
+        if insideWalkOverlay(frame) then
+            for _, texture in ipairs(frame.textures) do
+                local file = rawget(texture, "texture")
+                if texture.shown and file and file:find("Zone1413_cave7_", 1, true) then views[#views + 1] = texture end
+            end
+        end
+    end
+    check(passage == (#views == 1 and views[1].alpha > 0),
+        "passage: outdoors to the game, its view " .. (passage and "shows" or "stays off for a cave"))
+end
+passageZone.caveInsides = passageShipped
 
 if failures > 0 then
     print(failures .. " test(s) failed")

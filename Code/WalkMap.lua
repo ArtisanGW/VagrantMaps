@@ -350,18 +350,22 @@ end
 
 -- The cave or building of the zone's list the player is inside, or nil: indoors, over its floor's box. The
 -- one they went into while still over it; else, where boxes overlap, the one whose way out is nearest
--- (the player has just come in through it).
+-- (the player has just come in through it). A city's roofed passage (inside.passage, Orgrimmar's gate tunnel)
+-- counts without indoors: the game calls it outdoors (IsIndoors() is false there).
 local function InsideAt(zone, listName, column, row)
     local list = zone[listName]
-    if not (column and list and IsIndoors()) then
+    if not (column and list) then
         entered[listName] = nil
         return nil
     end
+    local indoors = IsIndoors()
     local kept = entered[listName]
-    if kept and kept.zone == zone and OverFloor(kept.inside, column, row) then return kept.inside end
+    if kept and kept.zone == zone and (indoors or kept.inside.passage) and OverFloor(kept.inside, column, row) then
+        return kept.inside
+    end
     local found, foundDistance
     for _, inside in ipairs(list) do
-        if OverFloor(inside, column, row) then
+        if (indoors or inside.passage) and OverFloor(inside, column, row) then
             local distance = InsideDistance(inside, column, row)
             if not found or distance < foundDistance then found, foundDistance = inside, distance end
         end
