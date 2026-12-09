@@ -1,9 +1,5 @@
 # Vagrant Maps
 
-## 1.0.1
-
-- Seamless transition removed for now: it broke the maps going in and out of caves and buildings; it comes back once fixed
-
 ## 1.0.0
 
 - First release: a painted watercolor map over the minimap and the zone map, in place of the game's ground textures
