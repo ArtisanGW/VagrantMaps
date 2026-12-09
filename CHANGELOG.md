@@ -1,5 +1,9 @@
 # Vagrant Maps
 
+## 1.0.1
+
+- Flights: the minimap and the zone map keep the painted map between two zones, where the game shows the continent (Nighthaven to Thunder Bluff, past Ashenvale)
+
 ## 1.0.0
 
 - First release: a painted watercolor map over the minimap and the zone map, in place of the game's ground textures

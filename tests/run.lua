@@ -62,6 +62,48 @@ harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 check(walkView.shown, "walk map: back on The Barrens, drawn again")
 
+-- Between two zones on a flight (Moonglade to Thunder Bluff, TaxiPath 316's own spots): past the Zoram Strand the
+-- player leaves every zone map's rectangle and the game names the continent. The zone whose picture lies under
+-- them is drawn: the one picked last while it still holds them, else the one they are deepest in.
+local function shownTilesOf(zoneID)
+    local count = 0
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find("VagrantMaps_Data\\Media\\Zone" .. zoneID .. "_", 1, true) then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+local function flyTo(worldX, worldY, worldMap)
+    harness.worldPosition = worldX and { worldX, worldY, 0, worldMap }
+    walkOverlay.scripts.OnUpdate()
+end
+harness.mapID = 1414  -- Kalimdor: no walk picture
+flyTo(3419, 1919, 1)
+check(walkView.shown and shownTilesOf(1440) > 0 and shownTilesOf(1442) == 0 and shownTilesOf(1420) == 0,
+    "zone by place: the continent off the Zoram Strand, Ashenvale drawn (not Tirisfal Glades: the same yards on another world map)")
+local ashenvaleZone = harness.addon.walkMapZones[1440]
+local gapColumn, gapRow = harness.addon.PlayerCell(ashenvaleZone, 1440)
+check(math.abs(gapColumn - ((ashenvaleZone.worldTop - 1919) / ashenvaleZone.cellSize - ashenvaleZone.firstColumn)) < 0.001
+    and math.abs(gapRow - ((ashenvaleZone.worldTop - 3419) / ashenvaleZone.cellSize - ashenvaleZone.firstRow)) < 0.001,
+    "zone by place: the player's cell from their world position")
+flyTo(4300, 1231, 1)
+check(shownTilesOf(1440) > 0 and shownTilesOf(1448) == 0, "zone by place: Ashenvale kept while its picture holds the player (Felwood is deeper)")
+flyTo(3137, 2404, 1)
+check(walkView.shown and shownTilesOf(1442) > 0 and shownTilesOf(1440) == 0, "zone by place: past Ashenvale's picture, Stonetalon Mountains drawn")
+flyTo(3344, 2170, 1)
+check(not walkView.shown, "zone by place: no picture under the player (open sea), nothing drawn")
+flyTo(3419, 1919, 530)
+check(not walkView.shown, "zone by place: a world map without pictures, nothing drawn")
+flyTo(nil)
+check(not walkView.shown, "zone by place: no world position (a dungeon), nothing drawn")
+harness.mapID = 1413
+walkOverlay.scripts.OnUpdate()
+check(walkView.shown and shownTilesOf(1413) > 0, "zone by place: back on a zone the game names, its picture")
+
 -- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
 -- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors and
 -- with Rotate minimap on too. Off our zones, with the walk map off and at logout the ground comes back.
@@ -1217,6 +1259,42 @@ check(sharedPins and sharedPins.setting.variableTable == VagrantMapsDB and pageR
     and not pageRow("Wireframe map", "Icons") and pageRow("Minimap", "On the minimap"),
     "settings pages: Shared on, the shared rows on the Vagrant Maps page, none on the maps' pages")
 check(addon.MapSettings("zoneMap") == VagrantMapsDB, "map settings: Shared on, every map reads the shared ones")
+
+-- The zone map between two zones on a flight (probe, 2026-12-09): the game keeps the zone left behind while it
+-- names the continent, then sets the continent when the zone name changes there. Ours shows the zone by place.
+VagrantMapsDB.walkMap = true
+harness.addon.RefreshWalkMap()
+local function zoneMapLayer()
+    for _, frame in ipairs(harness.frames) do
+        if frame.parent == zoneMap.canvas and frame.scripts.OnUpdate then return frame end
+    end
+end
+harness.mapID, harness.mapPosition = 1440, { 0.9, 0.5 }
+zoneMap:SetMapID(1440)
+harness.mapID, harness.worldPosition = 1414, { 3419, 1919, 0, 1 }
+zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
+local ashenvaleRegion = harness.addon.walkMapZones[1440].region
+check(zoneMap:GetMapID() == 1440 and zoneMapLayer().shown
+    and math.abs(zoneMap.ScrollContainer.panTarget[2] - (ashenvaleRegion.maxX - 3419) / (ashenvaleRegion.maxX - ashenvaleRegion.minX)) < 1e-9,
+    "zone map by place: off the Zoram Strand, Ashenvale stays and follows the player's world position")
+harness.worldPosition = { 3137, 2404, 0, 1 }
+zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
+check(zoneMap:GetMapID() == 1442 and zoneMapLayer().shown, "zone map by place: past Ashenvale's picture, Stonetalon Mountains")
+zoneMap:SetMapID(1414)
+check(zoneMap:GetMapID() == 1442 and zoneMapLayer().shown, "zone map by place: the game sets the continent, back to the zone by place")
+harness.worldPosition = { 3344, 2170, 0, 1 }
+zoneMap:SetMapID(1414)
+check(zoneMap:GetMapID() == 1414 and not zoneMapLayer().shown, "zone map by place: no picture under the player, the game's map stays")
+harness.worldPosition = { 3137, 2404, 0, 1 }
+VagrantMapsDB.walkMap = false
+zoneMap:SetMapID(1440)
+zoneMap:SetMapID(1414)
+check(zoneMap:GetMapID() == 1414, "zone map by place: walk map off, the game's map stays")
+VagrantMapsDB.walkMap = true
+harness.mapID, harness.mapPosition, harness.worldPosition = 1413, { 0.5, 0.5 }, nil
+zoneMap:SetMapID(1413)
+zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
+check(zoneMap:GetMapID() == 1413 and zoneMapLayer().shown, "zone map by place: a zone the game names, its own map")
 
 if failures > 0 then
     print(failures .. " test(s) failed")

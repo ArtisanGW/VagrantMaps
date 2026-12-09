@@ -8,7 +8,8 @@
 -- group members, quest spots, tracked NPCs such as innkeepers, its player arrow)
 -- show on the picture, indoors too. On a client without that call it covers the
 -- minimap with an own player arrow, blips included.
--- Off our zones it draws nothing and the game minimap shows.
+-- Off our zones it draws nothing and the game minimap shows. Where the game names no zone (between two
+-- zones on a flight), the zone whose picture lies under the player is drawn (ZoneByPlace).
 -- The game zone map (Shift+M, Blizzard_BattlefieldMap) gets the whole picture
 -- too: a layer of its own on the map canvas, below the player and group dots.
 -- On our zones it opens on the player, zoomed out a set number of times from
@@ -169,12 +170,37 @@ local function ApplyGrain(grain, mapCanvas, mapName)
     grain:SetTexCoord(0, repeats, 0, repeats)
 end
 
--- The player's world position in yards (x north, y west), from their spot on the zone's map.
+-- The world map (the game's instance ID: 1 Kalimdor, 0 the Eastern Kingdoms) a zone map lies on, asked once.
+local zoneWorldMaps = {}
+local function ZoneWorldMap(mapID)
+    if zoneWorldMaps[mapID] == nil then
+        zoneWorldMaps[mapID] = C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(0.5, 0.5)) or false
+    end
+    return zoneWorldMaps[mapID]
+end
+
+-- The player's world position in yards (x north, y west), from their spot on the zone's map. Where the game
+-- gives no spot on that map (a zone picked by place, ZoneByPlace), their own world position on its world map.
 local function PlayerWorld(zone, mapID)
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not position then return nil end
+    if not position then
+        local worldX, worldY, _, worldMap = UnitPosition("player")
+        if worldX and worldMap == ZoneWorldMap(mapID) then return worldX, worldY end
+        return nil
+    end
     local region = zone.region
     return region.maxX - position.y * (region.maxX - region.minX), region.maxY - position.x * (region.maxY - region.minY)
+end
+
+-- The player's spot on the zone's map (0-1, past it when they are off the map), or nil: the game's, else
+-- from their world position (PlayerWorld).
+local function PlayerOnZoneMap(zone, mapID)
+    local position = C_Map.GetPlayerMapPosition(mapID, "player")
+    if position then return position.x, position.y end
+    local worldX, worldY = PlayerWorld(zone, mapID)
+    if not worldX then return nil end
+    local region = zone.region
+    return (region.maxY - worldY) / (region.maxY - region.minY), (region.maxX - worldX) / (region.maxX - region.minX)
 end
 
 local function PlayerCell(zone, mapID)
@@ -226,13 +252,53 @@ local function MinimapYardsPerScreenPixel()
     return MinimapYards() / (Minimap:GetWidth() * Minimap:GetEffectiveScale())
 end
 
-local function CurrentZone()
+-- How far inside a zone's picture a world position lies: yards to the picture's nearest edge, negative outside.
+local function PictureDepth(zone, worldX, worldY)
+    local column = (zone.worldTop - worldY) / zone.cellSize - zone.firstColumn
+    local row = (zone.worldTop - worldX) / zone.cellSize - zone.firstRow
+    return math.min(column, zone.width - column, row, zone.height - row) * zone.cellSize
+end
+
+-- The zone whose picture lies under the player, for where the game names no zone map: a flight between two
+-- zones leaves every zone map's rectangle and gets the continent (Moonglade to Thunder Bluff, from the Zoram
+-- Strand to Stonetalon Peak). The zone picked last while its picture still holds the player, else the one
+-- they are deepest in. Nil in a dungeon (no world position) and where no picture reaches.
+local placeZoneID
+local function ZoneByPlace()
+    local worldX, worldY, _, worldMap = UnitPosition("player")
+    if not worldX then return nil end
+    local keptZone = Zones()[placeZoneID]
+    if keptZone and ZoneWorldMap(placeZoneID) == worldMap and PictureDepth(keptZone, worldX, worldY) >= 0 then
+        return keptZone, placeZoneID
+    end
+    local foundZone, foundID, foundDepth
+    for mapID, zone in pairs(Zones()) do
+        if ZoneWorldMap(mapID) == worldMap then
+            local depth = PictureDepth(zone, worldX, worldY)
+            if depth >= 0 and (not foundDepth or depth > foundDepth) then
+                foundZone, foundID, foundDepth = zone, mapID, depth
+            end
+        end
+    end
+    placeZoneID = foundID
+    return foundZone, foundID
+end
+
+-- The zone the game names for the player and its uiMapID: the game's map for them or one of its parents.
+local function GameZone()
     local mapID = C_Map.GetBestMapForUnit("player")
     while mapID do
         if Zones()[mapID] then return Zones()[mapID], mapID end
         local info = C_Map.GetMapInfo(mapID)
         mapID = info and info.parentMapID ~= 0 and info.parentMapID or nil
     end
+end
+
+-- The zone the player is in and its uiMapID: the one the game names, else the zone by place.
+local function CurrentZone()
+    local zone, mapID = GameZone()
+    if zone then return zone, mapID end
+    return ZoneByPlace()
 end
 
 -- A tile of one flat color (open sea, empty backdrop) is not shipped: its color is drawn instead.
@@ -967,14 +1033,14 @@ function zoneMapProvider:ApplyDefaultZoom()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
     if not (settings.walkMap and zone and map:IsVisible()) then return end
-    local position = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not position then return end
+    local playerX, playerY = PlayerOnZoneMap(zone, mapID)
+    if not playerX then return end
     local scroll = map.ScrollContainer
     local wantedYardsPerPixel = MinimapYardsPerScreenPixel() * settings.zoneMapZoomOut
     local scale = ZoneMapYardsPerScreenPixel(scroll, zone, 1) / wantedYardsPerPixel
     scale = Clamp(scale, scroll:GetScaleForMinZoom(), scroll:GetScaleForMaxZoom())
-    scroll:InstantPanAndZoom(scale, position.x, position.y, true)
-    self.followedX, self.followedY = position.x, position.y
+    scroll:InstantPanAndZoom(scale, playerX, playerY, true)
+    self.followedX, self.followedY = playerX, playerY
 end
 
 -- The cave or building the player is inside, on the zone map too: its layout seen from further out.
@@ -993,14 +1059,28 @@ end
 -- Each frame the layer shows: the cave or building inside follows the player in and out, and when the player
 -- moved, the map's own smooth pan goes to them. Standing still leaves the map where a drag put it.
 function zoneMapProvider:FollowPlayer(elapsed)
+    self:ShowZoneByPlace()
     self:PlaceInside(elapsed)
     local map = self:GetMap()
-    local position = C_Map.GetPlayerMapPosition(map:GetMapID(), "player")
-    if not position or (position.x == self.followedX and position.y == self.followedY) then return end
-    self.followedX, self.followedY = position.x, position.y
+    local zone = Zones()[map:GetMapID()]
+    if not zone then return end
+    local playerX, playerY = PlayerOnZoneMap(zone, map:GetMapID())
+    if not playerX or (playerX == self.followedX and playerY == self.followedY) then return end
+    self.followedX, self.followedY = playerX, playerY
     local scroll = map.ScrollContainer
-    scroll:SetPanTarget(Clamp(position.x, scroll.scrollXExtentsMin, scroll.scrollXExtentsMax),
-        Clamp(position.y, scroll.scrollYExtentsMin, scroll.scrollYExtentsMax))
+    scroll:SetPanTarget(Clamp(playerX, scroll.scrollXExtentsMin, scroll.scrollXExtentsMax),
+        Clamp(playerY, scroll.scrollYExtentsMin, scroll.scrollYExtentsMax))
+end
+
+-- Where the game names no zone for the player (ZoneByPlace: between two zones on a flight), the zone map
+-- shows the zone whose picture lies under them, as the minimap does. The game sets its zone map only when
+-- the player's zone name changes, to the continent when it names no zone then (probe, 2026-12-09: Kalimdor
+-- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
+function zoneMapProvider:ShowZoneByPlace()
+    local map = self:GetMap()
+    if not addon.Settings().walkMap or GameZone() then return end
+    local _, zoneID = ZoneByPlace()
+    if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
 
 function zoneMapProvider:OnMapChanged() self:RefreshAllData() end
@@ -1028,6 +1108,8 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     hooksecurefunc(scroll, "CreateZoomLevels", AddZoomLevels)
     -- A new map or frame size puts it back to the whole zone: ours instead.
     hooksecurefunc(scroll, "ResetZoom", function() zoneMapProvider:ApplyDefaultZoom() end)
+    -- After the game set its map (a map of ours keeps our layer's own check running; the continent hides it).
+    hooksecurefunc(BattlefieldMapFrame, "SetMapID", function() zoneMapProvider:ShowZoneByPlace() end)
     if scroll.zoomLevels then AddZoomLevels(scroll) end
     -- Loaded and shown already: draw and zoom now.
     if BattlefieldMapFrame:GetMapID() then
