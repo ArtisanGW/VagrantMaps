@@ -129,6 +129,10 @@ local function buildMinimapPage(category)
     addRow(category, { key = "seamlessTransition", label = "Seamless transition",
         tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off: the minimap fades through the inside's color." },
         settings, "", addon.RefreshWalkMap)
+    addRow(category, { key = "insideZoom", label = "Inside zoom",
+        tooltip = "How close the minimap picture draws in a cave or building. 100%: the game's own zoom. The game's dots (blips) keep its zoom, so they drift from the picture above 100%.",
+        minimum = 1, maximum = 3, step = 0.25, format = percent },
+        settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Caves") then
         addRow(category, { key = "caveViewLook", label = "Cave inside",
             tooltip = "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.",

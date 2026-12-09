@@ -747,6 +747,7 @@ local function Follow(_, elapsed)
     ShowZoneTiles(zone, mapID)
     view:Show()
     local minimapYards = MinimapYards()
+    if IsIndoors() then minimapYards = minimapYards / addon.Settings().insideZoom end
     local pixelsPerCell = overlay:GetWidth() / (EasedMinimapYards(minimapYards, elapsed) / zone.cellSize)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)

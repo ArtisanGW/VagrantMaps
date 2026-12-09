@@ -1381,6 +1381,23 @@ VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap = true, true
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 harness.addon.RefreshWalkMap()
 
+-- Inside zoom: indoors the picture draws closer, outdoors it does not.
+walkOverlay.width = 140
+harness.indoors = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+harness.indoors = true
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+local widthAtGameZoom = minimapTileAt(tileRow, tileColumn).width
+VagrantMapsDB.insideZoom = 2
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(math.abs(minimapTileAt(tileRow, tileColumn).width - 2 * widthAtGameZoom) < 1, "inside zoom: indoors at 200% the picture is twice as big")
+harness.indoors = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(math.abs(minimapTileAt(tileRow, tileColumn).width - widthAtGameZoom) < 1, "inside zoom: outdoors the picture keeps the game's zoom")
+VagrantMapsDB.insideZoom = 1
+walkOverlay.width = nil
+
 if failures > 0 then
     print(failures .. " test(s) failed")
     os.exit(1)
