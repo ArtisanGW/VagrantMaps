@@ -20,7 +20,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 
 - Painted minimap and zone map (Shift+M)
 - Fog of war in watercolor washes
-- Cave and building insides, with building floors
+- Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
 - Dungeon and raid pins, cooking fires, climb paths
 - Trees: green by default, or in their own colors with Colored Trees
 - Wireframe map of the ground you can walk on
