@@ -426,7 +426,7 @@ function CreateSettingsButtonInitializer(label, buttonText, onClick)
     return { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
 end
 
--- The data packs (Addons_Private/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
+-- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
 harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
 harness.PACKS = { "Data", "Caves", "Buildings", "Wireframe", "Climb" }
 
