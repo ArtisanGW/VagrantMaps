@@ -3,14 +3,22 @@
 -- each placed by its corners in world yards (OpenMapAPI.CanvasFromWorldPos), so the same tiles serve as on our own
 -- maps. Shown with the Redraw map setting (Walk map), once the view is zoomed in far enough for the picture's detail
 -- to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API version 2.
--- Climb paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn here.
+-- Each picture reaches past its zone's map (400 yards, a city's 50), so the pictures of neighbours overlap: each fades
+-- out over that ramp (four masks per zone, RAMP_TEXTURE), and the smaller picture is drawn over the larger. Climb
+-- paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn here.
 local _, addon = ...
 
 local MIN_API_VERSION = 2
+-- Every picture fades out over at least this many yards at its edge (a city's picture reaches only 50 past its map,
+-- too short to hide the rectangle).
+local MIN_RAMP_YARDS = 400
 -- Zoom of the OpenMap view (1: the whole world fits): the picture fades in from FADE_START_ZOOM to FADE_END_ZOOM.
 local FADE_START_ZOOM, FADE_END_ZOOM = 6, 10
 
+local RAMP_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\ramp.png"
+
 local layer
+local zoneMasks = {}  -- zone map ID -> { left, right, top, bottom } mask textures
 local textures = {}      -- shown textures, reused: { picture tile, climb tile } pairs by index
 local used = 0
 
@@ -55,6 +63,92 @@ local function PictureOnCanvas(api, zone, continent)
     return left, upper, (right - left) / zone.width, (lower - upper) / zone.height
 end
 
+-- How long the fade at each side of the zone's picture is, in cells: how far the picture reaches past its map, at
+-- least MIN_RAMP_YARDS (north is the top of the picture).
+local function Ramps(zone)
+    local region, top, size = zone.region, zone.worldTop, zone.cellSize
+    local x1, y1 = top - zone.firstRow * size, top - zone.firstColumn * size
+    local x2, y2 = x1 - zone.height * size, y1 - zone.width * size
+    local least = MIN_RAMP_YARDS / size
+    return {
+        left = math.max((y1 - region.maxY) / size, least), right = math.max((region.minY - y2) / size, least),
+        top = math.max((x1 - region.maxX) / size, least), bottom = math.max((region.minX - x2) / size, least),
+    }
+end
+
+-- The four edge masks of a zone's picture, each a ramp from 0 at the picture's edge to 1 where its map starts,
+-- then 1 (the ramp file's last pixel, its texture coordinates running past the file's end).
+local function MasksOf(mapID)
+    local masks = zoneMasks[mapID]
+    if not masks then
+        masks = {}
+        for _, edge in ipairs({ "left", "right", "top", "bottom" }) do
+            masks[edge] = layer:CreateMaskTexture()
+            masks[edge]:SetTexture(RAMP_TEXTURE, "CLAMP", "CLAMP")
+        end
+        zoneMasks[mapID] = masks
+    end
+    return masks
+end
+
+-- Puts the masks over the zone's picture (x, y: its top left on the layer, width, height in pixels); the ramp is
+-- ramp cells long, the picture cells long: the texture runs 0 to cells / ramp.
+local function PlaceMasks(masks, zone, ramp, x, y, width, height)
+    for edge, mask in pairs(masks) do
+        mask:ClearAllPoints()
+        mask:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
+        mask:SetSize(width, height)
+    end
+    local down = zone.height / math.max(ramp.top, 1)
+    masks.left:SetTexCoord(0, zone.width / math.max(ramp.left, 1), 0, 1)
+    masks.right:SetTexCoord(zone.width / math.max(ramp.right, 1), 0, 0, 1)
+    -- Vertical ramps: the file's left-to-right runs down the picture (the corners: upper left, lower left, upper right, lower right).
+    masks.top:SetTexCoord(0, 0, down, 0, 0, 1, down, 1)
+    local up = zone.height / math.max(ramp.bottom, 1)
+    masks.bottom:SetTexCoord(up, 0, 0, 0, up, 1, 0, 1)
+end
+
+-- A tile gives up the masks of the zone it showed before.
+local function ClearMasks(tile)
+    for mask in pairs(tile.masks or {}) do tile:RemoveMaskTexture(mask) end
+    tile.masks, tile.maskOwner = nil, nil
+end
+
+-- The tile's masks: the edges of the picture it reaches into the ramp of.
+local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
+    local first = { column = tileColumn * zone.tileSize, row = tileRow * zone.tileSize }
+    local wanted = {
+        left = ramp.left > 0 and first.column < ramp.left,
+        right = ramp.right > 0 and first.column + zone.tileSize > zone.width - ramp.right,
+        top = ramp.top > 0 and first.row < ramp.top,
+        bottom = ramp.bottom > 0 and first.row + zone.tileSize > zone.height - ramp.bottom,
+    }
+    if tile.maskOwner ~= masks then ClearMasks(tile) end
+    tile.maskOwner, tile.masks = masks, tile.masks or {}
+    for edge, mask in pairs(masks) do
+        local current = tile.masks[mask]
+        if wanted[edge] and not current then
+            tile:AddMaskTexture(mask)
+            tile.masks[mask] = true
+        elseif current and not wanted[edge] then
+            tile:RemoveMaskTexture(mask)
+            tile.masks[mask] = nil
+        end
+    end
+end
+
+-- The zones, the largest picture first: a smaller one (a city) is drawn over the one it lies in.
+local function ZonesBySize()
+    local list = {}
+    for mapID, zone in pairs(addon.walkMapZones or {}) do list[#list + 1] = { mapID = mapID, zone = zone } end
+    table.sort(list, function(a, b)
+        local sizeA, sizeB = a.zone.width * a.zone.height, b.zone.width * b.zone.height
+        if sizeA ~= sizeB then return sizeA > sizeB end
+        return a.mapID < b.mapID
+    end)
+    return list
+end
+
 local function Hide()
     for index = 1, #textures do
         for _, texture in pairs(textures[index]) do texture:Hide() end
@@ -97,12 +191,16 @@ function addon.RefreshOpenMapLayer()
     local climb = addon.MapSettings("zoneMap").climbPaths
     local climbOpacity = addon.MapSettings("zoneMap").climbPathsOpacity
     local index = 0
-    for mapID, zone in pairs(addon.walkMapZones or {}) do
+    for _, entry in ipairs(ZonesBySize()) do
+        local mapID, zone = entry.mapID, entry.zone
         local continent = addon.ZoneWorldMap(mapID)
         local left, upper, cellWidth, cellHeight
         if continent then left, upper, cellWidth, cellHeight = PictureOnCanvas(api, zone, continent) end
         if left then
             local tileWidth, tileHeight = zone.tileSize * cellWidth * canvasWidth, zone.tileSize * cellHeight * canvasHeight
+            local ramp, masks = Ramps(zone), MasksOf(mapID)
+            PlaceMasks(masks, zone, ramp, left * canvasWidth, upper * canvasHeight,
+                zone.width * cellWidth * canvasWidth, zone.height * cellHeight * canvasHeight)
             for tileRow = 0, zone.tileRows - 1 do
                 for tileColumn = 0, zone.tileColumns - 1 do
                     local key = tileRow .. "_" .. tileColumn
@@ -116,6 +214,7 @@ function addon.RefreshOpenMapLayer()
                         tile:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
                         tile:SetSize(tileWidth, tileHeight)
                         tile:Show()
+                        MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
                         local climbTile = Texture(index, 1)
                         if climb and zone.climbTiles and zone.climbTiles[key] then
                             climbTile:SetTexture(zone.climbTilePath .. "climb_" .. key)
@@ -124,8 +223,10 @@ function addon.RefreshOpenMapLayer()
                             climbTile:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
                             climbTile:SetSize(tileWidth, tileHeight)
                             climbTile:Show()
+                            MaskTile(climbTile, masks, zone, ramp, tileRow, tileColumn)
                         else
                             climbTile:Hide()
+                            ClearMasks(climbTile)
                         end
                     end
                 end
@@ -133,7 +234,10 @@ function addon.RefreshOpenMapLayer()
         end
     end
     for slot = index + 1, used do
-        for _, texture in pairs(textures[slot]) do texture:Hide() end
+        for _, texture in pairs(textures[slot]) do
+            texture:Hide()
+            ClearMasks(texture)
+        end
     end
     used = index
     layer:Show()
