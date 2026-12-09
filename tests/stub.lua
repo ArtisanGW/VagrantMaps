@@ -241,49 +241,6 @@ end
 
 SlashCmdList = {}
 
--- The soft interact target: harness.interact = { inRange, cursor (the game cursor name, Speak), namePlate }; nil: none.
-GAMEPAD_FACE_LEFT = "PAD3"
-CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-GamepadMainActionBarFrame = newFrame("Frame", UIParent)
--- interact.object: a game object (no unit); interact.dead, interact.loot.
-UnitExists = function(unit) return unit == "softinteract" and harness.interact ~= nil and not harness.interact.object end
-UnitIsGameObject = function() return harness.interact ~= nil and harness.interact.object == true end
-UnitIsDead = function() return harness.interact ~= nil and harness.interact.dead == true end
-UnitHasLootInteraction = function() return harness.interact ~= nil and harness.interact.loot == true end
-UnitIsInInteractRange = function() return harness.interact ~= nil and harness.interact.inRange end
-SetUnitCursorTexture = function(texture)
-    if not (harness.interact and harness.interact.cursor) then return false end
-    texture:SetTexture("Cursor Crosshair_" .. harness.interact.cursor .. "_64")
-    return true
-end
-C_NamePlate = { GetNamePlateForUnit = function() return harness.interact and harness.interact.namePlate end }
-function harness.namePlate()
-    local namePlate = newFrame("Frame", UIParent)
-    namePlate.UnitFrame = newFrame("Frame", namePlate)
-    namePlate.UnitFrame.SoftTargetFrame = newFrame("Frame", namePlate.UnitFrame)
-    return namePlate
-end
-
--- Edit Mode: the active layout, and the Enter/Exit callbacks.
-harness.layoutName = "Artisan Wide"
-EditModeManagerFrame = newFrame("Frame", UIParent)
-EditModeManagerFrame.shown = false
-function EditModeManagerFrame:GetActiveLayoutInfo() return { layoutName = harness.layoutName } end
-harness.snap = true
-function EditModeManagerFrame:IsSnapEnabled() return harness.snap end
-function EditModeManagerFrame:SelectSystem() end
-EditModeManagerFrame.Grid = newFrame("Frame", EditModeManagerFrame)
-EditModeManagerFrame.Grid.shown, EditModeManagerFrame.Grid.gridSpacing = false, 100
-EditModeManagerFrame.registeredSystemFrames = {}
-EditModeMagnetismManager = { magnetismRange = 8 }
-local editModeCallbacks = {}
-EventRegistry = { RegisterCallback = function(_, event, callback) editModeCallbacks[event] = callback end }
-function harness.editMode(open) editModeCallbacks[open and "EditMode.Enter" or "EditMode.Exit"]() end
-function harness.setLayout(layoutName)
-    harness.layoutName = layoutName
-    harness.fire("EDIT_MODE_LAYOUTS_UPDATED")
-end
-
 -- The walk map: the minimap, the player's map position, and the zone map (Shift+M).
 Clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 Lerp = function(startValue, endValue, amount) return startValue + (endValue - startValue) * amount end

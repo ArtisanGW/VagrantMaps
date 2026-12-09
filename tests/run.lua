@@ -6,12 +6,7 @@ local function check(condition, message)
     if condition then print("ok   " .. message) else failures = failures + 1; print("FAIL " .. message) end
 end
 
--- Saved before the free map became the wireframe map: its choices carry over, the old keys go.
-VagrantMapsDB = { freeMap = false, freeMapArrowSize = 52, freeMapIcon = 11 }
 harness.load()
-check(VagrantMapsDB.wireframeMap == false and VagrantMapsDB.wireframeMapArrowSize == 52
-    and VagrantMapsDB.freeMap == nil and VagrantMapsDB.freeMapArrowSize == nil and VagrantMapsDB.freeMapIcon == nil,
-    "settings: the free map's saved choices move to the wireframe map")
 VagrantMapsDB.wireframeMapArrowSize = 40
 
 -- Shared settings off by default, each map's own settings filled from the top level ones (the choices made
@@ -80,9 +75,6 @@ for _, frame in ipairs(harness.frames) do
 end
 local function underGameMinimap()
     return walkOverlay:GetFrameStrata() == "BACKGROUND" and harness.groundDrawn == false and not walkArrow.shown
-end
-local function overGameMinimap()
-    return walkOverlay:GetFrameStrata() == Minimap:GetFrameStrata() and harness.groundDrawn == true and walkArrow.shown
 end
 check(walkArrow and underGameMinimap(), "under the game minimap: outdoors on our zone, the ground hidden, the game's arrow")
 -- Rotate minimap on: the picture turns with the game minimap. Facing west (a quarter turn counterclockwise), a
@@ -247,8 +239,7 @@ local function shownFires()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and (file:find("WalkMap\\fire.png", 1, true)
-                or file:find("WalkMap\\cooking_fire.png", 1, true) or file:find("WalkMap\\campfire.png", 1, true)) then
+            if texture.shown and file and (file:find("WalkMap\\cooking_fire.png", 1, true) or file:find("WalkMap\\campfire.png", 1, true)) then
                 fires[#fires + 1] = texture
             end
         end

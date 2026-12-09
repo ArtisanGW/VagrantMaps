@@ -174,7 +174,6 @@ local function ApplyGrain(grain, mapCanvas, mapName)
     grain:SetTexCoord(0, repeats, 0, repeats)
 end
 
--- The player's spot on the zone picture, in cells from its top left corner.
 -- The player's world position in yards (x north, y west), from their spot on the zone's map.
 local function PlayerWorld(zone, mapID)
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
@@ -458,7 +457,6 @@ local function ShowZoneTiles(zone, zoneID)
                     climbTiles[index] = climbTile
                 end
                 climbTile:SetTexture(zone.climbTilePath .. "climb_" .. key)
-                climbTile:SetAlpha(addon.MapSettings("minimap").climbPathsOpacity)
                 climbTile.tileRow, climbTile.tileColumn = tileRow, tileColumn
                 climbTile:Show()
             end
@@ -568,7 +566,7 @@ local function Follow(_, elapsed)
         for _, pin in ipairs(minimapPins) do
             if pin:IsShown() then
                 TurnAroundPlayer(pin, pin.spotColumn, pin.spotRow, column, row, pixelsPerCell, turn,
-                    pin.ownAngle or nil)
+                    pin.ownAngle)
             end
         end
     end

@@ -14,21 +14,21 @@ addon.DATA_FORMAT = 1
 -- and its settings row's label, tooltip and page for the "Get the addon" button. The Data pack first: the
 -- others add to its zones. The links are the CurseForge pages the packs will have once released.
 addon.PACKS = {
-    { name = "Data", folder = "VagrantMaps_Data", title = "Vagrant Maps Data", pathField = "tilePath",
+    { name = "Data", title = "Vagrant Maps Data", pathField = "tilePath",
       label = "Painted map", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data",
       tooltip = "The painted map of each zone, with its dungeon, fire and cave pins. Vagrant Maps draws nothing without it." },
-    { name = "Caves", folder = "VagrantMaps_Caves", title = "Vagrant Maps Caves", pathField = "caveTilePath",
+    { name = "Caves", title = "Vagrant Maps Caves", pathField = "caveTilePath",
       label = "Cave insides", link = "https://www.curseforge.com/wow/addons/vagrant-maps-caves",
       tooltip = "The insides of caves, shown while you are in one." },
-    { name = "Buildings", folder = "VagrantMaps_Buildings", title = "Vagrant Maps Buildings",
+    { name = "Buildings", title = "Vagrant Maps Buildings",
       pathField = "buildingTilePath", label = "Building insides",
       link = "https://www.curseforge.com/wow/addons/vagrant-maps-buildings",
       tooltip = "The insides of buildings and their floors, shown while you are in one." },
-    { name = "Wireframe", folder = "VagrantMaps_Wireframe", title = "Vagrant Maps Wireframe",
+    { name = "Wireframe", title = "Vagrant Maps Wireframe",
       pathField = "outlineTilePath", label = "Wireframe map",
       link = "https://www.curseforge.com/wow/addons/vagrant-maps-wireframe",
       tooltip = "The outlines for the wireframe map." },
-    { name = "Climb", folder = "VagrantMaps_Climb", title = "Vagrant Maps Climb Paths", pathField = "climbTilePath",
+    { name = "Climb", title = "Vagrant Maps Climb Paths", pathField = "climbTilePath",
       label = "Climb paths", link = "https://www.curseforge.com/wow/addons/vagrant-maps-climb-paths",
       tooltip = "The climb path lines over the walk map." },
 }

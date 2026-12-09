@@ -1,7 +1,7 @@
 # Vagrant Maps
 
 A hand-painted watercolor map of the ground you can walk on, over the minimap and the zone map
-(Shift+M), with dungeon and raid pins. Split out of Wayfarer UI (its walk map).
+(Shift+M), with dungeon and raid pins.
 
 ## Settings (Options > AddOns > Map > Vagrant Maps, `/vmap`)
 
