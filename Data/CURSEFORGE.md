@@ -14,7 +14,7 @@ All Rights Reserved
 
 Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in watercolor.
 
-**Needs Vagrant Maps Data.** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures. It installs with the addon; without it nothing is drawn.
+**Needs [Vagrant Maps Data](https://www.curseforge.com/projects/1863070).** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures. It installs with the addon; without it nothing is drawn.
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
