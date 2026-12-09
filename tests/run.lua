@@ -1528,13 +1528,16 @@ for _, frame in ipairs(harness.frames) do
         dungeonWatches[#dungeonWatches + 1] = frame
     end
 end
+zoneScroll.scale = zoneScroll:GetScaleForMaxZoom()
+zoneMap.dataProvider.dungeonKey = nil
 for _, watch in ipairs(dungeonWatches) do watch.scripts.OnUpdate(watch, 0.02) end
 local dungeonDot
 for _, texture in ipairs(zoneLayer.textures) do
     if texture.shown and texture.width == 12 and rawget(texture, "colorTexture") then dungeonDot = texture end
 end
-check(zoneLayer.shown and shownDungeonTiles("Floor9002_lamplit_") == 8 and dungeonDot,
-    "dungeon insides: the zone map shows the whole floor and the player's dot")
+check(zoneLayer.shown and shownDungeonTiles("Floor9002_lamplit_") == 8 and dungeonDot
+    and zoneScroll.scale == zoneScroll:GetScaleForMinZoom(),
+    "dungeon insides: the zone map shows the whole floor, zoomed out, and the player's dot")
 
 -- Leaving: the quest tracked again, the game minimap.
 harness.instanceID = nil
@@ -1554,6 +1557,19 @@ stepDungeon(1)
 check(harness.superTrack.questID == 77, "dungeon insides: leaving after that, their quest left alone")
 VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonLook = false, 1
 harness.superTrack, harness.navigationDistance, harness.mapID = { questID = 0 }, nil, 1413
+
+-- Two holders (building floors, dungeon insides): the distance goes only to the one holding, for its master.
+local firstHolder, secondHolder = { OnRefused = function() end }, { OnRefused = function() end }
+harness.navigationDistance = 500
+harness.addon.HoldTracking(firstHolder, 6)
+harness.addon.HoldTracking(secondHolder, 61)
+check(harness.addon.HeldDistance(firstHolder) == nil and harness.addon.HeldDistance(secondHolder) == 500,
+    "tracking hold: a holder that lost the tracking gets no distance")
+harness.addon.ReleaseTracking(firstHolder)
+check(harness.superTrack.pinID == 61, "tracking hold: the other holder releasing changes nothing")
+harness.addon.ReleaseTracking(secondHolder)
+check(harness.superTrack.questID == 0 and harness.superTrack.pinType == nil, "tracking hold: released")
+harness.superTrack, harness.navigationDistance = { questID = 0 }, nil
 
 if failures > 0 then
     print(failures .. " test(s) failed")

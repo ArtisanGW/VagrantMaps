@@ -49,7 +49,7 @@ addon.ReleaseFlightFloor = Release
 -- The player's height (world yards) from the tracked master's distance, or nil: two answers, one above
 -- the master and one under it; the one in the building's height range.
 local function PlayerHeight(zone, building, column, row)
-    local distance = addon.HeldDistance()
+    local distance = addon.HeldDistance(owner)
     if not distance then return nil end
     local node = held.nodes[held.nodeIndex]
     local worldX = zone.worldTop - (zone.firstRow + row) * zone.cellSize

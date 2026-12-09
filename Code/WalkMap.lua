@@ -1207,7 +1207,7 @@ function zoneMapMixin:RefreshAllData()
     local dungeon, dungeonKey = addon.DungeonZone()
     -- The dungeon on the map the zone map (or world map) showed when the floor came; another map browsed to shows as it is.
     if dungeon and self.dungeonMapID and self.dungeonMapID ~= map:GetMapID() then dungeon = nil end
-    if dungeon then self.dungeonMapID = map:GetMapID() end
+    if dungeon then self.dungeonMapID = map:GetMapID() else self.shownFloor = nil end
     local zone = dungeon or Zones()[map:GetMapID()]
     local settings = addon.Settings()
     self.dungeon, self.dungeonKey = nil, dungeonKey
@@ -1292,6 +1292,12 @@ function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
     local surround = zone.surround
     self.background:SetColorTexture(surround.red, surround.green, surround.blue)
     self.dungeon = { zone = zone, left = left, top = top, scale = scale }
+    -- A new floor shows whole: the map may still be zoomed in where the player was outside. After self.dungeon
+    -- is set: the zone map's ResetZoom hook (ApplyDefaultZoom) would zoom in on the player outside again.
+    if self.shownFloor ~= zone.dungeonFloor then
+        self:GetMap().ScrollContainer:ResetZoom()
+        self.shownFloor = zone.dungeonFloor
+    end
     self:PlaceDungeonPlayer()
     ApplyGrain(self.grain, self.layer, "zoneMap")
     self:OnGlobalAlphaChanged()

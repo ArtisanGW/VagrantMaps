@@ -48,16 +48,18 @@ function addon.ReleaseTracking(owner)
     if not ok then geterrorhandler()(problem) end
 end
 
--- The straight distance in yards to the held master, or nil (none given, or a secret value).
-function addon.HeldDistance()
-    local distance = C_Navigation.GetDistance()
-    if not distance or (issecretvalue and issecretvalue(distance)) or distance <= 0 then return nil end
-    return distance
-end
-
 local function TrackingHeldNode()
     local pinType, pinID = C_SuperTrack.GetSuperTrackedMapPin()
     return pinType == Enum.SuperTrackingMapPinType.TaxiNode and pinID == held.nodeID
+end
+
+-- The straight distance in yards to owner's held master, or nil (another holder took the tracking since, none
+-- given, or a secret value).
+function addon.HeldDistance(owner)
+    if not (held and held.owner == owner and TrackingHeldNode()) then return nil end
+    local distance = C_Navigation.GetDistance()
+    if not distance or (issecretvalue and issecretvalue(distance)) or distance <= 0 then return nil end
+    return distance
 end
 
 local events = CreateFrame("Frame")

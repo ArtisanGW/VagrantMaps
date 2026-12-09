@@ -145,7 +145,7 @@ local function Update(instanceID, instance)
     end
     tracking.frames = tracking.frames + 1
     if tracking.frames < FRAMES_PER_MASTER then return end
-    local yards = addon.HeldDistance()
+    local yards = addon.HeldDistance(owner)
     if yards then
         state.readings[tracking.index] = yards
     else
