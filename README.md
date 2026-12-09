@@ -57,19 +57,32 @@ Wireframe map page:
 
 ## Where the pictures come from
 
-The pictures ship apart from the code, in data packs: one addon folder per feature (`VagrantMaps_Data`,
-`_Caves`, `_Buildings`, `_Wireframe`, `_Climb`), in the private repo `Addons_Private/VagrantMapsData` (their
-Lua only: the .blp pictures are never in git). Each pack's `Pack.lua` registers it in `VagrantMapsPacks`;
-`Code/Packs.lua` merges them at login, and a missing pack only leaves its feature out (its settings row shows
-"Get the addon").
+The pictures ship apart from the code, in data packs: one addon folder per feature, so a code update does not mean
+downloading the pictures again:
+- `VagrantMaps_Data`: the painted map of each zone and its dungeon, fire and cave pins (required: it installs with
+  Vagrant Maps)
+- `VagrantMaps_Caves`, `_Buildings`, `_Wireframe`, `_Climb`, `_Trees`: cave insides, building insides and floors,
+  the wireframe map's outlines, climb paths and colored trees (optional dependencies, strongly recommended)
 
-DevTools `terrain_map`: `walkable_mask.py <uiMapID>` paints a zone, `export_vagrantmaps.py <uiMapID>`
-cuts it into .blp tiles in the packs' `Media` folders and writes each pack's `Zones/Zone<uiMapID>.lua`
-(`vagrantmaps_packs.py` sorts the fields and pictures into the packs): where the picture lies in the world, its dungeon, fire and cave pins, its climb path tiles, its cave insides:
-`Zone<uiMapID>_cave<n>_<look>`, painted_cave_insides.py; its building insides, each floor a player can reach (stairs,
-ramps, jumps, drops: building_reach.py; closed buildings get none) and its flight masters:
-`Zone<uiMapID>_building<n>_<floor>_<look>`, painted_building_insides.py), and the free
-map's outline tiles (`Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size). `dev/export_all.py` does every zone.
+The packs live in the private repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
+Each pack's `Pack.lua` registers it in `VagrantMapsPacks`; `Code/Packs.lua` merges them at login, and a missing
+optional pack only leaves its feature out (its settings row shows "Get the addon").
+
+The pictures come from the DevTools repo (`terrain_map`):
+- `walkable_mask.py <uiMapID>` paints a zone
+- `export_vagrantmaps.py <uiMapID>` cuts it into .blp tiles in the packs' `Media` folders and writes each pack's
+  `Zones/Zone<uiMapID>.lua` (`vagrantmaps_packs.py` sorts the fields and pictures into the packs); `dev/export_all.py`
+  does every zone
+
+What each pack gets from the export:
+- Data: where the picture lies in the world, and its dungeon, fire and cave pins
+- Caves: the cave insides, `Zone<uiMapID>_cave<n>_<look>` (`painted_cave_insides.py`)
+- Buildings: the building insides, each floor a player can reach (stairs, ramps, jumps, drops: `building_reach.py`;
+  closed buildings get none) and its flight masters, `Zone<uiMapID>_building<n>_<floor>_<look>`
+  (`painted_building_insides.py`)
+- Wireframe: the outline tiles, `Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size
+- Climb: the climb path tiles
+- Trees: the Data pack's tiles with each tree in its own colors, `trees_<row>_<column>` (`export_vagrantmaps.py --trees`)
 
 ## Tests
 
