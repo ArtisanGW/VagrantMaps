@@ -23,8 +23,8 @@ local DEFAULTS = {
     caveLook = 3,
     -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
     caveViewLook = 1,
-    -- buildingViewLook 1: Parchment, buildingLook 1: Cutaway, the first of WalkMap.lua's building looks.
-    buildingViewLook = 1, buildingLook = 1,
+    -- buildingViewLook 1: Parchment, the first of WalkMap.lua's in-building views.
+    buildingViewLook = 1,
     -- Colored trees: on, getting the Colored Trees pack is the player's choice.
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.

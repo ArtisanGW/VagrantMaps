@@ -45,7 +45,7 @@ Minimap page:
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
 - Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
-  Parchment (default), Timber or Lamplit
+  Parchment (default) or Timber
 
 Colored trees (main page, with the Colored Trees pack): every tree in its own colors: autumn, gold, pine,
 dead and burnt trees (on when the pack is installed; off: every tree green)
@@ -56,7 +56,6 @@ Zone map page (Shift+M):
 - Size: the zone map size, also by the drag handle in its bottom right corner
 - Lock: off, hold left click on the Zone Map tab and drag to move the zone map
 - Cave look: how the cave you are in shows: Cutaway, Depth or Hill (default)
-- Building look: how the building you are in shows, over its roof: Cutaway (default), Paper or Roof
 
 Wireframe map page:
 - Wireframe map: a button on the zone map, left of its close button, switches to Diablo / Path of Exile style

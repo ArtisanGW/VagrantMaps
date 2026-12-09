@@ -757,12 +757,6 @@ harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 local planShown = shownBuildingInsides()
 check(#planShown == 1 and planShown[1] == "building3_ground_cutaway", "building insides: zone map, inside, the Cutaway look")
-VagrantMapsDB.buildingLook = 3
-harness.now = harness.now + 1
-zoneLayer.scripts.OnUpdate(zoneLayer, 1)
-planShown = shownBuildingInsides()
-check(#planShown == 1 and planShown[1] == "building3_ground_roof", "building insides: zone map, the Building look slider picks Roof")
-VagrantMapsDB.buildingLook = 1
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()

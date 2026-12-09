@@ -134,7 +134,7 @@ local function buildMinimapPage(category)
     end
     if addon.HasPack("Buildings") then
         addRow(category, { key = "buildingViewLook", label = "Building inside",
-            tooltip = "How the minimap paints a building while you are in it: Parchment, Timber or Lamplit.",
+            tooltip = "How the minimap paints a building while you are in it: Parchment or Timber.",
             minimum = 1, maximum = #addon.BUILDING_VIEW_LOOKS, step = 1,
             format = function(value) return addon.BUILDING_VIEW_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
     end
@@ -166,12 +166,6 @@ local function buildZoneMapPage(category)
             tooltip = "How the cave you are in shows: Cutaway, Depth or Hill.",
             minimum = 1, maximum = #addon.CAVE_LOOKS, step = 1,
             format = function(value) return addon.CAVE_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
-    end
-    if addon.HasPack("Buildings") then
-        addRow(category, { key = "buildingLook", label = "Building look",
-            tooltip = "How the building you are in shows: Cutaway, Paper or Roof.",
-            minimum = 1, maximum = #addon.BUILDING_LOOKS, step = 1,
-            format = function(value) return addon.BUILDING_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
     end
     addOwnMapRows(category, "zoneMap", addon.RefreshWalkMap)
 end
