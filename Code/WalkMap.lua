@@ -124,8 +124,9 @@ local CAVE_LOOKS = {
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
 -- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_vagrantmaps.py; Fable's looks, picked
--- 2026-12-06): the minimap's in-building views (Building inside slider), surround: the color around the picture
--- (painted_building_looks.SURROUND); and the zone map's (Building look slider), over the building's roof.
+-- 2026-12-06): the minimap's in-building views (Building inside slider), see-through around the building
+-- (painted_building_looks.VIEW_HALO), surround: the color drawn around it (painted_building_looks.SURROUND);
+-- and the zone map's (Building look slider), over the building's roof.
 local BUILDING_VIEW_LOOKS = {
     { file = "plan", name = "Parchment", surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
     { file = "timber", name = "Timber", surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
@@ -523,6 +524,18 @@ local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, p
     texture:SetRotation(ownAngle and turn + ownAngle or 0)
 end
 
+-- Whether the shown inside view (inside: a cave or a building, or nil) covers the cell: a cave view its whole
+-- picture, a building view its floors' box (it is see-through around the building).
+local function InsideCovers(inside, column, row)
+    if not inside then return false end
+    if inside.exits then
+        return column >= inside.column and column <= inside.column + inside.size
+            and row >= inside.row and row <= inside.row + inside.size
+    end
+    return column >= inside.floorLeft and column <= inside.floorRight
+        and row >= inside.floorTop and row <= inside.floorBottom
+end
+
 local function Follow(_, elapsed)
     local zone, mapID = CurrentZone()
     local column, row
@@ -592,23 +605,28 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     SetUnderGameMinimap(CAN_HIDE_GROUND)
-    -- Seamless transition: the outdoors stays under the inside view, which fades in over it (a cave view's edges are
-    -- transparent, so the outdoors shows around it); no dip through the inside's color.
+    -- Seamless transition: the outdoors stays under the inside view, which fades in over it (the views are
+    -- see-through at their edges, a building's all around the building, so the outdoors shows around them); no dip
+    -- through the inside's color.
+    local seamless = addon.Settings().seamlessTransition
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
-    if addon.Settings().seamlessTransition then outdoorFade, caveFade = 0, inCave end
+    if seamless then outdoorFade, caveFade = 0, inCave end
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
-    -- exit pins' size, fading out late. The other pins fade with the picture.
+    -- exit pins' size, fading out late. The other pins fade with the picture. Seamless transition: only the pins
+    -- the inside view covers do, the ones on the outdoors around it stay as they are.
     local minimapSettings = addon.MapSettings("minimap")
     local icons = PIN_ICONS[minimapSettings.iconStyle]
     local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
-        if pin.isCave then
+        if seamless and not InsideCovers(shownInside, pin.spotColumn, pin.spotRow) then
+            pin:SetAlpha(1)
+        elseif pin.isCave then
             pin:SetAlpha(1 - inCave ^ 3)
             if caveZoomSettling then pin:SetSize(exitPinSize, exitPinSize) end
         else
-            pin:SetAlpha(1 - outdoorFade)
+            pin:SetAlpha(1 - inCave)
         end
     end
     for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade)) end

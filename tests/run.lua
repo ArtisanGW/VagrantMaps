@@ -552,6 +552,24 @@ stepMinimap(1)
 check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides: the Building inside slider picks Timber")
 VagrantMapsDB.buildingViewLook = 1
 stepMinimap(1)
+-- Seamless transition: the outdoors and the pins on it stay around the building, the pins under its view go.
+local shippedBuildingFires = barrensZone.fires
+barrensZone.fires = { { row = playerRow + 2, column = playerColumn + 2 }, { row = playerRow + 30, column = playerColumn } }
+VagrantMapsDB.firePins = true
+stepMinimap(1)
+check(#shownFires() == 2 and shownFires()[1].alpha == 0 and shownFires()[2].alpha == 0,
+    "building insides: indoors, the fire pins fade with the outdoors")
+VagrantMapsDB.seamlessTransition = true
+stepMinimap(1)
+aroundColor = walkView.textures[1].colorTexture
+check(firstTile().alpha == 1 and math.abs(aroundColor[1] - 0.16) < 1e-9 and math.abs(aroundColor[3] - 0.19) < 1e-9,
+    "seamless transition: in a building the outdoors stays, the background keeps its own color")
+check(shownFires()[1].alpha == 0 and shownFires()[2].alpha == 1,
+    "seamless transition: the pin under the building view is hidden, the one outdoors stays")
+VagrantMapsDB.seamlessTransition = false
+VagrantMapsDB.firePins = false
+barrensZone.fires = shippedBuildingFires
+stepMinimap(1)
 
 -- A building with floors: Building floors off by default, the ground floor and the player's tracking kept.
 local playerWorldX = barrensZone.worldTop - (barrensZone.firstRow + playerRow) * barrensZone.cellSize
