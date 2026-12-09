@@ -991,8 +991,7 @@ local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
     ShowPaintedTile(tile, zone, place.row, place.column)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
-    -- A pixel bigger, as the turned minimap tiles: no hairline shows between tiles placed at fractions of a pixel.
-    tile:SetSize(tileWidth + 1, tileHeight + 1)
+    tile:SetSize(tileWidth, tileHeight)
     tile:Show()
 end
 
