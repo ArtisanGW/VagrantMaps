@@ -4,7 +4,6 @@
 
 - Flights: the minimap and the zone map keep the painted map between two zones, where the game shows the continent (Nighthaven to Thunder Bluff, past Ashenvale)
 - Minimap: where a zone's painted map ends inside the minimap (Orgrimmar), the next zone's shows under it, no empty edge going in or out
-- Inside zoom (slider, 100% by default): draws the minimap picture closer in a cave or building, where the game's own zoom is still too far
 - Zone borders: no more flash of an empty map the first time you enter a zone; the next zone's pictures load before you cross
 
 ## 1.0.0

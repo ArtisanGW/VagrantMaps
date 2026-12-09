@@ -44,8 +44,6 @@ Minimap page:
   map turns with the minimap.
 - Seamless transition: going in or out of a cave or building, the outdoors stays visible around the inside while it
   fades in, with no dip through the inside's color (off by default)
-- Inside zoom: how close the minimap picture draws in a cave or building (100% is the game's own zoom; the game's
-  dots keep its zoom, so they drift from the picture above 100%)
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):
   Rock (default), Parchment, Strata, Lantern or Washes
 - Building inside: how the minimap paints a building while you are in it (the game's own indoor picture, painted):

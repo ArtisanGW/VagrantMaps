@@ -27,8 +27,6 @@ local DEFAULTS = {
     buildingViewLook = 1,
     -- Seamless transition: off, the minimap fades through the cave's rock or the building's surround color.
     seamlessTransition = false,
-    -- Inside zoom: 1 (100%), the picture at the game's own zoom indoors; more draws it closer.
-    insideZoom = 1,
     -- Colored trees: on, getting the Colored Trees pack is the player's choice.
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
