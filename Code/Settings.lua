@@ -95,11 +95,18 @@ local function addPackButtons(layout)
                     .. (outdated and "\n\nThe one installed is out of date." or ""), true))
         end
     end
+    -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
     if not _G.OpenMapAPI then
-        local info = { name = "OpenMap", title = "OpenMap", link = "https://www.curseforge.com/wow/addons/openmap" }
-        layout:AddInitializer(CreateSettingsButtonInitializer("OpenMap", "Get the addon",
-            function() addon.ShowPackLink(info) end,
-            "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment: the painted map does not show over it yet.", true))
+        local button = CreateSettingsButtonInitializer("OpenMap", "Get the addon", function() end,
+            "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment: the painted map does not show over it yet.", true)
+        button:AddModifyPredicate(function() return false end)
+        -- A disabled button shows no tooltip unless it keeps its mouse scripts.
+        local initFrame = button.InitFrame
+        button.InitFrame = function(self, frame)
+            initFrame(self, frame)
+            if frame.Button then frame.Button:SetMotionScriptsWhileDisabled(true) end
+        end
+        layout:AddInitializer(button)
     end
 end
 
