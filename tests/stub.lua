@@ -19,7 +19,9 @@ local function newRegion()
     function region:Show() self.shown = true end
     function region:Hide() self.shown = false end
     function region:IsShown() return self.shown end
-    function region:SetTexture(file) self.texture, self.colorTexture, self.atlas = file, nil, nil end
+    function region:SetTexture(file, wrapHorizontal, wrapVertical)
+        self.texture, self.colorTexture, self.atlas, self.wrap = file, nil, nil, { wrapHorizontal, wrapVertical }
+    end
     function region:SetAtlas(atlas) self.atlas, self.texture, self.colorTexture = atlas, nil, nil end
     function region:AddMaskTexture(mask)
         self.masks = rawget(self, "masks") or {}
@@ -442,7 +444,9 @@ function SettingsPanel:SetCurrentLayout(layout) self.currentLayout = layout end
 function SettingsPanel:GetCurrentLayout() return self.currentLayout end
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 function CreateSettingsButtonInitializer(label, buttonText, onClick)
-    return { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
+    local initializer = { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
+    function initializer:AddModifyPredicate(predicate) self.modifyPredicate = predicate end
+    return initializer
 end
 
 -- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.

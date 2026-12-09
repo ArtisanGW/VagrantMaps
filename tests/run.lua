@@ -894,10 +894,37 @@ for mask in pairs(masks) do maskList[#maskList + 1] = mask end
 table.sort(maskList, function(first, second) return first.texture < second.texture end)
 check(#plainTiles == 117 and #maskedTiles > 0 and #maskedTiles < 117 and touching,
     "fog of war: the whole picture under the fog, copies of the tiles under the discovered art over it")
-check(#maskList == 2 and maskList[1].texture == 11 and maskList[1].width == 256 and maskList[1].height == 256
-    and maskList[1].points[1][4] == 100 and maskList[1].points[1][5] == -50
-    and maskList[2].texture == 12 and maskList[2].width == 64 and maskList[2].points[1][4] == 356,
-    "fog of war: the game's art pieces as masks, in their files' sizes; an area shown under the mouse left out")
+do
+    local firstCoords, secondCoords = maskList[1].texCoord, maskList[2].texCoord
+    check(#maskList == 2 and maskList[1].texture == 11 and maskList[1].width == 256 and maskList[1].height == 200
+        and maskList[1].points[1][4] == 100 and maskList[1].points[1][5] == -50
+        and firstCoords[2] == 255.5 / 256 and firstCoords[4] == 199.5 / 256
+        and maskList[2].texture == 12 and maskList[2].width == 44 and maskList[2].points[1][4] == 356
+        and secondCoords[2] == 43.5 / 64,
+        "fog of war: the game's art pieces as masks, cut to the art in their files; an area shown under the mouse left out")
+end
+-- Each copy cut to its piece and two fog mask texels around it (the mask's edge clamped, not faded: no
+-- line of fog where two pieces meet, nor where the fog's own edge fades past a piece).
+do
+    local canvasWidth, canvasHeight = zoneMap.canvas:GetSize()
+    local marginX, marginY = 2 * canvasWidth / 512, 2 * canvasHeight / 512
+    local cut, reachesMargin = true, false
+    for _, tile in ipairs(maskedTiles) do
+        local mask = tile.masks[1]
+        local pieceLeft, pieceTop = mask.points[1][4], -mask.points[1][5]
+        local pieceRight, pieceBottom = pieceLeft + (mask.texture == 11 and 256 or 44), pieceTop + 200
+        local left, top = tile.points[1][4], -tile.points[1][5]
+        local coords = tile.texCoord
+        if not (left >= pieceLeft - marginX - 1e-6 and top >= pieceTop - marginY - 1e-6
+            and left + tile.width <= pieceRight + marginX + 1e-6 and top + tile.height <= pieceBottom + marginY + 1e-6
+            and coords and coords[1] >= 0 and coords[2] <= 1 and coords[1] < coords[2] and coords[3] < coords[4]) then
+            cut = false
+        end
+        if math.abs(top - (pieceTop - marginY)) < 1e-6 then reachesMargin = true end
+end
+check(cut and reachesMargin and maskList[1].wrap[1] == "CLAMP" and maskList[1].wrap[2] == "CLAMP",
+    "fog of war: each copy cut to its piece and a margin, the piece's mask clamped at its edges")
+end
 
 -- Climb paths on the zone map: a tile over every picture tile with a line, under the fog, and a copy over
 -- each discovered copy; the opacity slider's alpha.

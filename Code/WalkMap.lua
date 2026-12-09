@@ -62,6 +62,8 @@ local GRAIN_TILE_PIXELS = 170
 -- Zone<id>_explorable.png: where any zone map can be discovered (no fog on the open sea).
 local FOG_FOLDER = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
+-- Zone<id>_explorable.png's side: stretched over the map, its edge fades over about a texel.
+local FOG_MASK_TEXELS = 512
 -- The pin pictures (DevTools terrain_map/export_vagrantmaps.py): the mark in the middle half of the
 -- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
 -- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
@@ -1080,7 +1082,10 @@ local function ExploredPieces(map)
                             pieces[#pieces + 1] = { file = area.fileDataIDs[(row - 1) * columns + column],
                                 left = shiftX + left * scaleX, top = shiftY + top * scaleY,
                                 width = width * scaleX, height = height * scaleY,
-                                fileWidth = FileSide(width) * scaleX, fileHeight = FileSide(height) * scaleY }
+                                -- The mask's texture coords: up to the middle of the art's last pixel, so the
+                                -- empty rest of the file does not fade its edge.
+                                maskRight = (width - 0.5) / FileSide(width),
+                                maskBottom = (height - 0.5) / FileSide(height) }
                         end
                     end
                 end
@@ -1090,15 +1095,35 @@ local function ExploredPieces(map)
     return pieces
 end
 
+-- A copy of a tile at place, cut to the part inside a discovered piece's box (its rectangle and margin).
+local function CutToPiece(tile, place, box, layer, tileWidth, tileHeight)
+    local left = math.max(place.left, box.left)
+    local right = math.min(place.left + tileWidth, box.right)
+    local top = math.max(place.top, box.top)
+    local bottom = math.min(place.top + tileHeight, box.bottom)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", layer, "TOPLEFT", left, -top)
+    tile:SetSize(right - left, bottom - top)
+    tile:SetTexCoord((left - place.left) / tileWidth, (right - place.left) / tileWidth,
+        (top - place.top) / tileHeight, (bottom - place.top) / tileHeight)
+end
+
 -- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches (and of their
 -- climb path tiles).
 function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
     local index = 0
+    -- Each piece's copies reach two fog mask texels past it, where its mask's clamped edge runs on: the
+    -- fog's soft edge, where a zone's rectangle ends inside the map (Durotar's in Orgrimmar), stays under
+    -- them; and two pieces' copies overlap where they meet.
+    local mapWidth, mapHeight = self:GetMap():GetCanvas():GetSize()
+    local marginX, marginY = 2 * mapWidth / FOG_MASK_TEXELS, 2 * mapHeight / FOG_MASK_TEXELS
     for _, piece in ipairs(ExploredPieces(self:GetMap())) do
+        local box = { left = piece.left - marginX, right = piece.left + piece.width + marginX,
+            top = piece.top - marginY, bottom = piece.top + piece.height + marginY }
         local touched = {}
         for _, place in ipairs(places) do
-            if place.left < piece.left + piece.width and piece.left < place.left + tileWidth
-                and place.top < piece.top + piece.height and piece.top < place.top + tileHeight then
+            if place.left < box.right and box.left < place.left + tileWidth
+                and place.top < box.bottom and box.top < place.top + tileHeight then
                 touched[#touched + 1] = place
             end
         end
@@ -1110,10 +1135,14 @@ function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
                 slot = { mask = self.layer:CreateMaskTexture(), tiles = {}, climbTiles = {} }
                 self.exploredPieces[index] = slot
             end
-            slot.mask:SetTexture(piece.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            -- The mask covers the piece, clamped (not faded to black) at its edges: an edge that fades leaves
+            -- a line of fog where two pieces meet, several pixels wide on a city map, where the neighbouring
+            -- zones' pieces are drawn big.
+            slot.mask:SetTexture(piece.file, "CLAMP", "CLAMP")
+            slot.mask:SetTexCoord(0, piece.maskRight, 0, piece.maskBottom)
             slot.mask:ClearAllPoints()
             slot.mask:SetPoint("TOPLEFT", self.layer, "TOPLEFT", piece.left, -piece.top)
-            slot.mask:SetSize(piece.fileWidth, piece.fileHeight)
+            slot.mask:SetSize(piece.width, piece.height)
             for count, place in ipairs(touched) do
                 local tile = slot.tiles[count]
                 if not tile then
@@ -1122,6 +1151,7 @@ function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
                     slot.tiles[count] = tile
                 end
                 PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
+                CutToPiece(tile, place, box, self.layer, tileWidth, tileHeight)
                 local climbTile = slot.climbTiles[count]
                 if not climbTile then
                     climbTile = self.layer:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -1129,6 +1159,7 @@ function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
                     slot.climbTiles[count] = climbTile
                 end
                 PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
+                CutToPiece(climbTile, place, box, self.layer, tileWidth, tileHeight)
             end
         end
     end
