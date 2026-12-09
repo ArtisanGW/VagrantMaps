@@ -18,7 +18,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
-- Painted minimap and zone map (Shift+M)
+- Painted minimap, zone map (Shift+M) and world map (M)
 - Fog of war in watercolor washes
 - Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
 - Dungeon and raid pins, cooking fires, climb paths

@@ -16,7 +16,7 @@ From GitHub: unzip each zip into `Interface/AddOns`.
 ## Settings (Options > AddOns > Map > Vagrant Maps, `/vmap`)
 
 Vagrant Maps page:
-- Redraw map: the painted map over the minimap and the zone map (off by default)
+- Redraw map: the painted map over the minimap, the zone map (Shift+M) and a zone's page of the world map (M) (off by default)
 - Building floors: inside a building with floors, the maps show the floor you are on (off by default: the ground
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
   reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.

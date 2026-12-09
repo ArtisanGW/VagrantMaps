@@ -12,6 +12,7 @@ local MIN_API_VERSION = 2
 -- Every picture fades out over at least this many yards at its edge (a city's picture reaches only 50 past its map,
 -- too short to hide the rectangle).
 local MIN_RAMP_YARDS = 400
+local MAX_MASKS = 3  -- the game's limit of mask textures on one texture
 -- Zoom of the OpenMap view (1: the whole world fits): the picture fades in from FADE_START_ZOOM to FADE_END_ZOOM.
 local FADE_START_ZOOM, FADE_END_ZOOM = 6, 10
 
@@ -125,6 +126,14 @@ local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
     }
     if tile.maskOwner ~= masks then ClearMasks(tile) end
     tile.maskOwner, tile.masks = masks, tile.masks or {}
+    -- A tile reaching all four edges of a small picture gives up the last one (MAX_MASKS).
+    local count = 0
+    for _, edge in ipairs({ "left", "top", "right", "bottom" }) do
+        if wanted[edge] then
+            count = count + 1
+            if count > MAX_MASKS then wanted[edge] = false end
+        end
+    end
     for edge, mask in pairs(masks) do
         local current = tile.masks[mask]
         if wanted[edge] and not current then

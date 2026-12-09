@@ -107,7 +107,7 @@ local function buildMainPage(category, layout)
     local settings = addon.Settings()
     addPackButtons(layout)
     addRow(category, { key = "walkMap", label = "Redraw map",
-        tooltip = "Over the minimap and the zone map (Shift+M)" },
+        tooltip = "Over the minimap, the zone map (Shift+M) and the world map (M)" },
         settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Trees") then
         addRow(category, { key = "coloredTrees", label = "Colored trees",

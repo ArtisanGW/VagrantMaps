@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- World map (M): the painted map shows on a zone's page of the game's own world map too, the whole picture or painted fog (as the zone map), with the continent pages left as the game draws them
 - OpenMap: with OpenMap installed, the painted map shows over its world map once you zoom in (Redraw map on; also a Painted ground switch in OpenMap's menu, Look tab). Climb paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn there yet
 
 ## 1.0.1

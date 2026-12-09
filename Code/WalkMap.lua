@@ -935,9 +935,9 @@ logoutFrame:SetScript("OnEvent", RestoreGameGround)
 -- A data provider: the map's own way to add a layer. It draws in the fog of
 -- war level, which this map doesn't use: above the map art and the explored
 -- areas, below every dot.
-zoneMapProvider = CreateFromMixins(MapCanvasDataProviderMixin)
+local zoneMapMixin = CreateFromMixins(MapCanvasDataProviderMixin)
 
-function zoneMapProvider:OnAdded(map)
+function zoneMapMixin:OnAdded(map)
     MapCanvasDataProviderMixin.OnAdded(self, map)
     local mapCanvas = map:GetCanvas()
     self.layer = CreateFrame("Frame", nil, mapCanvas)
@@ -946,7 +946,7 @@ function zoneMapProvider:OnAdded(map)
     self.layer:SetClipsChildren(true)
     -- Hidden until RefreshAllData finds one of our zones: no following before the map is set.
     self.layer:Hide()
-    self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end)
+    if not self.isWorldMap then self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end) end
     local background = self.layer:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(self.layer)
     background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
@@ -973,16 +973,16 @@ function zoneMapProvider:OnAdded(map)
 end
 
 -- A new area discovered while the zone map is open.
-function zoneMapProvider:OnShow()
+function zoneMapMixin:OnShow()
     self:RegisterEvent("MAP_EXPLORATION_UPDATED")
     self:ApplyDefaultZoom()
 end
 
-function zoneMapProvider:OnHide()
+function zoneMapMixin:OnHide()
     self:UnregisterEvent("MAP_EXPLORATION_UPDATED")
 end
 
-function zoneMapProvider:OnEvent(event)
+function zoneMapMixin:OnEvent(event)
     if event == "MAP_EXPLORATION_UPDATED" then self:RefreshAllData() end
 end
 
@@ -1092,7 +1092,7 @@ end
 
 -- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches (and of their
 -- climb path tiles).
-function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
+function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
     local index = 0
     for _, piece in ipairs(ExploredPieces(self:GetMap())) do
         local touched = {}
@@ -1134,7 +1134,7 @@ function zoneMapProvider:ShowExplored(zone, places, tileWidth, tileHeight)
     end
 end
 
-function zoneMapProvider:RefreshAllData()
+function zoneMapMixin:RefreshAllData()
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
     local settings = addon.Settings()
@@ -1198,12 +1198,12 @@ local function ZoneMapYardsPerScreenPixel(scroll, zone, scale)
 end
 
 -- Centers the zone map on the player, zoomed out zoneMapZoomOut times from the minimap.
-function zoneMapProvider:ApplyDefaultZoom()
+function zoneMapMixin:ApplyDefaultZoom()
     local settings = addon.Settings()
     local map = self:GetMap()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
-    if not (settings.walkMap and zone and map:IsVisible()) then return end
+    if self.isWorldMap or not (settings.walkMap and zone and map:IsVisible()) then return end
     local playerX, playerY = PlayerOnZoneMap(zone, mapID)
     if not playerX then return end
     local scroll = map.ScrollContainer
@@ -1215,7 +1215,7 @@ function zoneMapProvider:ApplyDefaultZoom()
 end
 
 -- The cave or building the player is inside, on the zone map too: its layout seen from further out.
-function zoneMapProvider:PlaceInside(elapsed)
+function zoneMapMixin:PlaceInside(elapsed)
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
     if not zone then return end
@@ -1229,7 +1229,7 @@ end
 
 -- Each frame the layer shows: the cave or building inside follows the player in and out, and when the player
 -- moved, the map's own smooth pan goes to them. Standing still leaves the map where a drag put it.
-function zoneMapProvider:FollowPlayer(elapsed)
+function zoneMapMixin:FollowPlayer(elapsed)
     self:ShowZoneByPlace()
     self:PlaceInside(elapsed)
     local map = self:GetMap()
@@ -1247,20 +1247,27 @@ end
 -- shows the zone whose picture lies under them, as the minimap does. The game sets its zone map only when
 -- the player's zone name changes, to the continent when it names no zone then (probe, 2026-12-09: Kalimdor
 -- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
-function zoneMapProvider:ShowZoneByPlace()
+function zoneMapMixin:ShowZoneByPlace()
     local map = self:GetMap()
-    if not addon.Settings().walkMap or GameZone() then return end
+    if self.isWorldMap or not addon.Settings().walkMap or GameZone() then return end
     local _, zoneID = ZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
 
-function zoneMapProvider:OnMapChanged() self:RefreshAllData() end
-function zoneMapProvider:OnCanvasSizeChanged() self:RefreshAllData() end
+function zoneMapMixin:OnMapChanged() self:RefreshAllData() end
+function zoneMapMixin:OnCanvasSizeChanged() self:RefreshAllData() end
 
 -- The map's own see-through setting (its Opacity slider).
-function zoneMapProvider:OnGlobalAlphaChanged()
+function zoneMapMixin:OnGlobalAlphaChanged()
     self.layer:SetAlpha(self:GetMap():GetGlobalAlpha())
 end
+
+-- Two maps carry it, each with its own copy (made once the mixin's methods are all defined): the zone map
+-- (Shift+M) follows the player; the world map (M) shows the whole picture of the zone it is on, as the game set it
+-- (worldMapProvider, isWorldMap).
+zoneMapProvider = CreateFromMixins(zoneMapMixin)
+local worldMapProvider = CreateFromMixins(zoneMapMixin)
+worldMapProvider.isWorldMap = true
 
 -- Post-hook on the map's own zoom levels: more wheel steps on our zones.
 local function AddZoomLevels(scroll)
@@ -1289,6 +1296,14 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
+-- The world map (M): loads on demand too; its zoom levels and fog work as the zone map's.
+EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
+    WorldMapFrame:AddDataProvider(worldMapProvider)
+    hooksecurefunc(WorldMapFrame.ScrollContainer, "CreateZoomLevels", AddZoomLevels)
+    if WorldMapFrame.ScrollContainer.zoomLevels then AddZoomLevels(WorldMapFrame.ScrollContainer) end
+    if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
+end)
+
 -- The Walk map, Whole map, Dungeon pins, Cooking fires, Map campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
@@ -1301,6 +1316,11 @@ function addon.RefreshWalkMap()
         if scroll.mapID then scroll:OnCanvasSizeChanged() end
         zoneMapProvider:RefreshAllData()
         zoneMapProvider:ApplyDefaultZoom()
+    end
+    if worldMapProvider:GetMap() then
+        local scroll = worldMapProvider:GetMap().ScrollContainer
+        if scroll.mapID then scroll:OnCanvasSizeChanged() end
+        worldMapProvider:RefreshAllData()
     end
     addon.RefreshOpenMapLayer()
 end
