@@ -99,7 +99,7 @@ local function addPackButtons(layout)
         local info = { name = "OpenMap", title = "OpenMap", link = "https://www.curseforge.com/wow/addons/openmap" }
         layout:AddInitializer(CreateSettingsButtonInitializer("OpenMap", "Get the addon",
             function() addon.ShowPackLink(info) end,
-            "OpenMap\n\nA seamless world map. With it installed, the painted map shows over its world map when you zoom in.", true))
+            "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment: the painted map does not show over it yet.", true))
     end
 end
 

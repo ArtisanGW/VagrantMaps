@@ -53,8 +53,7 @@ Minimap page:
 Colored trees (main page, with the Colored Trees pack): every tree in its own colors: autumn, gold, pine,
 dead and burnt trees (on when the pack is installed; off: every tree green)
 
-OpenMap (optional): with OpenMap installed, Redraw map also paints the ground over its world map once zoomed in
-(its menu has a Painted ground switch, Look tab). No fog of war, caves, buildings or pins there yet.
+OpenMap: not working at the moment. Vagrant Maps does not paint over OpenMap's world map yet.
 
 Zone map page (Shift+M):
 - Whole map: the whole walk map; off, painted fog over the parts you have not discovered yet
