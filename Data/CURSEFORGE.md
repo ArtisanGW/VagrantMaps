@@ -8,7 +8,7 @@ Every road you walk, redrawn by hand. Replaces the minimap's ground with a hand-
 
 # License
 
-GNU General Public License version 3 (GPLv3)
+All Rights Reserved
 
 # Description
 
