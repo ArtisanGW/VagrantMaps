@@ -95,8 +95,3 @@ What each pack gets from the export:
 - Wireframe: the outline tiles, `Zone<uiMapID>_outline_*`, from `zone_<uiMapID>_outline.png` at half size
 - Climb: the climb path tiles
 - Trees: the Data pack's tiles with each tree in its own colors, `trees_<row>_<column>` (`export_vagrantmaps.py --trees`)
-
-## Tests
-
-`tests/run_both.sh` (LuaJIT and elune, the game in `tests/stub.lua`); `tools/tests/run.sh` for the
-offline WMO floor tool.
