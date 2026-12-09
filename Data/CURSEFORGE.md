@@ -1,6 +1,6 @@
 # Summary
 
-Every road you walk, redrawn by hand. Replaces the minimap's ground with a hand-painted watercolor map of Azeroth, with trees, lakes, caves, buildings, climb paths and dungeon pins. Zone map included.
+Every road you walk, painted in watercolor. Replaces the minimap's ground with a painted map of Azeroth, with trees, lakes, caves, buildings, climb paths and dungeon pins. Zone map included.
 
 # Categories
 

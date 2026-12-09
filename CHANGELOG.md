@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-- First release: a hand-painted watercolor map over the minimap and the zone map, in place of the game's ground textures
+- First release: a painted watercolor map over the minimap and the zone map, in place of the game's ground textures
 - Vagrant Maps Data (the painted textures) installs with it as a required dependency; Caves, Buildings, Wireframe, Climb Paths and Colored Trees are optional, strongly recommended, and come together in Vagrant Maps Extras (the settings page links to it for the missing ones)
 - Minimap: the painted map lies under the game minimap, so your blips, tracked herbs and ore, group members and quests still show; it turns with Rotate minimap
 - Zone map (Shift+M): the whole painted map, or painted fog over what you have not discovered; zoom out, size and lock
