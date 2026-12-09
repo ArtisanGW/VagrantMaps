@@ -70,7 +70,21 @@ local function shownTilesOf(zoneID)
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("VagrantMaps_Data\\Media\\Zone" .. zoneID .. "_", 1, true) then
+            if texture.shown and not rawget(texture, "source") and file and file:find("VagrantMaps_Data\\Media\\Zone" .. zoneID .. "_", 1, true) then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+-- The tiles of a zone drawn as a neighbor, under the current zone's picture (WalkMap.lua PlaceNeighbors).
+local function shownNeighborTilesOf(zoneID)
+    local count = 0
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and rawget(texture, "source") and file
+                and file:find("VagrantMaps_Data\\Media\\Zone" .. zoneID .. "_", 1, true) then
                 count = count + 1
             end
         end
@@ -92,6 +106,8 @@ check(math.abs(gapColumn - ((ashenvaleZone.worldTop - 1919) / ashenvaleZone.cell
     "zone by place: the player's cell from their world position")
 flyTo(4300, 1231, 1)
 check(shownTilesOf(1440) > 0 and shownTilesOf(1448) == 0, "zone by place: Ashenvale kept while its picture holds the player (Felwood is deeper)")
+check(shownNeighborTilesOf(1448) > 0 and shownNeighborTilesOf(1440) == 0,
+    "neighbors: Felwood's tiles lie under Ashenvale's where its picture reaches the minimap, not Ashenvale's own")
 flyTo(3137, 2404, 1)
 check(walkView.shown and shownTilesOf(1442) > 0 and shownTilesOf(1440) == 0, "zone by place: past Ashenvale's picture, Stonetalon Mountains drawn")
 flyTo(3344, 2170, 1)
@@ -199,7 +215,7 @@ for _, frame in ipairs(harness.frames) do
     for _, texture in ipairs(frame.textures) do
         if texture.shown and rawget(texture, "colorTexture") and texture.colorTexture[3] == 0.6 then flatColors = flatColors + 1 end
         local file = rawget(texture, "texture")
-        if texture.shown and file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
+        if texture.shown and not rawget(texture, "source") and file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
     end
 end
 check(flatColors == 1 and flatFiles == 116, "walk map: a flat tile is drawn as its color, the other 116 from files")

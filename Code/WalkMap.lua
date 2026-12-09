@@ -145,6 +145,7 @@ addon.ZONE_MAP_ZOOM_OUT_MAX = 7
 
 local overlay, view, canvas, arrow, grainMinimap, insideMinimap
 local tiles = {}
+local neighborTiles = {}
 local caveExits = {}
 local climbTiles = {}
 local minimapPins = {}
@@ -492,6 +493,12 @@ addon.CurrentZone = CurrentZone
 addon.ShowTile = ShowTile
 addon.PlacePins = PlacePins
 
+-- Neighbors: the next zone's picture under ours -------------------------------
+
+-- A zone's picture can end inside the minimap (Orgrimmar's reaches 50 yards past its map, the minimap 233): the
+-- pictures of the other zones lie under it, so the minimap has no empty edge before the game names the next zone.
+local NEIGHBOR_YARDS = MINIMAP_YARDS[0] / 2
+
 -- Preload --------------------------------------------------------------------
 
 -- The game loads a picture file when a texture is first given it, and draws nothing until then: the first
@@ -522,7 +529,7 @@ local function PreloadZonesAtPlayer()
     local settings = addon.Settings()
     local zoneIDs = {}
     for mapID, zone in pairs(Zones()) do
-        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= 0 then zoneIDs[#zoneIDs + 1] = mapID end
+        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NEIGHBOR_YARDS then zoneIDs[#zoneIDs + 1] = mapID end
     end
     table.sort(zoneIDs)
     local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.wholeMap and "" or " fog")
@@ -665,6 +672,55 @@ local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, p
     texture:SetRotation(ownAngle and turn + ownAngle or 0)
 end
 
+-- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells.
+-- Used tiles are kept in neighborTiles; the rest are hidden.
+local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
+    local settings = addon.Settings()
+    local worldMap = ZoneWorldMap(zoneID)
+    local reach = NEIGHBOR_YARDS / zone.cellSize
+    local index = 0
+    for mapID, neighbor in pairs(Zones()) do
+        if mapID ~= zoneID and ZoneWorldMap(mapID) == worldMap and neighbor.cellSize == zone.cellSize
+            and neighbor.worldTop == zone.worldTop then
+            local shiftColumn, shiftRow = neighbor.firstColumn - zone.firstColumn, neighbor.firstRow - zone.firstRow
+            for tileRow = 0, neighbor.tileRows - 1 do
+                for tileColumn = 0, neighbor.tileColumns - 1 do
+                    local left = shiftColumn + tileColumn * neighbor.tileSize
+                    local top = shiftRow + tileRow * neighbor.tileSize
+                    if left < column + reach and left + neighbor.tileSize > column - reach
+                        and top < row + reach and top + neighbor.tileSize > row - reach then
+                        index = index + 1
+                        local tile = neighborTiles[index]
+                        if not tile then
+                            tile = canvas:CreateTexture(nil, "ARTWORK", nil, -1)
+                            tile:AddMaskTexture(overlay.mask)
+                            neighborTiles[index] = tile
+                        end
+                        -- The same file again is not set again (the picture's settings are part of what it shows).
+                        local source = mapID .. "_" .. tileRow .. "_" .. tileColumn .. (settings.coloredTrees and "t" or "")
+                        if tile.source ~= source then
+                            tile.source = source
+                            ShowPaintedTile(tile, neighbor, tileRow, tileColumn)
+                        end
+                        if turn ~= 0 then
+                            TurnAroundPlayer(tile, left + neighbor.tileSize / 2, top + neighbor.tileSize / 2, column, row,
+                                pixelsPerCell, turn, 0)
+                        else
+                            tile:ClearAllPoints()
+                            tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", left * pixelsPerCell, -top * pixelsPerCell)
+                            tile:SetRotation(0)
+                        end
+                        local size = neighbor.tileSize * pixelsPerCell + (turn ~= 0 and 1 or 0)
+                        tile:SetSize(size, size)
+                        tile:Show()
+                    end
+                end
+            end
+        end
+    end
+    for unused = index + 1, #neighborTiles do neighborTiles[unused]:Hide() end
+end
+
 local function Follow(_, elapsed)
     local zone, mapID = CurrentZone()
     local column, row
@@ -701,6 +757,7 @@ local function Follow(_, elapsed)
             end
         end
     end
+    PlaceNeighbors(zone, mapID, column, row, pixelsPerCell, turn)
     local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook],
         BUILDING_VIEW_LOOKS[addon.Settings().buildingViewLook])
     PlaceInside(insideMinimap, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
@@ -736,7 +793,9 @@ local function Follow(_, elapsed)
     SetUnderGameMinimap(CAN_HIDE_GROUND)
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     insideMinimap:SetAlpha(caveFade)
-    for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
+    for _, tileList in ipairs({ tiles, neighborTiles }) do
+        for _, tile in ipairs(tileList) do tile:SetAlpha(1 - outdoorFade) end
+    end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
     -- exit pins' size, fading out late. The other pins fade with the picture.
     local minimapSettings = addon.MapSettings("minimap")
