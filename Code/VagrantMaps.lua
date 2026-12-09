@@ -16,6 +16,8 @@
 local addonName, addon = ...
 
 local DEFAULTS = {
+    -- World map: off, the game's world map (M) keeps its own pictures (experimental).
+    worldMap = false,
     walkMap = false, walkMapOnMinimap = true, wholeMap = false, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
     -- iconStyle 1: Classic, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.

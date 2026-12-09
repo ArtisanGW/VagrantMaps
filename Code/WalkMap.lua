@@ -991,7 +991,8 @@ local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
     ShowPaintedTile(tile, zone, place.row, place.column)
     tile:ClearAllPoints()
     tile:SetPoint("TOPLEFT", layer, "TOPLEFT", place.left, -place.top)
-    tile:SetSize(tileWidth, tileHeight)
+    -- A pixel bigger, as the turned minimap tiles: no hairline shows between tiles placed at fractions of a pixel.
+    tile:SetSize(tileWidth + 1, tileHeight + 1)
     tile:Show()
 end
 
@@ -1148,7 +1149,7 @@ function zoneMapMixin:RefreshAllData()
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
-    if not (settings.walkMap and zone and mapWidth > 0) then
+    if not (settings.walkMap and zone and mapWidth > 0 and (settings.worldMap or not self.isWorldMap)) then
         self.layer:Hide()
         return
     end
@@ -1271,7 +1272,9 @@ worldMapProvider.isWorldMap = true
 
 -- Post-hook on the map's own zoom levels: more wheel steps on our zones.
 local function AddZoomLevels(scroll)
-    if not (addon.Settings().walkMap and Zones()[scroll.mapID]) then return end
+    local settings = addon.Settings()
+    if not (settings.walkMap and Zones()[scroll.mapID]) then return end
+    if WorldMapFrame and scroll == WorldMapFrame.ScrollContainer and not settings.worldMap then return end
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
