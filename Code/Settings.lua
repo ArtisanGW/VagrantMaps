@@ -126,6 +126,9 @@ local function buildMinimapPage(category)
     addRow(category, { key = "walkMapOnMinimap", label = "On the minimap",
         tooltip = "Draws the walk map over the minimap. Off: the game minimap shows (Redraw map on)." },
         settings, "", addon.RefreshWalkMap)
+    addRow(category, { key = "seamlessTransition", label = "Seamless transition",
+        tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off: the minimap fades through the inside's color." },
+        settings, "", addon.RefreshWalkMap)
     if addon.HasPack("Caves") then
         addRow(category, { key = "caveViewLook", label = "Cave inside",
             tooltip = "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.",

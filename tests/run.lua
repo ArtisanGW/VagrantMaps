@@ -390,6 +390,11 @@ check(caveView and caveView.alpha == 0 and math.abs(firstTile().alpha - 0.5) < 1
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.2)
 check(math.abs(caveView.alpha - 0.5) < 1e-9 and firstTile().alpha == 0,
     "cave insides: then the in-cave view fades in from the rock")
+VagrantMapsDB.seamlessTransition = true
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
+check(firstTile().alpha == 1 and math.abs(caveView.alpha - 0.75) < 1e-9, "seamless transition: the outdoors stays under the cave view, no dip")
+VagrantMapsDB.seamlessTransition = false
+walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local function shownCavePin()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do

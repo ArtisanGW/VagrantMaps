@@ -592,7 +592,10 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     SetUnderGameMinimap(CAN_HIDE_GROUND)
+    -- Seamless transition: the outdoors stays under the inside view, which fades in over it (a cave view's edges are
+    -- transparent, so the outdoors shows around it); no dip through the inside's color.
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
+    if addon.Settings().seamlessTransition then outdoorFade, caveFade = 0, inCave end
     insideMinimap:SetAlpha(caveFade)
     for _, tile in ipairs(tiles) do tile:SetAlpha(1 - outdoorFade) end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the

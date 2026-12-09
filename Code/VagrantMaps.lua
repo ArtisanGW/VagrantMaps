@@ -25,6 +25,8 @@ local DEFAULTS = {
     caveViewLook = 1,
     -- buildingViewLook 1: Parchment, buildingLook 1: Cutaway, the first of WalkMap.lua's building looks.
     buildingViewLook = 1, buildingLook = 1,
+    -- Seamless transition: off, the minimap fades through the cave's rock or the building's surround color.
+    seamlessTransition = false,
     -- Colored trees: on, getting the Colored Trees pack is the player's choice.
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
