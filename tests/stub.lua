@@ -361,6 +361,12 @@ function harness.loadZoneMap(childWidth)
     function map:GetCanvasContainer() return scroll end
     function map:GetPinFrameLevelsManager() return { GetValidFrameLevel = function() return 3 end } end
     function map:GetMapID() return scroll.mapID end
+    -- The game's own: a new map redraws every layer.
+    function map:SetMapID(mapID)
+        if scroll.mapID == mapID then return end
+        scroll.mapID = mapID
+        self.dataProvider:OnMapChanged()
+    end
     function map:GetGlobalAlpha() return 1 end
     map.BorderFrame = newFrame("Frame", map)
     map.BorderFrame.strata = "HIGH"
