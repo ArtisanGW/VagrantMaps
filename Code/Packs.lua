@@ -21,9 +21,9 @@ addon.BUNDLES = {
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
 }
 
--- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download, and the zone field
--- (pathField) or floor field (floorPathField) its pictures path goes in. The Data pack first: the others add to
--- its zones; each looks pack after its default pack.
+-- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download (none: not released yet,
+-- so no bundle counts it missing), and the zone field (pathField) or floor field (floorPathField) its pictures path
+-- goes in. The Data pack first: the others add to its zones; each looks pack after its default pack.
 addon.PACKS = {
     { name = "Data", bundle = "Data", pathField = "tilePath" },
     { name = "Dungeons", bundle = "Data", floorPathField = "tilePrefix" },
@@ -32,7 +32,8 @@ addon.PACKS = {
     { name = "Climb", bundle = "Data", pathField = "climbTilePath" },
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
-    { name = "DungeonLooks", bundle = "Extras", floorPathField = "looksTilePrefix" },
+    -- Held back from Vagrant Maps Extras 2.0.0: released later as its own pack.
+    { name = "DungeonLooks", floorPathField = "looksTilePrefix" },
     { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },
     { name = "Wireframe", bundle = "Extras", pathField = "outlineTilePath" },
 }

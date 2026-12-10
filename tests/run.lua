@@ -1400,12 +1400,14 @@ do
         "packs: a dungeon floor's pictures path in the Dungeons pack and in the DungeonLooks pack")
     -- The downloads as tools/release_bundles.json of VagrantMapsData has them.
     local bundleFolders = { Data = {}, Extras = {} }
-    for _, info in ipairs(addon.PACKS) do table.insert(bundleFolders[info.bundle], info.name) end
+    for _, info in ipairs(addon.PACKS) do
+        if info.bundle then table.insert(bundleFolders[info.bundle], info.name) end
+    end
     check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
-        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,DungeonLooks,Trees,Wireframe"
+        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,Trees,Wireframe"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
         and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
-        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, the rest in Extras, each its link")
+        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, the rest in Extras (DungeonLooks held back), each its link")
 
     -- Settings pages: four, one set of rows for every map; no Minimap or Wireframe map page.
     local function pageLabels(pageName)
@@ -1440,6 +1442,22 @@ do
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
         "settings pages: no Minimap or Wireframe map page")
     local function isGreyed(row) return row.modifyPredicate ~= nil and row.modifyPredicate() == false end
+    -- DungeonLooks is held back (no download yet): without it Extras counts as installed, no row asks for it.
+    local withoutDungeonLooks = {}
+    for name, pack in pairs(fullPacks) do withoutDungeonLooks[name] = pack end
+    withoutDungeonLooks.DungeonLooks = nil
+    registerSettingsAgain(withoutDungeonLooks)
+    local asksForADownload = false
+    for _, pageName in ipairs({ "Vagrant Maps", "Insides", "Pins and paths", "Zone map" }) do
+        for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
+            if row.buttonText == "Get the addon" or row.buttonText == "Update" or isGreyed(row) and row.label ~= "OpenMap" then
+                asksForADownload = true
+            end
+        end
+    end
+    check(addon.BundleState("Extras") == "loaded" and addon.BundleState("Data") == "loaded" and not asksForADownload,
+        "packs: Extras without DungeonLooks counts as loaded, no Get the addon row, nothing greyed")
+    registerSettingsAgain(fullPacks)
     check(pageRow("Vagrant Maps", "Colored trees").kind == "checkbox" and pageRow("Vagrant Maps", "Cave looks").kind == "slider"
         and not isGreyed(pageRow("Insides", "Zone map cave look")) and not isGreyed(pageRow("Zone map", "Wireframe map"))
         and pageRow("Pins and paths", "Dungeons and raids").setting.variableTable == VagrantMapsDB

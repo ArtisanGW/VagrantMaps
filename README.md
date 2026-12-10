@@ -93,9 +93,11 @@ downloading the pictures again. They come in two downloads:
     look (Cutaway, Rock, Open)
   - `VagrantMaps_Climb`: climb paths
 - Vagrant Maps Extras (optional dependencies, strongly recommended):
-  - `VagrantMaps_CaveLooks`, `_BuildingLooks`, `_DungeonLooks`: the insides' other looks, and the zone map's cave and
+  - `VagrantMaps_CaveLooks`, `_BuildingLooks`: the caves' and buildings' other looks, and the zone map's cave and
     building pictures
   - `VagrantMaps_Trees`, `_Wireframe`: colored trees and the wireframe map's outlines
+- Not released yet: `VagrantMaps_DungeonLooks`, the dungeons' other looks, later as its own pack (it counts in no
+  download, so nothing asks for it)
 
 The packs live in the repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
 Its `tools/release_packs.sh` builds and uploads their zips from the computer that has the pictures; this
