@@ -441,9 +441,19 @@ local function InsideAt(zone, listName, column, row)
     return found
 end
 
+-- The look a zone shows (addon.ChosenLook) while the zone has its pictures, else its list's default one (a looks
+-- pack without a zone the Data pack has), else nil: no picture.
+local function ZoneLook(zone, looks, settingKey)
+    local look = addon.ChosenLook(looks, settingKey)
+    if look and zone[look.pathField] then return look end
+    for _, candidate in ipairs(looks) do
+        if candidate.default and zone[candidate.pathField] then return candidate end
+    end
+end
+
 -- What the player is inside, its picture's path (from the look's pack: its pathField) in a look (caveLook: one of
 -- CAVE_VIEW_LOOKS or CAVE_LOOKS, buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK; nil: no picture
--- of that kind) and the color around it; nil outside. A cave first, then a
+-- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first, then a
 -- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
@@ -874,8 +884,8 @@ local function Follow(_, elapsed)
         end
     end
     PlaceNeighbors(zone, mapID, column, row, pixelsPerCell, turn)
-    local inside, file, surround = InsideOf(zone, column, row, addon.ChosenLook(CAVE_VIEW_LOOKS, "caveInsideLook"),
-        addon.ChosenLook(BUILDING_VIEW_LOOKS, "buildingInsideLook"))
+    local inside, file, surround = InsideOf(zone, column, row, ZoneLook(zone, CAVE_VIEW_LOOKS, "caveInsideLook"),
+        ZoneLook(zone, BUILDING_VIEW_LOOKS, "buildingInsideLook"))
     PlaceInside(insideMinimap, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     local shownInside = insideMinimap:IsShown() and insideMinimap.inside
     if shownInside then
@@ -1418,9 +1428,9 @@ function zoneMapMixin:PlaceInside(elapsed)
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local column, row = PlayerCell(zone, map:GetMapID())
-    -- Without Vagrant Maps Extras no zone map look is installed: no picture.
-    local buildingLook = addon.HasPack(BUILDING_ZONE_MAP_LOOK.pack) and BUILDING_ZONE_MAP_LOOK or nil
-    local inside, file = InsideOf(zone, column, row, addon.ChosenLook(CAVE_LOOKS, "zoneMapCaveLook"), buildingLook)
+    -- Without Vagrant Maps Extras (or its pictures of this zone) no zone map look: no picture.
+    local buildingLook = zone[BUILDING_ZONE_MAP_LOOK.pathField] and BUILDING_ZONE_MAP_LOOK or nil
+    local inside, file = InsideOf(zone, column, row, ZoneLook(zone, CAVE_LOOKS, "zoneMapCaveLook"), buildingLook)
     PlaceInside(self.inside, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end

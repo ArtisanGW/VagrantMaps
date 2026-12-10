@@ -579,6 +579,13 @@ VagrantMapsDB.caveInsideLook = "lantern"
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0,
     "cave insides: the Cave looks slider picks Lantern, from the CaveLooks pack")
+-- A looks pack without this zone (the Data pack has it): the default look, no error.
+local shippedCaveLooksPath = barrensZone.caveLooksTilePath
+barrensZone.caveLooksTilePath = nil
+walkOverlay.scripts.OnUpdate(walkOverlay, 1)
+check(#shownCaveInsides("lantern") == 0 and #shownCaveInsides("rock") == 1,
+    "cave insides: Lantern picked, the CaveLooks pack without this zone, the default Rock look")
+barrensZone.caveLooksTilePath = shippedCaveLooksPath
 VagrantMapsDB.caveInsideLook = nil
 Minimap.zoom = 4  -- leaving, the game says outdoors before it zooms back out
 harness.indoors = false
@@ -682,6 +689,13 @@ check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides:
 VagrantMapsDB.buildingInsideLook = nil
 stepMinimap(1)
 check(shownBuildingInsides()[1] == "building3_ground_open", "building insides: none picked, the default Open look")
+local shippedBuildingLooksPath = barrensZone.buildingLooksTilePath
+barrensZone.buildingLooksTilePath = nil
+VagrantMapsDB.buildingInsideLook = "timber"
+stepMinimap(1)
+check(shownBuildingInsides()[1] == "building3_ground_open",
+    "building insides: Timber picked, the BuildingLooks pack without this zone, the default Open look")
+barrensZone.buildingLooksTilePath = shippedBuildingLooksPath
 VagrantMapsDB.buildingInsideLook = "plan"
 stepMinimap(1)
 -- Smooth entry: the outdoors and the pins on it stay around the building, the pins under its view go.
@@ -905,6 +919,12 @@ harness.addon.RefreshWalkMap()
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cave insides: zone map, the Cutaway look")
 VagrantMapsDB.zoneMapCaveLook = nil
+barrensZone.caveLooksTilePath = nil
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+check(#shownCaveInsides("cutaway") == 0 and #shownCaveInsides("hill") == 0,
+    "cave insides: zone map, the CaveLooks pack without this zone, no cave, no error")
+barrensZone.caveLooksTilePath = shippedCaveLooksPath
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
 harness.addon.RefreshWalkMap()
@@ -918,6 +938,11 @@ harness.now = harness.now + 1
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 local planShown = shownBuildingInsides()
 check(#planShown == 1 and planShown[1] == "building3_ground_cutaway", "building insides: zone map, inside, the Cutaway look")
+barrensZone.buildingLooksTilePath = nil
+harness.now = harness.now + 1
+zoneLayer.scripts.OnUpdate(zoneLayer, 1)
+check(#shownBuildingInsides() == 0, "building insides: zone map, the BuildingLooks pack without this zone, nothing, no error")
+barrensZone.buildingLooksTilePath = shippedBuildingLooksPath
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()
