@@ -1419,8 +1419,8 @@ do
     for name, pack in pairs(installedPacks) do fullPacks[name] = pack end
     fullPacks.Trees = { formatVersion = addon.DATA_FORMAT, mediaPath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\", zones = {} }
     registerSettingsAgain(fullPacks)
-    check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, Dungeon insides, "
-        .. "Looks, Colored trees, Building looks, Dungeon looks, Cave looks, "
+    check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, "
+        .. "Looks, Colored trees, Building looks, Dungeon insides, Dungeon looks, Cave looks, "
         .. "Maps, Fog of war, Map grain, Text size, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
@@ -1665,7 +1665,7 @@ end
 harness.subZone = nil
 passageZone.caveInsides = passageShipped
 
--- Dungeon insides: on by default; on, inside a dungeon of the Dungeons pack, the flight masters tracked in turn,
+-- Dungeon insides: off by default; on, inside a dungeon of the Dungeons pack, the flight masters tracked in turn,
 -- the spot their distances fit gives the floor, drawn as a zone in the Dungeon looks setting's look (Parchment plan
 -- and Lamplit from the DungeonLooks pack, Cutaway, the default, from the Dungeons pack).
 local function dungeonFloor(id, top)
@@ -1703,18 +1703,12 @@ local function shownDungeonTiles(prefix)
     end
     return count
 end
-check(VagrantMapsDB.dungeonInsides == true, "dungeon insides: on by default")
-VagrantMapsDB.dungeonInsides = false
 harness.superTrack = { questID = 840 }
 harness.mapID, harness.instanceID = nil, 389
 stepDungeon(20)
-check(harness.superTrack.questID == 840 and not walkView.shown, "dungeon insides: off, nothing tracked, the game minimap")
-showPaintedMapOn(false, false, false)
-VagrantMapsDB.dungeonInsides = true
-stepDungeon(20)
-check(harness.superTrack.questID == 840, "dungeon insides: on but every map off, nothing tracked")
-showPaintedMapOn(true, true, true)
-VagrantMapsDB.dungeonInsideLook = "plan"
+check(VagrantMapsDB.dungeonInsides == false and harness.superTrack.questID == 840
+    and not walkView.shown, "dungeon insides: off by default, nothing tracked, the game minimap")
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonInsideLook = true, "plan"
 stepDungeon(1)
 check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and harness.superTrack.pinID == 6
     and not walkView.shown, "dungeon insides: on, the first master tracked, the game minimap till the spot is known")
@@ -1810,25 +1804,25 @@ do
     settings = migrated(settings)
     check(settings.buildingInsideLook == "washes" and settings.fogOfWar == false and settings.settingsVersion == 2,
         "migration: once only, version 2 settings stay as they are")
-    -- Redraw map (walkMap) off: every map stays off; World map and Dungeon insides keep their saved values.
-    settings = migrated({ walkMap = false, walkMapOnMinimap = true, worldMap = false, dungeonInsides = false })
+    -- Redraw textures (walkMap) off: every map stays off; World map keeps its saved value.
+    settings = migrated({ walkMap = false, walkMapOnMinimap = true, worldMap = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
-        and settings.worldMap == false and settings.dungeonInsides == false and harness.addon.PaintsAnyMap() == false,
-        "migration: Redraw map off, the minimap, zone map and world map off, Dungeon insides off stays off")
+        and settings.worldMap == false and harness.addon.PaintsAnyMap() == false,
+        "migration: Redraw textures off, the minimap, zone map and world map off")
     settings = migrated({ walkMap = false, walkMapOnMinimap = false, worldMap = true })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
-        and settings.worldMap == true, "migration: Redraw map off, On the minimap off, World map on stays on")
+        and settings.worldMap == true, "migration: Redraw textures off, On the minimap off, World map on stays on")
     settings = migrated({ walkMap = true, walkMapOnMinimap = true, worldMap = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == true and settings.walkMapOnZoneMap == true
-        and settings.worldMap == false, "migration: Redraw map on, the minimap and zone map on, World map off stays off")
+        and settings.worldMap == false, "migration: Redraw textures on, the minimap and zone map on, World map off stays off")
     settings = migrated({ walkMap = true, walkMapOnMinimap = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == true
-        and settings.worldMap == true, "migration: Redraw map on, On the minimap off, only the zone map")
+        and settings.worldMap == true, "migration: Redraw textures on, On the minimap off, only the zone map")
     -- A table already at version 2 that still has walkMap (moved by an earlier 2.0.0 build): moved all the same.
     settings = migrated({ settingsVersion = 2, walkMap = false, walkMapOnMinimap = true, worldMap = false, fogOfWar = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
         and settings.worldMap == false and settings.fogOfWar == false and settings.settingsVersion == 2,
-        "migration: version 2 with Redraw map, moved too, the rest kept")
+        "migration: version 2 with Redraw textures, moved too, the rest kept")
     settings.walkMapOnZoneMap = true
     settings = migrated(settings)
     check(settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == true and settings.worldMap == false,

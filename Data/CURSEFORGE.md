@@ -22,7 +22,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
 - Dungeon and raid pins, cooking fires, cave entrances
-- Dungeon and raid insides, floor by floor (while inside, your tracking goes to far flight masters to find where you are; it comes back when you leave)
+- Dungeon and raid insides, floor by floor
 - Cave and building insides, with building floors, and a smooth entry from outdoors to indoors
 - Climb paths
 - More looks for the insides of caves, buildings and dungeons (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))

@@ -1,7 +1,7 @@
 -- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
 -- move through them. /vmap and the addon compartment open them.
 -- Four pages, one set of settings for every map:
---   Vagrant Maps    which maps show the painted map and dungeon insides, the looks, then what every map shares
+--   Vagrant Maps    which maps show the painted map, the insides' looks, then what every map shares
 --   Insides         caves, tunnels and building floors
 --   Pins and paths  the pins, icons and climb paths
 --   Zone map        its zoom, size and lock, and the wireframe map
@@ -132,17 +132,17 @@ local function buildMainPage(category, layout)
     addRow(category, { key = "worldMap", label = "Show on world map",
         tooltip = "Paints a zone's page of the world map (M). Experimental, it may change or go wrong." },
         addon.RefreshWalkMap)
-    addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
-        tooltip = "Inside a dungeon or raid, the maps show the painted floor you are on. Off, the game minimap shows.\n\n"
-            .. "While inside:\n"
-            .. "• Tracks far flight masters to find where you are\n"
-            .. "• Your own tracking comes back when you leave" }, addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Looks"))
     addExtrasRow(category, layout, { key = "coloredTrees", label = "Colored trees", pack = "Trees",
         tooltip = "Every tree in its own colors (autumn, gold, pine, dead and burnt trees). Off, every tree is green.",
         missingTooltip = "Every tree is green until then." }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "buildingInsideLook", label = "Building looks", pack = "BuildingLooks",
         looks = addon.BUILDING_VIEW_LOOKS, tooltip = "How the minimap paints a building while you are in it:" }, addon.RefreshWalkMap)
+    addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
+        tooltip = "Inside a dungeon or raid, the maps show its painted floor you are on:\n"
+            .. "• While inside, tracks far flight masters to find where you are\n"
+            .. "• Your own tracking comes back when you leave\n"
+            .. "• Off, the game minimap shows" }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "dungeonInsideLook", label = "Dungeon looks", pack = "DungeonLooks",
         looks = addon.DUNGEON_LOOKS, tooltip = "How a dungeon's floor is painted:" }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
