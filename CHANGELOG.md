@@ -4,7 +4,7 @@
 
 Needs Vagrant Maps Data 2.0.0 (and Vagrant Maps Extras 2.0.0 if you use it): the packs of 1.x show as out of date, with an Update button.
 
-- The painted dungeon and raid floors are in the packs already, for a later release; inside a dungeon the game minimap shows
+- The painted dungeon and raid floors are in the packs already, for a later release; inside a dungeon the game minimap shows. Their other looks come in Vagrant Maps Dungeon Looks, a new optional pack
 - Vagrant Maps Data now holds the insides of caves, buildings and dungeons in one look each (Rock, Open, Cutaway) and the climb paths; Vagrant Maps Extras holds the other cave and building looks, colored trees and the wireframe map
 - Building looks: Open (new default), Parchment, Timber, Lamplit and Washes
 - Show on minimap, Show on zone map and Show on world map (new checkboxes, all on by default) in place of Redraw map, On the minimap and World map (experimental): each map has its own switch. The world map stays experimental. Your choices carry over: Redraw map off keeps the minimap, the zone map and the world map off; with Redraw map on, World map keeps your choice

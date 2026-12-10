@@ -9,7 +9,8 @@ A painted watercolor map of the ground you can walk on, over the minimap and the
 |---|---|---|---|
 | Vagrant Maps | [project 1863043](https://www.curseforge.com/projects/1863043) | [RNL4yDNo](https://addons.wago.io/addons/RNL4yDNo) | [releases](https://github.com/ArtisanGW/VagrantMaps/releases) |
 | Vagrant Maps Data (needed; zones, climb paths, and the insides of caves, buildings and dungeons in their default look) | [CurseForge](https://www.curseforge.com/projects/1863070) | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
-| Vagrant Maps Extras (the insides' other looks, colored trees, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+| Vagrant Maps Extras (the caves' and buildings' other looks, colored trees, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+| Vagrant Maps Dungeon Looks (optional; the dungeons' other looks) | [CurseForge](https://www.curseforge.com/wow/addons/vagrant-dungeons-looks) | none | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 
 From GitHub: unzip each zip into `Interface/AddOns`.
 
@@ -86,7 +87,7 @@ the minimap follows On the minimap and the world map follows World map.
 ## Where the pictures come from
 
 The pictures ship apart from the code, in data packs: one addon folder per feature, so a code update does not mean
-downloading the pictures again. They come in two downloads:
+downloading the pictures again. They come in three downloads:
 - Vagrant Maps Data (required: it installs with Vagrant Maps):
   - `VagrantMaps_Data`: the painted map of each zone and its dungeon, fire and cave pins
   - `VagrantMaps_Dungeons`, `_Caves`, `_Buildings`: the insides of dungeons, caves and buildings in their default
@@ -96,8 +97,8 @@ downloading the pictures again. They come in two downloads:
   - `VagrantMaps_CaveLooks`, `_BuildingLooks`: the caves' and buildings' other looks, and the zone map's cave and
     building pictures
   - `VagrantMaps_Trees`, `_Wireframe`: colored trees and the wireframe map's outlines
-- Not released yet: `VagrantMaps_DungeonLooks`, the dungeons' other looks, later as its own pack (it counts in no
-  download, so nothing asks for it)
+- Vagrant Maps Dungeon Looks (optional dependency, its own project):
+  - `VagrantMaps_DungeonLooks`: the dungeons' other looks (no settings row asks for it yet)
 
 The packs live in the repo `ArtisanGW/VagrantMapsData` (their Lua only: the .blp pictures are never in git).
 Its `tools/release_packs.sh` builds and uploads their zips from the computer that has the pictures; this
