@@ -1,6 +1,6 @@
 # Vagrant Maps
 
-## Unreleased
+## 1.2.0
 
 - Minimap: on a square minimap the painted map is square too, filling the corners; it follows the minimap's shape on its own, no reload needed
 
