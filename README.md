@@ -39,7 +39,6 @@ Vagrant Maps page:
 - Maps:
   - Fog of war: painted fog over the parts of the zone map and world map you have not discovered yet (on by default)
   - Map grain: paper grain over the map, 0-100% (default 45%; not on the wireframe map)
-  - Text size: Vagrant Maps' popup and the wireframe map's buttons (8-18 px, 12 by default)
 - OpenMap: "Addon not compatible". Vagrant Maps does not paint over OpenMap's world map yet.
 
 Insides page:

@@ -37,8 +37,6 @@ local DEFAULTS = {
     -- Dungeon insides: off, it tracks flight masters in place of the player's own tracking while inside.
     dungeonInsides = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
-    -- Text size: our popup's text and the wireframe map button's letter, in px.
-    textSize = 12,
 }
 addon.DEFAULTS = DEFAULTS
 addon.SETTINGS_VERSION = 2

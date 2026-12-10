@@ -12,8 +12,8 @@ VagrantMapsDB.wireframeMapArrowSize = 40
 -- A new player's settings: version 2, no look saved (the defaults show), one set of pins for every map.
 check(VagrantMapsDB.settingsVersion == 2 and VagrantMapsDB.maps == nil and VagrantMapsDB.sharedSettings == nil
     and VagrantMapsDB.caveInsideLook == nil and VagrantMapsDB.buildingInsideLook == nil
-    and VagrantMapsDB.fogOfWar == true and VagrantMapsDB.textSize == 12,
-    "settings: version 2 by default, no look saved, fog of war on, text size 12")
+    and VagrantMapsDB.fogOfWar == true,
+    "settings: version 2 by default, no look saved, fog of war on")
 local addon = harness.addon
 check(addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
     and addon.ChosenLook(addon.BUILDING_VIEW_LOOKS, "buildingInsideLook").file == "open"
@@ -1347,21 +1347,6 @@ VagrantMapsDB.wireframeMapArrowSize = 48
 harness.addon.RefreshWireframeMap()
 check(wireframeMapFrame.arrow.width == 48, "wireframe map: the arrow slider sizes the arrow")
 
--- Text size: the W a little bigger than the text, the Zone map button's text at it.
-local function wireframeFontSizes()
-    local _, letterSize = wireframeMapButton.fontStrings[1]:GetFont()
-    local _, backSize = wireframeMapFrame.backButton:GetFontString():GetFont()
-    return letterSize, backSize
-end
-local letterSize, backSize = wireframeFontSizes()
-VagrantMapsDB.textSize = 8
-harness.addon.RefreshWireframeMap()
-local smallLetterSize, smallBackSize = wireframeFontSizes()
-check(letterSize == 16 and backSize == 12 and smallLetterSize == 12 and smallBackSize == 8,
-    "text size: 12 px by default (the W at 16), 8 px down to")
-VagrantMapsDB.textSize = 12
-harness.addon.RefreshWireframeMap()
-
 -- Off: no button, no wireframe map.
 wireframeMapButton.scripts.OnClick(wireframeMapButton)
 VagrantMapsDB.wireframeMap = false
@@ -1421,7 +1406,7 @@ do
     registerSettingsAgain(fullPacks)
     check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, "
         .. "Looks, Colored trees, Building looks, Cave looks, "
-        .. "Maps, Fog of war, Map grain, Text size, OpenMap",
+        .. "Maps, Fog of war, Map grain, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
         and pageLabels("Pins and paths") == "Dungeon pins, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Path opacity"
@@ -1482,8 +1467,8 @@ do
     pageRow("Vagrant Maps", "Cave looks").onClick()
     addon.Popup.Show = popupShow
     check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
-        and shownPopup.text:find("To get Vagrant Maps Extras:\n• ", 1, true) and shownPopup.textSize == VagrantMapsDB.textSize,
-        "without Extras: the button's popup gives the Extras link, at the Text size")
+        and shownPopup.text:find("To get Vagrant Maps Extras:\n• ", 1, true),
+        "without Extras: the button's popup gives the Extras link")
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
     check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras", 1, true)
         and zoneMapCaveLook.setting.getValue() == 3

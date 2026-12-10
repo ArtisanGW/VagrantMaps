@@ -147,9 +147,6 @@ local function buildMainPage(category, layout)
     addRow(category, { key = "walkMapGrain", label = "Map grain", tooltip = "How strong the paper grain over the painted map is.",
         minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
         addon.RefreshWalkMap)
-    addRow(category, { key = "textSize", label = "Text size",
-        tooltip = "The size of the text in Vagrant Maps' popup and on the wireframe map's buttons.",
-        minimum = 8, maximum = 18, step = 1, format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)
     -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
     addDisabledButton(layout, "OpenMap", "Addon not compatible",
         "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment; the painted map does not show over it yet.")

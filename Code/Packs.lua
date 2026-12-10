@@ -106,7 +106,6 @@ function addon.ShowBundleLink(bundleName)
             .. "• Install it\n"
             .. "• Reload",
         copyText = bundle.link,
-        textSize = addon.Settings().textSize,
         buttons = { { text = "Reload", reload = true }, { text = "Close" } },
     })
 end

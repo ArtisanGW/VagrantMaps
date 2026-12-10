@@ -108,22 +108,6 @@ local function Follow()
     if facing then wireframeMap.arrow:SetRotation(facing) end
 end
 
--- The Text size setting: the W a little bigger than the text (GameFontNormalLarge's 16 px at the default 12), the
--- Zone map button's text at it, the button as wide as its text.
-local function ApplyTextSize()
-    local size = addon.Settings().textSize
-    if zoneMapButton then
-        local fontPath, _, fontFlags = zoneMapButton.letter:GetFont()
-        zoneMapButton.letter:SetFont(fontPath, size + 4, fontFlags)
-    end
-    if wireframeMap then
-        local text = wireframeMap.backButton:GetFontString()
-        local fontPath, _, fontFlags = text:GetFont()
-        text:SetFont(fontPath, size, fontFlags)
-        wireframeMap.backButton:SetSize(text:GetStringWidth() + 24, math.max(BACK_BUTTON_HEIGHT, size + 10))
-    end
-end
-
 local ShowWireframeMap
 
 local function Build()
@@ -161,6 +145,7 @@ local function Build()
     -- Outside the round view (it clips its children), right above it: under it, the gamepad UI covers it.
     local backButton = CreateFrame("Button", nil, UIParent, "UIPanelButtonTemplate")
     backButton:SetText("Zone map")
+    backButton:SetSize(backButton:GetFontString():GetStringWidth() + 24, BACK_BUTTON_HEIGHT)
     backButton:SetScript("OnClick", function() ShowWireframeMap(false) end)
     backButton:SetPoint("BOTTOM", wireframeMap, "TOP", 0, 4)
     backButton:SetFrameStrata("LOW")
@@ -168,7 +153,6 @@ local function Build()
     wireframeMap.backButton = backButton
     wireframeMap:HookScript("OnShow", function() backButton:Show() end)
     wireframeMap:HookScript("OnHide", function() backButton:Hide() end)
-    ApplyTextSize()
 end
 
 local function ApplyArrowSize()
@@ -239,7 +223,6 @@ local function BuildZoneMapButton()
     local letter = zoneMapButton:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     letter:SetPoint("CENTER", zoneMapButton, "CENTER", 1, 0)
     letter:SetText("W")
-    zoneMapButton.letter = letter
     zoneMapButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     zoneMapButton:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
     zoneMapButton:SetMovable(true)
@@ -267,7 +250,6 @@ local function BuildZoneMapButton()
     end)
     zoneMapButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     PlaceZoneMapButton()
-    ApplyTextSize()
 end
 
 -- The Wireframe map checkbox, with the Wireframe pack that holds its outlines.
@@ -275,11 +257,10 @@ local function WireframeMapOn()
     return addon.Settings().wireframeMap and addon.HasPack("Wireframe")
 end
 
--- The Wireframe map checkbox, Arrow size and Text size sliders, and at login.
+-- The Wireframe map checkbox and Wireframe map arrow slider, and at login.
 function addon.RefreshWireframeMap()
     local settings = addon.Settings()
     if zoneMapButton then zoneMapButton:SetShown(WireframeMapOn()) end
-    ApplyTextSize()
     if wireframeMap then
         ApplyArrowSize()
         wireframeMap:SetShown(WireframeMapOn() and settings.wireframeMapOpen or false)
