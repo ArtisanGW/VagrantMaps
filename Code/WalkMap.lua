@@ -150,19 +150,17 @@ local CAVE_FADE_SECONDS = 0.4
 -- (painted_building_looks.VIEW_HALO), surround: the color drawn around it (painted_building_looks.SURROUND);
 -- and the zone map's, the Cutaway look over the building's roof.
 local BUILDING_VIEW_LOOKS = {
-    -- TODO: open's surround color is a placeholder (Parchment's) until its pictures are made and measured.
     { file = "open", name = "Open", default = true, pack = "Buildings", pathField = "buildingTilePath",
       surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
     { file = "plan", name = "Parchment", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
       surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
     { file = "timber", name = "Timber", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
       surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
-    -- TODO: lamplit's surround color is the archive-building-looks branch's, to measure on the new pictures.
     { file = "lamplit", name = "Lamplit", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
       surround = { red = 44 / 255, green = 30 / 255, blue = 24 / 255 } },
     -- TODO: washes' surround color is a placeholder (tan) until its pictures are made and measured.
     { file = "washes", name = "Washes", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
-      surround = { red = 0.80, green = 0.70, blue = 0.50 } },
+      surround = { red = 196 / 255, green = 170 / 255, blue = 124 / 255 } },
 }
 addon.BUILDING_VIEW_LOOKS = BUILDING_VIEW_LOOKS
 local BUILDING_ZONE_MAP_LOOK = { file = "cutaway", pack = "BuildingLooks", pathField = "buildingLooksTilePath" }
