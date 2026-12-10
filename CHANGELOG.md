@@ -1,5 +1,9 @@
 # Vagrant Maps
 
+## Unreleased
+
+- Minimap: on a square minimap the painted map is square too, filling the corners; it follows the minimap's shape on its own, no reload needed
+
 ## 1.1.0
 
 - World map (M, checkbox World map (experimental), off by default): the painted map shows on a zone's page of the game's own world map too, the whole picture or painted fog (as the zone map), with the continent pages left as the game draws them

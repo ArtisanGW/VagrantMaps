@@ -1,7 +1,8 @@
 -- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
--- centered on the player at the minimap's zoom, with a round mask. North stays up,
+-- centered on the player at the minimap's zoom, with a round mask (square on a square minimap: the
+-- shape the global GetMinimapShape gives, checked each frame). North stays up,
 -- or with Rotate minimap on it turns with the game minimap (the player's facing up).
 -- It lies under the game minimap, which stops drawing its own ground and indoor
 -- pictures (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes,
@@ -44,6 +45,8 @@
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+-- Clamped, not clamped to black: on an 8x8 texture that fades the edge over half a texel, a sixteenth of the minimap.
+local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
 local ARROW_TEXTURE = "Interface\\Minimap\\MinimapArrow"
 local ARROW_SIZE = 24
 local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
@@ -153,6 +156,8 @@ local caveExits = {}
 local climbTiles = {}
 local minimapPins = {}
 local shownZoneID
+-- True while the minimap is square, false while round, nil before the mask has a shape (ApplyMinimapShape).
+local minimapSquare
 local zoneMapProvider
 -- The game's own ground setting, read before we first hide it; nil while the game draws it as it chose.
 local groundBefore
@@ -511,6 +516,13 @@ addon.PlacePins = PlacePins
 -- pictures of the other zones lie under it, so the minimap has no empty edge before the game names the next zone.
 local NEIGHBOR_YARDS = MINIMAP_YARDS[0] / 2
 
+-- How far the neighbors are looked for: NEIGHBOR_YARDS around the player covers a round minimap and a square one
+-- north up; a square one turned (Rotate minimap) reaches its corners, sqrt(2) times as far, in any direction.
+local function NeighborYards(turned)
+    if minimapSquare and turned then return NEIGHBOR_YARDS * math.sqrt(2) end
+    return NEIGHBOR_YARDS
+end
+
 -- Preload --------------------------------------------------------------------
 
 -- The game loads a picture file when a texture is first given it, and draws nothing until then: the first
@@ -541,7 +553,7 @@ local function PreloadZonesAtPlayer()
     local settings = addon.Settings()
     local zoneIDs = {}
     for mapID, zone in pairs(Zones()) do
-        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NEIGHBOR_YARDS then zoneIDs[#zoneIDs + 1] = mapID end
+        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NeighborYards(true) then zoneIDs[#zoneIDs + 1] = mapID end
     end
     table.sort(zoneIDs)
     local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.wholeMap and "" or " fog")
@@ -689,7 +701,7 @@ end
 local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     local settings = addon.Settings()
     local worldMap = ZoneWorldMap(zoneID)
-    local reach = NEIGHBOR_YARDS / zone.cellSize
+    local reach = NeighborYards(turn ~= 0) / zone.cellSize
     local index = 0
     for mapID, neighbor in pairs(Zones()) do
         if mapID ~= zoneID and ZoneWorldMap(mapID) == worldMap and neighbor.cellSize == zone.cellSize
@@ -745,7 +757,21 @@ local function InsideCovers(inside, column, row)
         and row >= inside.floorTop and row <= inside.floorBottom
 end
 
+-- The mask follows the minimap's shape: square where the global GetMinimapShape (set by whatever reshapes the
+-- minimap) says "SQUARE", round otherwise. Set again only when the shape changed.
+local function ApplyMinimapShape()
+    local square = GetMinimapShape ~= nil and GetMinimapShape() == "SQUARE"
+    if square == minimapSquare then return end
+    minimapSquare = square
+    if square then
+        overlay.mask:SetTexture(SQUARE_MASK, "CLAMP", "CLAMP")
+    else
+        overlay.mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    end
+end
+
 local function Follow(_, elapsed)
+    ApplyMinimapShape()
     local zone, mapID = CurrentZone()
     local column, row
     if zone then column, row = PlayerCell(zone, mapID) end
@@ -884,8 +910,8 @@ local function Build()
     overlay:SetFrameLevel(Minimap:GetFrameLevel() + 5)
     overlay:SetClipsChildren(true)
     overlay.mask = overlay:CreateMaskTexture()
-    overlay.mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     overlay.mask:SetAllPoints(overlay)
+    ApplyMinimapShape()
     -- Everything drawn: hidden off our zones so the game minimap shows. The
     -- overlay itself stays shown, its OnUpdate notices when we are back.
     view = CreateFrame("Frame", nil, overlay)
@@ -895,7 +921,7 @@ local function Build()
     view.background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
     view.background:AddMaskTexture(overlay.mask)
     canvas = CreateFrame("Frame", nil, view)
-    -- Grain over the map tiles, inside the round mask, darkening what is under it.
+    -- Grain over the map tiles, inside the minimap's mask, darkening what is under it.
     grainMinimap = canvas:CreateTexture(nil, "OVERLAY")
     grainMinimap:AddMaskTexture(overlay.mask)
     -- The in-cave or in-building view: over the picture and the climb paths, under the pins.

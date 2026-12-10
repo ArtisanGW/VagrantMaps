@@ -42,7 +42,7 @@ Minimap page:
 - On the minimap: off leaves the game minimap, the zone map keeps the painted map. The painted map lies under the
   game minimap, which stops drawing its own ground: the game's dots (herbs and ore you track, group members,
   quests, tracked vendors and innkeepers, your arrow) show on it, indoors too. With Rotate minimap on, the painted
-  map turns with the minimap.
+  map turns with the minimap. On a square minimap it is square too, following the minimap's shape on its own.
 - Seamless transition: going in or out of a cave or building, the outdoors stays visible around the inside while it
   fades in, with no dip through the inside's color (off by default)
 - Cave inside: how the minimap paints a cave while you are in it (the game's own indoor picture, painted):

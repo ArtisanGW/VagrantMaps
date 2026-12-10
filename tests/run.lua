@@ -205,6 +205,59 @@ VagrantMapsDB.walkMap = true
 harness.addon.RefreshWalkMap()
 check(underGameMinimap(), "under the game minimap: walk map on again, under it")
 
+-- The mask follows the minimap's shape (the global GetMinimapShape a minimap reshaper sets): round, square on a
+-- square minimap, round again, each picked up on the next frame and set only when the shape changed.
+do
+    local walkMask = walkView.textures[1].masks[1]
+    local maskSets = 0
+    local maskSetTexture = walkMask.SetTexture
+    walkMask.SetTexture = function(self, ...)
+        maskSets = maskSets + 1
+        return maskSetTexture(self, ...)
+    end
+    walkOverlay.scripts.OnUpdate()
+    check(walkMask.texture == "Interface\\CharacterFrame\\TempPortraitAlphaMask" and maskSets == 0,
+        "minimap shape: no GetMinimapShape, the round mask, not set again")
+    GetMinimapShape = function() return "ROUND" end
+    walkOverlay.scripts.OnUpdate()
+    check(walkMask.texture == "Interface\\CharacterFrame\\TempPortraitAlphaMask" and maskSets == 0,
+        "minimap shape: ROUND, the round mask kept")
+    GetMinimapShape = function() return "SQUARE" end
+    walkOverlay.scripts.OnUpdate()
+    walkOverlay.scripts.OnUpdate()
+    check(walkMask.texture == "Interface\\Buttons\\WHITE8X8" and walkMask.wrap[1] == "CLAMP" and walkMask.wrap[2] == "CLAMP"
+        and maskSets == 1, "minimap shape: SQUARE, a square mask, clamped (no faded edge), set once")
+    -- A square minimap turned (Rotate minimap) shows its corners in any direction: the neighbors are looked for
+    -- sqrt(2) times as far. North up, as far as on a round one. Ashenvale, Felwood's tiles near.
+    local function neighborTilesShown(square, rotate)
+        GetMinimapShape = square and function() return "SQUARE" end or nil
+        harness.cvars.rotateMinimap, harness.facing = rotate and "1" or "0", rotate and 0.3 or 0
+        walkOverlay.scripts.OnUpdate()
+        local count = 0
+        for _, frame in ipairs(harness.frames) do
+            for _, texture in ipairs(frame.textures) do
+                if texture.shown and rawget(texture, "source") then count = count + 1 end
+            end
+        end
+        return count
+    end
+    harness.mapID, walkOverlay.width = 1414, 140
+    harness.worldPosition = { 3900, 1231, 0, 1 }
+    local roundTurned, squareTurned = neighborTilesShown(false, true), neighborTilesShown(true, true)
+    local roundNorthUp, squareNorthUp = neighborTilesShown(false, false), neighborTilesShown(true, false)
+    check(squareTurned > roundTurned and squareNorthUp == roundNorthUp,
+        "minimap shape: a turned square minimap gets the neighbor tiles in its corners, north up as many as a round one")
+    harness.mapID, harness.worldPosition, walkOverlay.width = 1413, nil, overlayWidthBefore
+    GetMinimapShape = function() return "SQUARE" end
+    walkOverlay.scripts.OnUpdate()
+    maskSets = 1
+    GetMinimapShape = nil
+    walkOverlay.scripts.OnUpdate()
+    check(walkMask.texture == "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+        and walkMask.wrap[1] == "CLAMPTOBLACKADDITIVE" and maskSets == 2, "minimap shape: reshaper gone, round again")
+    walkMask.SetTexture = nil
+end
+
 -- A flat tile (open sea, empty backdrop) is not shipped: its color is drawn instead of a file.
 local flatZone = setmetatable({ flatTiles = { ["0_0"] = { 0.2, 0.4, 0.6, 1 } } }, { __index = harness.addon.walkMapZones[1413] })
 harness.addon.walkMapZones[9998] = flatZone
