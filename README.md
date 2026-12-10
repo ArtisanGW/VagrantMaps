@@ -54,7 +54,7 @@ Insides page:
   Extras the zone map shows no cave or building inside.
 
 Pins and paths page (every map; the wireframe map has no climb paths):
-- Dungeon pins: the dungeon and raid entrances
+- Dungeons and raids: the dungeon and raid entrances
 - Cooking fires: the cooking fires you have stood near (learned as you play: the game only says when one
   is in range), and your own campfire while it burns
 - Map campfires: the campfires, bonfires and cooking spits drawn in the game world; some are only for show

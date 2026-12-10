@@ -298,7 +298,7 @@ harness.addon.walkMapZones[9998] = nil
 harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 
--- Dungeon pins: on by default, the painted mark centered on each entrance, a raid's bigger; off hides them.
+-- Dungeons and raids: on by default, the painted mark centered on each entrance, a raid's bigger; off hides them.
 local shippedDungeons = barrensZone.dungeons
 barrensZone.dungeons = { { row = 100, column = 200, kind = "dungeon" }, { row = 50, column = 60, kind = "raid" } }
 local function shownPins(parent)
@@ -1409,7 +1409,7 @@ do
         .. "Maps, Fog of war, Map grain, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
-        and pageLabels("Pins and paths") == "Dungeon pins, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
+        and pageLabels("Pins and paths") == "Dungeons and raids, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
         and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Arrow size",
         "settings pages: Insides, Pins and paths, Zone map")
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
@@ -1417,8 +1417,8 @@ do
     local function isGreyed(row) return row.modifyPredicate ~= nil and row.modifyPredicate() == false end
     check(pageRow("Vagrant Maps", "Colored trees").kind == "checkbox" and pageRow("Vagrant Maps", "Cave looks").kind == "slider"
         and not isGreyed(pageRow("Insides", "Zone map cave look")) and not isGreyed(pageRow("Zone map", "Wireframe map"))
-        and pageRow("Pins and paths", "Dungeon pins").setting.variableTable == VagrantMapsDB
-        and pageRow("Pins and paths", "Dungeon pins").setting.variableName == "VagrantMaps_dungeonPins",
+        and pageRow("Pins and paths", "Dungeons and raids").setting.variableTable == VagrantMapsDB
+        and pageRow("Pins and paths", "Dungeons and raids").setting.variableName == "VagrantMaps_dungeonPins",
         "settings pages: with Extras, the looks sliders and Colored trees, nothing greyed, one saved value per setting")
     local openMapRow = pageRow("Vagrant Maps", "OpenMap")
     check(openMapRow.kind == "button" and openMapRow.buttonText == "Addon not compatible" and isGreyed(openMapRow),

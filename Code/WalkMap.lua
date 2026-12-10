@@ -23,7 +23,7 @@
 -- each piece masks a copy of the picture over the fog. Where no zone map can
 -- ever be discovered (the open sea) there is no fog. The minimap has no fog,
 -- as in the game.
--- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
+-- Dungeon and raid entrances get pins on both maps (Dungeons and raids checkbox): the
 -- painted marks, drawn over the picture instead of painted into it. Cooking fires
 -- too (Cooking fires checkbox, CookingFires.lua: the ones the player has stood near,
 -- and their own campfire while it burns), the campfires, bonfires and cooking spits
@@ -500,7 +500,7 @@ local function ZoneMapID(zone)
     end
 end
 
--- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeon pins): one texture per spot from the pins list
+-- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeons and raids): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
 -- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
@@ -1506,7 +1506,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Show on, Fog of war, Dungeon pins, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Show on, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end

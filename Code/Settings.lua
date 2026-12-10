@@ -170,7 +170,7 @@ local function buildInsidesPage(category)
 end
 
 local function buildPinsPage(category)
-    addRow(category, { key = "dungeonPins", label = "Dungeon pins", tooltip = "Shows the dungeon and raid entrances." },
+    addRow(category, { key = "dungeonPins", label = "Dungeons and raids", tooltip = "Shows the dungeon and raid entrances." },
         refreshEveryMap)
     addRow(category, { key = "cookingFirePins", label = "Cooking fires",
         tooltip = "Shows the cooking fires you have stood near, and your own campfire while it burns." }, refreshEveryMap)
