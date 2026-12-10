@@ -197,6 +197,11 @@ C_SuperTrack = {
     GetSuperTrackedVignette = function() return nil end,
 }
 C_Navigation = { GetDistance = function() return harness.navigationDistance end }
+-- harness.instanceID: the dungeon the player is in (GetInstanceInfo's eighth value); nil: not in one.
+GetInstanceInfo = function()
+    if not harness.instanceID then return "Kalimdor", "none", 0, "", 5, 0, false, 1 end
+    return "Ragefire Chasm", "party", 1, "Normal", 5, 0, false, harness.instanceID
+end
 UnitFactionGroup = function() return harness.faction or "Horde" end
 harness.nearCookingFire = false
 C_TradeSkillUI = { IsNearProfessionSpellFocus = function(profession)
@@ -451,7 +456,7 @@ end
 
 -- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
 harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
-harness.PACKS = { "Data", "Caves", "Buildings", "Wireframe", "Climb" }
+harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Wireframe", "Climb" }
 
 -- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
 function harness.loadPack(packName)

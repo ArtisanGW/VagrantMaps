@@ -8,7 +8,7 @@ A painted watercolor map of the ground you can walk on, over the minimap and the
 | | CurseForge | Wago | GitHub |
 |---|---|---|---|
 | Vagrant Maps | [project 1863043](https://www.curseforge.com/projects/1863043) | [RNL4yDNo](https://addons.wago.io/addons/RNL4yDNo) | [releases](https://github.com/ArtisanGW/VagrantMaps/releases) |
-| Vagrant Maps Data (needed) | [CurseForge](https://www.curseforge.com/projects/1863070) | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): `VagrantMaps_Data.zip` |
+| Vagrant Maps Data (needed; zones and dungeon insides) | [CurseForge](https://www.curseforge.com/projects/1863070) | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): `VagrantMaps_Data.zip`, `VagrantMaps_Dungeons.zip` |
 | Vagrant Maps Extras (caves, buildings, climb paths, colored trees, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 
 From GitHub: unzip each zip into `Interface/AddOns`.
@@ -22,6 +22,12 @@ Vagrant Maps page:
   floor). The game tells addons no height, so while you are inside it tracks a far flight master of your side and
   reads your height from its distance; its beacon is hidden, and your own tracking comes back when you leave.
   Tracking something else while inside is yours to do: the ground floor shows until you leave.
+- Dungeon insides: inside a dungeon or raid, the minimap and the zone map show its painted floor you are on
+  (off by default: the game minimap). The game tells addons nothing of where you are inside, so while you are
+  in it tracks far flight masters in turn and works out your spot from their distances; their beacon is
+  hidden, and your own tracking comes back when you leave. Tracking something else inside is yours to do:
+  the game minimap shows until you leave. The zone map shows the whole floor with a dot for you.
+- Dungeon look: Parchment plan (default), Lamplit, Cutaway, Treasure map or Lantern
 - Shared settings: one set of pins, icons and lines for every map, on this page (off by default: each map
   sets its own on its page, starting from the same values). The pages change once Options is opened again.
 

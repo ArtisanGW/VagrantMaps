@@ -5,7 +5,9 @@
 --   Code/VagrantMaps.lua  saved settings, events
 --   Code/Packs.lua        the data packs (VagrantMaps_Data, _Caves, ...): each zone's pictures and data, merged at login
 --   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing packs)
+--   Code/TrackingHold.lua  tracking a flight master for its distance, the player's own tracking kept
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
+--   Code/DungeonPosition.lua  where in a dungeon the player is and on which floor (flight masters' distances)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/OpenMapLayer.lua  the painted map over OpenMap's stitched world map (OpenMapAPI)
 --   Code/CookingFires.lua  the player's own cooking fires as pins on the map
@@ -13,7 +15,7 @@
 --   Code/ZoneMapSize.lua  resizing the zone map (the slider and a drag handle)
 --   Code/ZoneMapTab.lua   the zone map tab: its lock, dragging it
 --   Code/Settings.lua     the settings page (Options > AddOns), /vmap
-local addonName, addon = ...
+local _, addon = ...
 
 local DEFAULTS = {
     -- World map: off, the game's world map (M) keeps its own pictures (experimental).
@@ -36,6 +38,9 @@ local DEFAULTS = {
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
+    -- Dungeon insides: off, it tracks flight masters in place of the player's own tracking while inside.
+    -- dungeonLook 1: Parchment plan, the first of WalkMap.lua's dungeon looks.
+    dungeonInsides = false, dungeonLook = 1,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
     -- Shared settings: off, each map has its own pins, icons and lines (settings.maps); on, every map uses the
     -- ones at the top of the saved settings.

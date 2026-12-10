@@ -95,7 +95,7 @@ end
 -- Puts the masks over the zone's picture (x, y: its top left on the layer, width, height in pixels); the ramp is
 -- ramp cells long, the picture cells long: the texture runs 0 to cells / ramp.
 local function PlaceMasks(masks, zone, ramp, x, y, width, height)
-    for edge, mask in pairs(masks) do
+    for _, mask in pairs(masks) do
         mask:ClearAllPoints()
         mask:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
         mask:SetSize(width, height)
