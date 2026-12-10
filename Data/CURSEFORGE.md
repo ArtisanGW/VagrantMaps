@@ -14,7 +14,7 @@ All Rights Reserved
 
 Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in watercolor.
 
-**Needs [Vagrant Maps Data](https://www.curseforge.com/projects/1863070).** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures and the dungeon insides. It installs with the addon; without it nothing is drawn.
+**Needs [Vagrant Maps Data](https://www.curseforge.com/projects/1863070).** Vagrant Maps works only with its data pack, Vagrant Maps Data, which holds the painted textures, the climb paths, and the insides of caves, buildings and dungeons in their default look. It installs with the addon; without it nothing is drawn.
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
@@ -22,9 +22,10 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
 - Dungeon and raid pins, cooking fires, cave entrances
-- Dungeon and raid insides, floor by floor, in five painted looks
-- Cave and building insides, with building floors, and a seamless transition between outdoors and indoors (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))
-- Climb paths (needs Extras)
+- Dungeon and raid insides, floor by floor
+- Cave and building insides, with building floors, and a smooth entry from outdoors to indoors
+- Climb paths
+- More looks for the insides of caves, buildings and dungeons (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))
 - Trees: green by default, or in their own colors with Colored Trees (needs Extras)
 - Wireframe map of the ground you can walk on, Diablo 2 style, baby! (needs Extras)
 

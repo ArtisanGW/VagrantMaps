@@ -1,8 +1,17 @@
 # Vagrant Maps
 
-## Unreleased
+## 2.0.0
 
-- Dungeon insides (checkbox, off by default): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on, in five looks (Dungeon look: Parchment plan, Lamplit, Cutaway, Treasure map, Lantern). While inside it tracks far flight masters to know where you are; your own tracking comes back when you leave. The pictures come with Vagrant Maps Data
+Needs Vagrant Maps Data 2.0.0 (and Vagrant Maps Extras 2.0.0 if you use it): the packs of 1.x show as out of date, with an Update button.
+
+- Dungeon insides (checkbox, off by default): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on. While inside it tracks far flight masters to know where you are; your own tracking comes back when you leave
+- Vagrant Maps Data now holds the insides of caves, buildings and dungeons in one look each (Rock, Open, Cutaway) and the climb paths; Vagrant Maps Extras holds their other looks, colored trees and the wireframe map
+- Building looks: Open (new default), Parchment, Timber, Lamplit and Washes
+- Options in four pages: Vagrant Maps, Insides, Pins and paths, Zone map. One set of pins, icons and lines for every map (Shared settings and the Minimap and Wireframe map pages are gone; your minimap's choices are kept for every map)
+- Without Vagrant Maps Extras, its rows stay on the page: a "Get the addon" button on the Vagrant Maps page, greyed out on the others. A look you picked from Extras is kept and comes back once Extras is installed; until then the default look shows
+- Text size (new slider, 12 px by default, down to 8): the popup's text and the wireframe map's buttons
+- Renamed: Redraw map is Redraw textures, Seamless transition is Smooth entry, Whole map is Fog of war (on by default, the opposite of Whole map), Cave inside, Building inside and Dungeon look are Cave looks, Building looks and Dungeon looks, Cave look is Zone map cave look, Climb path opacity is Path opacity, World map (experimental) is World map
+- Your settings move over on the first login; the old default building and dungeon look (Parchment) moves to the new defaults (Open, Cutaway)
 
 ## 1.2.0
 
