@@ -34,12 +34,6 @@ Vagrant Maps page:
     off: every tree green)
   - Building looks: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
     Open (default, in Data), Parchment, Timber, Lamplit or Washes (Extras)
-  - Dungeon insides (experimental): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on
-    (off by default: the game minimap). The game tells addons nothing of where you are inside, so while you are
-    in it tracks far flight masters in turn and works out your spot from their distances; their beacon is
-    hidden, and your own tracking comes back when you leave. Tracking something else inside is yours to do:
-    the game minimap shows until you leave. The zone map shows the whole floor with a dot for you.
-  - Dungeon looks: Cutaway (default, in Data), Parchment plan, Lamplit, Treasure map or Lantern (Extras)
   - Cave looks: how the minimap paints a cave while you are in it: Rock (default, in Data), Parchment, Strata,
     Lantern or Washes (Extras)
 - Maps:

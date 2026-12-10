@@ -138,13 +138,6 @@ local function buildMainPage(category, layout)
         missingTooltip = "Every tree is green until then." }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "buildingInsideLook", label = "Building looks", pack = "BuildingLooks",
         looks = addon.BUILDING_VIEW_LOOKS, tooltip = "How the minimap paints a building while you are in it:" }, addon.RefreshWalkMap)
-    addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
-        tooltip = "Experimental. Inside a dungeon or raid, the maps show its painted floor you are on:\n"
-            .. "• While inside, tracks far flight masters to find where you are\n"
-            .. "• Your own tracking comes back when you leave\n"
-            .. "• Off, the game minimap shows" }, addon.RefreshWalkMap)
-    addExtrasRow(category, layout, { key = "dungeonInsideLook", label = "Dungeon looks", pack = "DungeonLooks",
-        looks = addon.DUNGEON_LOOKS, tooltip = "How a dungeon's floor is painted:" }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
         looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
