@@ -1,4 +1,4 @@
--- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
+-- The walk map (Show on minimap, zone map, world map checkboxes): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
 -- centered on the player at the minimap's zoom, with a round mask (square on a square minimap: the
@@ -16,21 +16,21 @@
 -- On our zones it opens on the player, zoomed out a set number of times from
 -- the minimap (yards per screen pixel; the Zone map zoom out slider, 2-7x),
 -- and pans after the player as they move (a drag looks around until then).
--- Fog of war (Whole map checkbox off, its default): as on the game map, only
+-- Fog of war (Fog of war checkbox on, its default): as on the game map, only
 -- the parts the character discovered show the picture; the rest is painted fog,
 -- the zone's own and the neighbouring zones' alike. The game says what was
 -- discovered (C_MapExplorationInfo, the pieces of art its own maps draw there);
 -- each piece masks a copy of the picture over the fog. Where no zone map can
 -- ever be discovered (the open sea) there is no fog. The minimap has no fog,
 -- as in the game.
--- Dungeon and raid entrances get pins on both maps (Dungeon pins checkbox): the
+-- Dungeon and raid entrances get pins on both maps (Dungeons and raids checkbox): the
 -- painted marks, drawn over the picture instead of painted into it. Cooking fires
 -- too (Cooking fires checkbox, CookingFires.lua: the ones the player has stood near,
 -- and their own campfire while it burns), the campfires, bonfires and cooking spits
 -- drawn in the world (Map campfires checkbox, off by default), and cave mouths,
 -- each turned the way its cave opens (Cave size slider).
 -- Climb paths (Climb paths checkbox): thin brown lines up the mountains, tiles
--- of their own over the picture's, faded by the Climb path opacity slider; on
+-- of their own over the picture's, faded by the Paths opacity slider; on
 -- the zone map under the fog, like the picture.
 -- Caves: inside one (IsIndoors, the player over its floor) the minimap fades to
 -- an in-cave view (the game's own indoor picture, painted; nothing above ground
@@ -42,8 +42,8 @@
 -- indoor picture, painted) and the zone map lays its floor plan over its roof. A
 -- building with floors shows the floor the player is on (FlightFloor.lua, Building
 -- floors checkbox), the ground floor while that isn't known.
--- Dungeons (Dungeon insides checkbox, the Dungeons pack): inside a dungeon or raid the maps show the painted
--- floor the player is on (DungeonPosition.lua), in the Dungeon look slider's look, drawn as a zone is. The game
+-- Dungeons (on hold: DungeonPosition.lua finds no floor now, the game minimap shows inside): the maps would show
+-- the painted floor the player is on, in the Dungeon looks' look, drawn as a zone is. The game
 -- gives no facing there: the minimap stays north up with the game's own arrow; the zone map (and the world map,
 -- World map on) shows the whole floor with a dot for the player.
 local _, addon = ...
@@ -88,7 +88,7 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The walk map's cave, dungeon and raid pins (Icons slider): Classic, pictures from the game's icon atlas
+-- The walk map's cave, dungeon and raid pins (Icons slider): Game, pictures from the game's icon atlas
 -- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
 -- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
 -- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
@@ -96,7 +96,7 @@ local CAVE_PIN_YARDS = 35
 -- atlas cave mark fills two thirds of its picture, the arch four fifths, the crests nearly all; our cave
 -- nearly all, our dungeon and raid half).
 local PIN_ICONS = {
-    { name = "Classic", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
+    { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
         dungeonAtlas = "Delves-Bountiful",
         raidAtlas = { Horde = "HordeAssaultsMapBanner", Alliance = "AllianceAssaultsMapBanner",
             Neutral = "MajorFactions_MapIcons_Centaur64" },
@@ -114,47 +114,86 @@ local function ShowPinPicture(pin, file, atlas)
         pin:SetTexCoord(0, 1, 0, 1)
     end
 end
+-- The insides' looks, each saved by its file name (settings caveInsideLook, buildingInsideLook, dungeonInsideLook,
+-- zoneMapCaveLook; nil: the default). default: the look shown until the player picks one; for the minimap's, the one
+-- that ships in its inside's own pack (Caves, Buildings, Dungeons: the Vagrant Maps Data download), the others in
+-- its looks pack (Vagrant Maps Extras). pack: the one a look's pictures are in, pathField: the zone's (or dungeon
+-- floor's) field that holds its pictures path (Packs.lua).
 -- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_vagrantmaps.py): the minimap's in-cave views,
--- one per Cave inside slider step, and the zone map's, one per Cave look slider step. They fade in and
+-- one per Cave looks slider step, and the zone map's, one per Zone map cave look slider step. They fade in and
 -- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
 -- edge, where it fades out: painted_cave_insides.VIEW_EDGE_FADE).
 local CAVE_VIEW_LOOKS = {
-    { file = "rock", name = "Rock", rock = { red = 0.36, green = 0.26, blue = 0.16 } },
-    { file = "parchment", name = "Parchment", rock = { red = 0.83, green = 0.74, blue = 0.53 } },
-    { file = "strata", name = "Strata", rock = { red = 0.60, green = 0.45, blue = 0.20 } },
-    { file = "lantern", name = "Lantern", rock = { red = 0.18, green = 0.13, blue = 0.08 } },
-    { file = "washes", name = "Washes", rock = { red = 0.47, green = 0.33, blue = 0.19 } },
+    { file = "rock", name = "Rock", default = true, pack = "Caves", pathField = "caveTilePath",
+      rock = { red = 0.36, green = 0.26, blue = 0.16 } },
+    { file = "parchment", name = "Parchment", pack = "CaveLooks", pathField = "caveLooksTilePath",
+      rock = { red = 0.83, green = 0.74, blue = 0.53 } },
+    { file = "strata", name = "Strata", pack = "CaveLooks", pathField = "caveLooksTilePath",
+      rock = { red = 0.60, green = 0.45, blue = 0.20 } },
+    { file = "lantern", name = "Lantern", pack = "CaveLooks", pathField = "caveLooksTilePath",
+      rock = { red = 0.18, green = 0.13, blue = 0.08 } },
+    { file = "washes", name = "Washes", pack = "CaveLooks", pathField = "caveLooksTilePath",
+      rock = { red = 0.47, green = 0.33, blue = 0.19 } },
 }
 addon.CAVE_VIEW_LOOKS = CAVE_VIEW_LOOKS
 local CAVE_LOOKS = {
-    { file = "cutaway", name = "Cutaway" },
-    { file = "depth", name = "Depth" },
-    { file = "hill", name = "Hill" },
+    { file = "cutaway", name = "Cutaway", pack = "CaveLooks", pathField = "caveLooksTilePath" },
+    { file = "depth", name = "Depth", pack = "CaveLooks", pathField = "caveLooksTilePath" },
+    -- Hill: V5 "under the hill", picked 2026-12-05.
+    { file = "hill", name = "Hill", default = true, pack = "CaveLooks", pathField = "caveLooksTilePath" },
 }
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
 -- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_vagrantmaps.py; Fable's looks, picked
 -- 2026-12-06; cut to these on 2026-12-07, the others kept on the archive-building-looks branch): the minimap's
--- in-building views (Building inside slider), see-through around the building
+-- in-building views (Building looks slider; open, lamplit and washes made 2026-12-10), see-through around the building
 -- (painted_building_looks.VIEW_HALO), surround: the color drawn around it (painted_building_looks.SURROUND);
 -- and the zone map's, the Cutaway look over the building's roof.
 local BUILDING_VIEW_LOOKS = {
-    { file = "plan", name = "Parchment", surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
-    { file = "timber", name = "Timber", surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
+    { file = "open", name = "Open", default = true, pack = "Buildings", pathField = "buildingTilePath",
+      surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
+    { file = "plan", name = "Parchment", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
+      surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
+    { file = "timber", name = "Timber", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
+      surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
+    { file = "lamplit", name = "Lamplit", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
+      surround = { red = 44 / 255, green = 30 / 255, blue = 24 / 255 } },
+    { file = "washes", name = "Washes", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
+      surround = { red = 196 / 255, green = 170 / 255, blue = 124 / 255 } },
 }
 addon.BUILDING_VIEW_LOOKS = BUILDING_VIEW_LOOKS
-local BUILDING_ZONE_MAP_LOOK = { file = "cutaway" }
+local BUILDING_ZONE_MAP_LOOK = { file = "cutaway", pack = "BuildingLooks", pathField = "buildingLooksTilePath" }
 -- The dungeon floor pictures (Floor<floorID>_<look>_<row>_<column>, DevTools export_dungeons.py; Fable's looks,
--- 2026-12-09), one per Dungeon look slider step; surround: the color beyond the walls (painted_dungeons.LOOKS),
+-- 2026-12-09), one per Dungeon looks slider step; surround: the color beyond the walls (painted_dungeons.LOOKS),
 -- drawn around the picture and for its flat tiles.
 local DUNGEON_LOOKS = {
-    { file = "plan", name = "Parchment plan", surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
-    { file = "lamplit", name = "Lamplit", surround = { red = 36 / 255, green = 26 / 255, blue = 22 / 255 } },
-    { file = "cutaway", name = "Cutaway", surround = { red = 150 / 255, green = 120 / 255, blue = 96 / 255 } },
-    { file = "treasure", name = "Treasure map", surround = { red = 222 / 255, green = 196 / 255, blue = 142 / 255 } },
-    { file = "lantern", name = "Lantern", surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
+    { file = "plan", name = "Parchment plan", pack = "DungeonLooks", pathField = "looksTilePrefix",
+      surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
+    { file = "lamplit", name = "Lamplit", pack = "DungeonLooks", pathField = "looksTilePrefix",
+      surround = { red = 36 / 255, green = 26 / 255, blue = 22 / 255 } },
+    { file = "cutaway", name = "Cutaway", default = true, pack = "Dungeons", pathField = "tilePrefix",
+      surround = { red = 150 / 255, green = 120 / 255, blue = 96 / 255 } },
+    { file = "treasure", name = "Treasure map", pack = "DungeonLooks", pathField = "looksTilePrefix",
+      surround = { red = 222 / 255, green = 196 / 255, blue = 142 / 255 } },
+    { file = "lantern", name = "Lantern", pack = "DungeonLooks", pathField = "looksTilePrefix",
+      surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
 }
 addon.DUNGEON_LOOKS = DUNGEON_LOOKS
+
+-- The look a setting (settingKey, a look's file name) shows: the chosen one while its pack is installed, else
+-- the default one, else nil (no pack holds a look of it: nothing is drawn). The saved choice is kept, so it comes
+-- back once its pack is installed.
+function addon.ChosenLook(looks, settingKey)
+    local chosen, default
+    for _, look in ipairs(looks) do
+        if addon.HasPack(look.pack) then
+            if look.file == addon.Settings()[settingKey] then chosen = look end
+            if look.default then default = look end
+        end
+    end
+    return chosen or default
+end
+
 local DUNGEON_DOT_SIZE = 12
 -- The zone map stops at 4 wheel steps (about 1.4x); ours goes on, each step
 -- 1.5x, up to 10x the whole-zone view: close to the minimap's yards per pixel.
@@ -183,9 +222,9 @@ local function Zones()
     return addon.walkMapZones or {}
 end
 
--- Tile the grain texture over a map canvas at its map's Map grain slider strength (mapName: MapSettings'); hidden at 0%.
-local function ApplyGrain(grain, mapCanvas, mapName)
-    local strength = addon.MapSettings(mapName).walkMapGrain
+-- Tile the grain texture over a map canvas at the Map grain slider strength; hidden at 0%.
+local function ApplyGrain(grain, mapCanvas)
+    local strength = addon.Settings().walkMapGrain
     grain:SetShown(strength > 0)
     if strength == 0 then return end
     if not grain:GetTexture() then grain:SetTexture(GRAIN_TEXTURE, "REPEAT", "REPEAT") end
@@ -402,20 +441,32 @@ local function InsideAt(zone, listName, column, row)
     return found
 end
 
--- What the player is inside, its picture's path (from its pack: caveTilePath or buildingTilePath) in a look (caveLook: a cave look's file,
--- buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK) and the color around it; nil outside. A cave first, then a
+-- The look a zone shows (addon.ChosenLook) while the zone has its pictures, else its list's default one (a looks
+-- pack without a zone the Data pack has), else nil: no picture.
+local function ZoneLook(zone, looks, settingKey)
+    local look = addon.ChosenLook(looks, settingKey)
+    if look and zone[look.pathField] then return look end
+    for _, candidate in ipairs(looks) do
+        if candidate.default and zone[candidate.pathField] then return candidate end
+    end
+end
+
+-- What the player is inside, its picture's path (from the look's pack: its pathField) in a look (caveLook: one of
+-- CAVE_VIEW_LOOKS or CAVE_LOOKS, buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK; nil: no picture
+-- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first, then a
 -- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
     if cave then
         addon.BuildingFloor(zone, nil)
-        return cave, zone.caveTilePath .. "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
+        if not caveLook then return nil end
+        return cave, zone[caveLook.pathField] .. "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
     end
     local building = InsideAt(zone, "buildingInsides", column, row)
     local floor = addon.BuildingFloor(zone, building, column, row)
-    if not building then return nil end
-    return building, zone.buildingTilePath .. "building" .. building.index .. "_" .. (floor or "ground") .. "_" .. buildingLook.file,
-        buildingLook.surround
+    if not (building and buildingLook) then return nil end
+    return building, zone[buildingLook.pathField] .. "building" .. building.index .. "_" .. (floor or "ground") .. "_"
+        .. buildingLook.file, buildingLook.surround
 end
 
 -- Lays the picture of what the player is inside (inside: from InsideOf, or nil for none) on a map: the
@@ -459,17 +510,16 @@ local function ZoneMapID(zone)
     end
 end
 
--- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeon pins): one texture per spot from the pins list
+-- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeons and raids): one texture per spot from the pins list
 -- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
--- the minimap's round mask, or nil; mapName: the map's own settings (MapSettings). Caves and fires go first,
--- so a dungeon pin covers them at its door.
-local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask, mapName)
+-- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
+local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
     if zone.dungeonFloor then
         for _, pin in ipairs(pins) do pin:Hide() end
         return
     end
-    local settings = addon.MapSettings(mapName)
+    local settings = addon.Settings()
     local spots = {}
     local icons = PIN_ICONS[settings.iconStyle]
     local caveCells = CAVE_PIN_YARDS * settings.caveSize * icons.caveScale / zone.cellSize
@@ -577,7 +627,7 @@ local function PreloadZonesAtPlayer()
         if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NeighborYards(true) then zoneIDs[#zoneIDs + 1] = mapID end
     end
     table.sort(zoneIDs)
-    local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.wholeMap and "" or " fog")
+    local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.fogOfWar and " fog" or "")
     if wanted == preloadedZones then return end
     preloadedZones = wanted
     local index = 0
@@ -596,7 +646,7 @@ local function PreloadZonesAtPlayer()
                 end
             end
         end
-        if not settings.wholeMap then
+        if settings.fogOfWar then
             for _, fogFile in ipairs({ "_explorable.png", "_color.png" }) do
                 index = index + 1
                 PreloadTexture(index):SetTexture(FOG_FOLDER .. "Zone" .. mapID .. fogFile)
@@ -621,7 +671,7 @@ local function ShowPreload()
             PreloadZonesAtPlayer()
         end)
     end
-    preloadFrame:SetShown(addon.Settings().walkMap)
+    preloadFrame:SetShown(addon.PaintsAnyMap())
     preloadedZones = nil
 end
 
@@ -648,7 +698,7 @@ local function ShowZoneTiles(zone, zoneID)
     end
     -- The climb path tiles: only where a line runs, over the picture tile of the same key.
     for _, climbTile in ipairs(climbTiles) do climbTile:Hide() end
-    if not addon.MapSettings("minimap").climbPaths then return end
+    if not addon.Settings().climbPaths then return end
     index = 0
     for tileRow = 0, zone.tileRows - 1 do
         for tileColumn = 0, zone.tileColumns - 1 do
@@ -834,8 +884,8 @@ local function Follow(_, elapsed)
         end
     end
     PlaceNeighbors(zone, mapID, column, row, pixelsPerCell, turn)
-    local inside, file, surround = InsideOf(zone, column, row, CAVE_VIEW_LOOKS[addon.Settings().caveViewLook],
-        BUILDING_VIEW_LOOKS[addon.Settings().buildingViewLook])
+    local inside, file, surround = InsideOf(zone, column, row, ZoneLook(zone, CAVE_VIEW_LOOKS, "caveInsideLook"),
+        ZoneLook(zone, BUILDING_VIEW_LOOKS, "buildingInsideLook"))
     PlaceInside(insideMinimap, inside, file, surround, 0, 0, pixelsPerCell, pixelsPerCell, elapsed)
     local shownInside = insideMinimap:IsShown() and insideMinimap.inside
     if shownInside then
@@ -847,7 +897,7 @@ local function Follow(_, elapsed)
             insideMinimap:SetRotation(0)
         end
     end
-    PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask, "minimap")
+    PlacePins(minimapPins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, overlay.mask)
     if turn ~= 0 then
         for _, pin in ipairs(minimapPins) do
             if pin:IsShown() then
@@ -867,7 +917,7 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     SetUnderGameMinimap(CAN_HIDE_GROUND)
-    -- Seamless transition: the outdoors stays under the inside view, which fades in over it (the views are
+    -- Smooth entry (seamlessTransition): the outdoors stays under the inside view, which fades in over it (the views are
     -- see-through at their edges, a building's all around the building, so the outdoors shows around them); no dip
     -- through the inside's color.
     local seamless = addon.Settings().seamlessTransition
@@ -878,9 +928,9 @@ local function Follow(_, elapsed)
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - outdoorFade) end
     end
     -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
-    -- exit pins' size, fading out late. The other pins fade with the picture. Seamless transition: only the pins
+    -- exit pins' size, fading out late. The other pins fade with the picture. Smooth entry: only the pins
     -- the inside view covers do, the ones on the outdoors around it stay as they are.
-    local minimapSettings = addon.MapSettings("minimap")
+    local minimapSettings = addon.Settings()
     local icons = PIN_ICONS[minimapSettings.iconStyle]
     local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
@@ -924,7 +974,7 @@ local function Follow(_, elapsed)
     local around, ground = insideMinimap.surround, zone.surround or BACKGROUND
     view.background:SetColorTexture(Lerp(ground.red, around.red, outdoorFade),
         Lerp(ground.green, around.green, outdoorFade), Lerp(ground.blue, around.blue, outdoorFade))
-    ApplyGrain(grainMinimap, canvas, "minimap")
+    ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
     -- Our arrow shows only where the game's can't (no SetDrawGroundTextures); on a turned map it points up.
     if facing then arrow:SetRotation(facing + turn) end
@@ -966,7 +1016,7 @@ local function Build()
 end
 
 local function ShowOnMinimap()
-    if not (addon.Settings().walkMap and addon.Settings().walkMapOnMinimap) then
+    if not addon.Settings().walkMapOnMinimap then
         if overlay then
             SetUnderGameMinimap(false)
             overlay:Hide()
@@ -1063,7 +1113,7 @@ end
 -- A climb path tile on the zone map over the picture tile at place, when a line runs there (Climb paths
 -- on); hidden otherwise.
 local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHeight)
-    local settings = addon.MapSettings("zoneMap")
+    local settings = addon.Settings()
     local key = place.row .. "_" .. place.column
     if not (settings.climbPaths and zone.climbTiles and zone.climbTiles[key]) then
         tile:Hide()
@@ -1248,7 +1298,8 @@ function zoneMapMixin:RefreshAllData()
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
-    if not (settings.walkMap and zone and mapWidth > 0 and (settings.worldMap or not self.isWorldMap)) then
+    local shownOnThisMap = (self.isWorldMap and settings.worldMap) or (not self.isWorldMap and settings.walkMapOnZoneMap)
+    if not (shownOnThisMap and zone and mapWidth > 0) then
         self.layer:Hide()
         return
     end
@@ -1275,8 +1326,8 @@ function zoneMapMixin:RefreshAllData()
         self.climbTiles[index] = climbTile
         PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
     end
-    for _, texture in ipairs(self.fogTextures) do texture:SetShown(not settings.wholeMap) end
-    if not settings.wholeMap then
+    for _, texture in ipairs(self.fogTextures) do texture:SetShown(settings.fogOfWar) end
+    if settings.fogOfWar then
         local mapID = map:GetMapID()
         self.explorableMask:SetTexture(FOG_FOLDER .. "Zone" .. mapID .. "_explorable.png",
             "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -1288,10 +1339,10 @@ function zoneMapMixin:RefreshAllData()
         self:ShowExplored(zone, places, tileWidth, tileHeight)
     end
     PlacePins(self.pins, self.layer, zone, left * mapWidth, top * mapHeight, cellWidth * mapWidth,
-        cellHeight * mapHeight, nil, "zoneMap")
+        cellHeight * mapHeight)
     self.inside.inside, self.inside.fade = nil, 0
     self:PlaceInside()
-    ApplyGrain(self.grain, self.layer, "zoneMap")
+    ApplyGrain(self.grain, self.layer)
     self:OnGlobalAlphaChanged()
     self.layer:Show()
 end
@@ -1325,7 +1376,7 @@ function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
         self.shownFloor = zone.dungeonFloor
     end
     self:PlaceDungeonPlayer()
-    ApplyGrain(self.grain, self.layer, "zoneMap")
+    ApplyGrain(self.grain, self.layer)
     self:OnGlobalAlphaChanged()
     self.layer:Show()
 end
@@ -1358,7 +1409,7 @@ function zoneMapMixin:ApplyDefaultZoom()
     local map = self:GetMap()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
-    if self.isWorldMap or self.dungeon or not (settings.walkMap and zone and map:IsVisible()) then return end
+    if self.isWorldMap or self.dungeon or not (settings.walkMapOnZoneMap and zone and map:IsVisible()) then return end
     local playerX, playerY = PlayerOnZoneMap(zone, mapID)
     if not playerX then return end
     local scroll = map.ScrollContainer
@@ -1377,7 +1428,9 @@ function zoneMapMixin:PlaceInside(elapsed)
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local column, row = PlayerCell(zone, map:GetMapID())
-    local inside, file = InsideOf(zone, column, row, CAVE_LOOKS[addon.Settings().caveLook], BUILDING_ZONE_MAP_LOOK)
+    -- Without Vagrant Maps Extras (or its pictures of this zone) no zone map look: no picture.
+    local buildingLook = zone[BUILDING_ZONE_MAP_LOOK.pathField] and BUILDING_ZONE_MAP_LOOK or nil
+    local inside, file = InsideOf(zone, column, row, ZoneLook(zone, CAVE_LOOKS, "zoneMapCaveLook"), buildingLook)
     PlaceInside(self.inside, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end
@@ -1405,7 +1458,7 @@ end
 -- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
 function zoneMapMixin:ShowZoneByPlace()
     local map = self:GetMap()
-    if self.isWorldMap or not addon.Settings().walkMap or GameZone() then return end
+    if self.isWorldMap or not addon.Settings().walkMapOnZoneMap or GameZone() then return end
     local _, zoneID = ZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
@@ -1428,8 +1481,9 @@ worldMapProvider.isWorldMap = true
 -- Post-hook on the map's own zoom levels: more wheel steps on our zones.
 local function AddZoomLevels(scroll)
     local settings = addon.Settings()
-    if not (settings.walkMap and Zones()[scroll.mapID]) then return end
-    if WorldMapFrame and scroll == WorldMapFrame.ScrollContainer and not settings.worldMap then return end
+    if not Zones()[scroll.mapID] then return end
+    local onWorldMap = WorldMapFrame and scroll == WorldMapFrame.ScrollContainer
+    if not ((onWorldMap and settings.worldMap) or (not onWorldMap and settings.walkMapOnZoneMap)) then return end
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
@@ -1462,10 +1516,10 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Walk map, Whole map, Dungeon pins, Cooking fires, Map campfires, Cave size, Cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Show on, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
-    if not addon.Settings().walkMap then addon.ReleaseFlightFloor() end
+    if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
     ShowPreload()
     ShowOnMinimap()
     if zoneMapProvider:GetMap() then

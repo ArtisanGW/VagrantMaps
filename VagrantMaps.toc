@@ -6,7 +6,7 @@
 ## SavedVariables: VagrantMapsDB
 ## Category: Map
 ## Dependencies: VagrantMaps_Data
-## OptionalDeps: VagrantMaps_Dungeons, VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Wireframe, VagrantMaps_Climb, VagrantMaps_Trees
+## OptionalDeps: VagrantMaps_Dungeons, VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Climb, VagrantMaps_CaveLooks, VagrantMaps_BuildingLooks, VagrantMaps_DungeonLooks, VagrantMaps_Wireframe, VagrantMaps_Trees
 ## IconTexture: Interface\AddOns\VagrantMaps\Code\Media\icon-64.png
 ## AddonCompartmentFunc: VagrantMaps_OnAddonCompartmentClick
 

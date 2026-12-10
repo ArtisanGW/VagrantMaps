@@ -1,8 +1,18 @@
 # Vagrant Maps
 
-## Unreleased
+## 2.0.0
 
-- Dungeon insides (checkbox, off by default): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on, in five looks (Dungeon look: Parchment plan, Lamplit, Cutaway, Treasure map, Lantern). While inside it tracks far flight masters to know where you are; your own tracking comes back when you leave. The pictures come with Vagrant Maps Data
+Needs Vagrant Maps Data 2.0.0 (and Vagrant Maps Extras 2.0.0 if you use it): the packs of 1.x show as out of date, with an Update button.
+
+- The painted dungeon and raid floors are in the packs already, for a later release; inside a dungeon the game minimap shows
+- Vagrant Maps Data now holds the insides of caves, buildings and dungeons in one look each (Rock, Open, Cutaway) and the climb paths; Vagrant Maps Extras holds the other cave and building looks, colored trees and the wireframe map
+- Building looks: Open (new default), Parchment, Timber, Lamplit and Washes
+- Show on minimap, Show on zone map and Show on world map (new checkboxes, all on by default) in place of Redraw map, On the minimap and World map (experimental): each map has its own switch. The world map stays experimental. Your choices carry over: Redraw map off keeps the minimap, the zone map and the world map off; with Redraw map on, World map keeps your choice
+- Options in four pages: Vagrant Maps, Insides, Pins and paths, Zone map. One set of pins, icons and lines for every map (Shared settings and the Minimap and Wireframe map pages are gone; your minimap's choices are kept for every map)
+- Without Vagrant Maps Data (or with the 1.x one), a line in the chat at login says so and where its link is
+- Without Vagrant Maps Extras, its rows stay on the page: a "Get the addon" button on the Vagrant Maps page, greyed out on the others. A look you picked from Extras is kept and comes back once Extras is installed; until then the default look shows
+- Renamed: Seamless transition is Smooth entry, Whole map is Fog of war (on by default, the opposite of Whole map), Cave inside and Building inside are Cave looks and Building looks, Cave look is Zone map cave look, Climb path opacity is Paths opacity; the Classic icons are the Game icons; Dungeon pins are Dungeons and raids; Arrow size is Wireframe arrow
+- Your settings move over on the first login; the old default building and dungeon look (Parchment) moves to the new defaults (Open, Cutaway)
 
 ## 1.2.0
 

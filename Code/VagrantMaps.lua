@@ -4,10 +4,10 @@
 --   Code/SettingsGroup.lua  one Options > AddOns row for our addons of one system
 --   Code/VagrantMaps.lua  saved settings, events
 --   Code/Packs.lua        the data packs (VagrantMaps_Data, _Caves, ...): each zone's pictures and data, merged at login
---   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing packs)
+--   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing downloads)
 --   Code/TrackingHold.lua  tracking a flight master for its distance, the player's own tracking kept
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
---   Code/DungeonPosition.lua  where in a dungeon the player is and on which floor (flight masters' distances)
+--   Code/DungeonPosition.lua  a dungeon's painted floors (on hold: nothing finds the player's floor)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/OpenMapLayer.lua  the painted map over OpenMap's stitched world map (OpenMapAPI)
 --   Code/CookingFires.lua  the player's own cooking fires as pins on the map
@@ -18,19 +18,15 @@
 local _, addon = ...
 
 local DEFAULTS = {
-    -- World map: off, the game's world map (M) keeps its own pictures (experimental).
-    worldMap = false,
-    walkMap = false, walkMapOnMinimap = true, wholeMap = false, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
+    -- Show on: the minimap, the zone map (Shift+M) and the world map (M, experimental), each on its own.
+    walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
+    fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
-    -- iconStyle 1: Classic, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
+    -- iconStyle 1: Game, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
-    -- caveLook 3: Hill, the third of WalkMap.lua's cave looks (V5 "under the hill", picked 2026-12-05).
-    caveLook = 3,
-    -- caveViewLook 1: Rock, the first of WalkMap.lua's in-cave views.
-    caveViewLook = 1,
-    -- buildingViewLook 1: Parchment, the first of WalkMap.lua's in-building views.
-    buildingViewLook = 1,
-    -- Seamless transition: off, the minimap fades through the cave's rock or the building's surround color.
+    -- The insides' looks (caveInsideLook, buildingInsideLook, dungeonInsideLook, zoneMapCaveLook) are saved once
+    -- picked, by file name; their defaults are in WalkMap.lua's look lists.
+    -- Smooth entry: off, the minimap fades through the cave's rock or the building's surround color.
     seamlessTransition = false,
     -- Tunnels: off, a city's tunnel (Orgrimmar's gate) shows its inside only where the game counts it as indoors.
     tunnelViews = false,
@@ -38,63 +34,86 @@ local DEFAULTS = {
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
-    -- Dungeon insides: off, it tracks flight masters in place of the player's own tracking while inside.
-    -- dungeonLook 1: Parchment plan, the first of WalkMap.lua's dungeon looks.
-    dungeonInsides = false, dungeonLook = 1,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
-    -- Shared settings: off, each map has its own pins, icons and lines (settings.maps); on, every map uses the
-    -- ones at the top of the saved settings.
-    sharedSettings = false,
 }
 addon.DEFAULTS = DEFAULTS
+addon.SETTINGS_VERSION = 2
 
--- What each map sets for itself (Settings.lua: its page), saved in settings.maps[map name]. A map's own
--- settings start as the top level ones, the choices made before maps had their own (2026-12-06).
-addon.MAP_SETTING_KEYS = {
-    minimap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle", "climbPaths", "climbPathsOpacity",
-        "walkMapGrain" },
-    zoneMap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle", "climbPaths", "climbPathsOpacity",
-        "walkMapGrain" },
-    wireframeMap = { "dungeonPins", "cookingFirePins", "firePins", "caveSize", "iconStyle" },
+-- Version 1 (up to 1.2.0) saved the looks as slider steps: each old key, its new one and the look of each step.
+-- Step 1 of the building and dungeon looks (Parchment) was their default, so it can't be told from a choice: none
+-- is saved for it, the new default shows.
+local OLD_LOOK_KEYS = {
+    caveViewLook = { key = "caveInsideLook", looks = { "rock", "parchment", "strata", "lantern", "washes" } },
+    buildingViewLook = { key = "buildingInsideLook", looks = { [2] = "timber" } },
+    dungeonLook = { key = "dungeonInsideLook", looks = { [2] = "lamplit", [3] = "cutaway", [4] = "treasure", [5] = "lantern" } },
+    caveLook = { key = "zoneMapCaveLook", looks = { "cutaway", "depth", "hill" } },
 }
 
-local filledSettings  -- the saved settings table the maps' own settings were last filled in
+-- Version 1 to 2: the looks by name, Fog of war in place of Whole map (its opposite), and one set of pins, icons
+-- and lines for every map: the minimap's own (settings.maps.minimap) unless Shared settings was on. The old keys
+-- go once copied.
+local function MigrateSettings(settings)
+    for oldKey, migration in pairs(OLD_LOOK_KEYS) do
+        if settings[oldKey] ~= nil then
+            settings[migration.key] = migration.looks[settings[oldKey]]
+            settings[oldKey] = nil
+        end
+    end
+    if settings.wholeMap ~= nil then
+        settings.fogOfWar = not settings.wholeMap
+        settings.wholeMap = nil
+    end
+    if settings.maps and settings.maps.minimap and not settings.sharedSettings then
+        for key, value in pairs(settings.maps.minimap) do settings[key] = value end
+    end
+    settings.maps, settings.sharedSettings = nil, nil
+    -- An icon style past the list (a broken file) goes back to the default.
+    if settings.iconStyle ~= nil and not addon.PIN_ICONS[settings.iconStyle] then settings.iconStyle = nil end
+    settings.settingsVersion = addon.SETTINGS_VERSION
+end
+
+-- Redraw map (walkMap) was the switch over the minimap and the zone map: each map has its own now. Run by the
+-- key's presence, so a table already at version 2 with it is moved too. The 1.x world map needed both Redraw map
+-- and World map on.
+local function MigrateRedrawTextures(settings)
+    if settings.walkMap == nil then return end
+    settings.walkMapOnMinimap = settings.walkMap and settings.walkMapOnMinimap ~= false
+    settings.walkMapOnZoneMap = settings.walkMap
+    settings.worldMap = settings.walkMap and settings.worldMap
+    settings.walkMap = nil
+end
+
+-- Whether any map shows the painted map (Show on: minimap, zone map or world map).
+function addon.PaintsAnyMap()
+    local settings = addon.Settings()
+    return settings.walkMapOnMinimap or settings.walkMapOnZoneMap or settings.worldMap
+end
+
 function addon.Settings()
     VagrantMapsDB = VagrantMapsDB or {}
     local settings = VagrantMapsDB
+    if (settings.settingsVersion or 1) < addon.SETTINGS_VERSION then MigrateSettings(settings) end
+    MigrateRedrawTextures(settings)
     for key, value in pairs(DEFAULTS) do
         if settings[key] == nil then settings[key] = value end
     end
-    if filledSettings ~= settings then
-        filledSettings = settings
-        settings.maps = settings.maps or {}
-        for mapName, keys in pairs(addon.MAP_SETTING_KEYS) do
-            local mapSettings = settings.maps[mapName] or {}
-            settings.maps[mapName] = mapSettings
-            for _, key in ipairs(keys) do
-                if mapSettings[key] == nil then mapSettings[key] = settings[key] end
-            end
-        end
-    end
     return settings
-end
-
--- The pins, icons and lines one map uses (mapName: "minimap", "zoneMap" or "wireframeMap"): its own, or with
--- Shared settings on, the ones every map shares.
-function addon.MapSettings(mapName)
-    local settings = addon.Settings()
-    if settings.sharedSettings then return settings end
-    return settings.maps[mapName]
 end
 
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:SetScript("OnEvent", function(_, event)
-    -- At login every pack has loaded (each is an addon of its own): the zones, then the settings page,
-    -- which leaves out what a missing pack holds. Before the other files' PLAYER_LOGIN (this frame is the first).
+    -- At login every pack has loaded (each is an addon of its own): the zones, then the settings page, whose
+    -- rows follow which packs are installed. Before the other files' PLAYER_LOGIN (this frame is the first).
     if event == "PLAYER_LOGIN" then
         if not addon.walkMapZones then addon.LoadPacks() end
+        -- No zone to paint: one chat line says why and where the download's link is.
+        local dataState = addon.BundleState("Data")
+        if dataState ~= "loaded" and not next(addon.walkMapZones) then
+            print("Vagrant Maps: Vagrant Maps Data is " .. (dataState == "outdated" and "out of date" or "missing")
+                .. ". Its link is in Options > AddOns > Map > Vagrant Maps.")
+        end
         addon.RegisterSettings()
         return
     end

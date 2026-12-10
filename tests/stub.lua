@@ -336,8 +336,8 @@ SetBinding = function(key, action) harness.bindings[key] = action end
 GetCurrentBindingSet = function() return 2 end
 SaveBindings = function() harness.bindingSaves = harness.bindingSaves + 1 end
 
--- Loads the zone map with a canvas childWidth wide, two zoom levels of its own.
-function harness.loadZoneMap(childWidth)
+-- A map frame (the zone map's or the world map's) with a canvas childWidth wide, two zoom levels of its own.
+local function newMap(childWidth)
     local map = newFrame("Frame", UIParent)
     map.canvas = newFrame("Frame", map)
     map.canvas.width, map.canvas.height = childWidth, childWidth * 2 / 3
@@ -376,6 +376,13 @@ function harness.loadZoneMap(childWidth)
         self.dataProvider:OnMapChanged()
     end
     function map:GetGlobalAlpha() return 1 end
+    return map
+end
+
+-- Loads the zone map with a canvas childWidth wide, two zoom levels of its own.
+function harness.loadZoneMap(childWidth)
+    local map = newMap(childWidth)
+    local scroll = map.ScrollContainer
     map.BorderFrame = newFrame("Frame", map)
     map.BorderFrame.strata = "HIGH"
     map.BorderFrame.CloseButton = newFrame("Button", map.BorderFrame)
@@ -386,6 +393,15 @@ function harness.loadZoneMap(childWidth)
     BattlefieldMapTab = tab
     scroll:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
+    return map
+end
+
+-- Loads the world map (M) with a canvas childWidth wide, on the map harness.mapID.
+function harness.loadWorldMap(childWidth)
+    local map = newMap(childWidth)
+    WorldMapFrame = map
+    map.ScrollContainer:OnCanvasSizeChanged()
+    for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_WorldMap) do callback() end
     return map
 end
 
@@ -407,9 +423,10 @@ function harness.drag(frame, point, relativePoint, x, y)
     return box
 end
 
--- The Settings API: every row made in harness.settingsRows, in order ({ kind = "checkbox", "slider" or
--- "button", label, buttonText, onClick, setting }); each page's layout in harness.settingsPages[page name]
--- (its rows: layout:GetInitializers()). SettingsPanel:SetCurrentLayout stands for the game drawing a page.
+-- The Settings API: every row made in harness.settingsRows, in order ({ kind = "checkbox", "slider", "button" or
+-- "header", label, buttonText, onClick, setting, options (a slider's minimum, maximum, step, formatter), tooltip,
+-- modifyPredicate }); each page's layout in harness.settingsPages[page name] (its rows: layout:GetInitializers()).
+-- A proxy setting keeps its getValue and setValue.
 harness.settingsRows = {}
 harness.settingsPages = {}
 local function newPage(name)
@@ -423,9 +440,12 @@ local function newPage(name)
     harness.settingsPages[name] = layout
     return { name = name, layout = layout, GetID = function() return name end }, layout
 end
+local function addModifyPredicate(initializer, predicate) initializer.modifyPredicate = predicate end
 local function addSettingsRow(kind)
-    return function(category, setting)
-        return category.layout:AddInitializer({ kind = kind, label = setting.label, setting = setting })
+    return function(category, setting, options, tooltip)
+        if kind == "checkbox" then options, tooltip = nil, options end
+        return category.layout:AddInitializer({ kind = kind, label = setting.label, setting = setting, options = options,
+            tooltip = tooltip, AddModifyPredicate = addModifyPredicate })
     end
 end
 Settings = {
@@ -437,26 +457,30 @@ Settings = {
     RegisterAddOnSetting = function(_, variableName, key, variableTable, _, label)
         return { variableName = variableName, key = key, variableTable = variableTable, label = label }
     end,
-    RegisterProxySetting = function(_, variableName, _, label) return { variableName = variableName, label = label } end,
-    CreateSliderOptions = function() return { SetLabelFormatter = function() end } end,
+    RegisterProxySetting = function(_, variableName, _, label, default, getValue, setValue)
+        return { variableName = variableName, label = label, default = default, getValue = getValue, setValue = setValue }
+    end,
+    CreateSliderOptions = function(minimum, maximum, step)
+        local options = { minimum = minimum, maximum = maximum, step = step }
+        function options:SetLabelFormatter(_, formatter) self.formatter = formatter end
+        return options
+    end,
     CreateSlider = addSettingsRow("slider"),
     CreateCheckbox = addSettingsRow("checkbox"),
     SetOnValueChangedCallback = function() end,
     OpenToCategory = function() end,
 }
-SettingsPanel = {}
-function SettingsPanel:SetCurrentLayout(layout) self.currentLayout = layout end
-function SettingsPanel:GetCurrentLayout() return self.currentLayout end
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
-function CreateSettingsButtonInitializer(label, buttonText, onClick)
-    local initializer = { kind = "button", label = label, buttonText = buttonText, onClick = onClick }
-    function initializer:AddModifyPredicate(predicate) self.modifyPredicate = predicate end
-    return initializer
+function CreateSettingsButtonInitializer(label, buttonText, onClick, tooltip)
+    return { kind = "button", label = label, buttonText = buttonText, onClick = onClick, tooltip = tooltip,
+        AddModifyPredicate = addModifyPredicate }
 end
+function CreateSettingsListSectionHeaderInitializer(label) return { kind = "header", label = label } end
 
 -- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
 harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
-harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Wireframe", "Climb" }
+harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Climb", "CaveLooks", "BuildingLooks", "DungeonLooks",
+    "Wireframe" }
 
 -- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
 function harness.loadPack(packName)
