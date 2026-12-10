@@ -4,10 +4,10 @@
 
 Needs Vagrant Maps Data 2.0.0 (and Vagrant Maps Extras 2.0.0 if you use it): the packs of 1.x show as out of date, with an Update button.
 
-- Dungeon insides (checkbox, off by default): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on. While inside it tracks far flight masters to know where you are; your own tracking comes back when you leave
+- Dungeon insides (checkbox, on by default): inside a dungeon or raid, the minimap and the zone map show its painted floor you are on. While inside it tracks far flight masters to know where you are; your own tracking comes back when you leave
 - Vagrant Maps Data now holds the insides of caves, buildings and dungeons in one look each (Rock, Open, Cutaway) and the climb paths; Vagrant Maps Extras holds their other looks, colored trees and the wireframe map
 - Building looks: Open (new default), Parchment, Timber, Lamplit and Washes
-- Show on minimap, Show on zone map and Show on world map (new checkboxes, all on by default) in place of Redraw map, On the minimap and World map (experimental): each map has its own switch. The world map stays experimental. Your choices carry over: Redraw map off keeps the minimap and the zone map off, World map keeps your choice
+- Show on minimap, Show on zone map and Show on world map (new checkboxes, all on by default) in place of Redraw map, On the minimap and World map (experimental): each map has its own switch. The world map stays experimental. Your choices carry over: Redraw map off keeps the minimap and the zone map off, World map keeps your choice. Dungeon insides sits with them
 - Options in four pages: Vagrant Maps, Insides, Pins and paths, Zone map. One set of pins, icons and lines for every map (Shared settings and the Minimap and Wireframe map pages are gone; your minimap's choices are kept for every map)
 - Without Vagrant Maps Extras, its rows stay on the page: a "Get the addon" button on the Vagrant Maps page, greyed out on the others. A look you picked from Extras is kept and comes back once Extras is installed; until then the default look shows
 - Text size (new slider, 12 px by default, down to 8): the popup's text and the wireframe map's buttons

@@ -1,4 +1,4 @@
--- Dungeon insides (Dungeon insides checkbox, off by default): inside a dungeon or raid of the Dungeons pack, the
+-- Dungeon insides (Dungeon insides checkbox, on by default): inside a dungeon or raid of the Dungeons pack, the
 -- maps show its floor the player is on, painted (Dungeon looks slider). The game gives addons no position inside
 -- an instance (UnitPosition is nil, there is no instance map), but it does give the straight distance to a
 -- tracked flight master (TrackingHold.lua), measured in the instance's own coordinates to the master's spot on

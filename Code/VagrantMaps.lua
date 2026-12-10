@@ -34,8 +34,9 @@ local DEFAULTS = {
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
-    -- Dungeon insides: off, it tracks flight masters in place of the player's own tracking while inside.
-    dungeonInsides = false,
+    -- Dungeon insides: on, while inside it tracks flight masters in place of the player's own tracking. A saved
+    -- value stays (the old default, off, was saved too).
+    dungeonInsides = true,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
     -- Text size: our popup's text and the wireframe map button's letter, in px.
     textSize = 12,

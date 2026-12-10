@@ -21,7 +21,7 @@ is kept: without Extras the default look shows, and the picked one comes back wi
 
 Vagrant Maps page:
 - Data: an "Update" button, only while Vagrant Maps Data is out of date
-- Show on (each on by default, each switches only its own map):
+- Show on (all on by default; each switches only its own map):
   - Show on minimap: the painted map under the game minimap, which stops drawing its own ground: the game's dots
     (herbs and ore you track, group members, quests, tracked vendors and innkeepers, your arrow) show on it, indoors
     too. With Rotate minimap on, the painted map turns with the minimap. On a square minimap it is square too,
@@ -29,16 +29,16 @@ Vagrant Maps page:
   - Show on zone map: the painted map over the zone map (Shift+M), centered on you. Off: the game zone map.
   - Show on world map: the painted map over a zone's page of the world map (M) (experimental). Off: the game
     world map.
+  - Dungeon insides: inside a dungeon or raid, the minimap and the zone map show its painted floor you are on
+    (on by default; off: the game minimap). The game tells addons nothing of where you are inside, so while you are
+    in it tracks far flight masters in turn and works out your spot from their distances; their beacon is
+    hidden, and your own tracking comes back when you leave. Tracking something else inside is yours to do:
+    the game minimap shows until you leave. The zone map shows the whole floor with a dot for you.
 - Looks:
   - Colored trees (Extras): every tree in its own colors: autumn, gold, pine, dead and burnt trees (on by default;
     off: every tree green)
   - Building looks: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
     Open (default, in Data), Parchment, Timber, Lamplit or Washes (Extras)
-  - Dungeon insides: inside a dungeon or raid, the minimap and the zone map show its painted floor you are on
-    (off by default: the game minimap). The game tells addons nothing of where you are inside, so while you are
-    in it tracks far flight masters in turn and works out your spot from their distances; their beacon is
-    hidden, and your own tracking comes back when you leave. Tracking something else inside is yours to do:
-    the game minimap shows until you leave. The zone map shows the whole floor with a dot for you.
   - Dungeon looks: Cutaway (default, in Data), Parchment plan, Lamplit, Treasure map or Lantern (Extras)
   - Cave looks: how the minimap paints a cave while you are in it: Rock (default, in Data), Parchment, Strata,
     Lantern or Washes (Extras)
@@ -87,7 +87,7 @@ Settings saved by Vagrant Maps 1.x move over on the first login with 2.0.0 (`set
 name, Whole map as Fog of war (its opposite), and each map's own pins, icons and lines as the minimap's (the shared
 ones with Shared settings on). The old default building and dungeon look (Parchment) moves to the new defaults.
 Redraw map (`walkMap`) off turns Show on minimap and Show on zone map off; on, the zone map shows and the minimap follows
-On the minimap. World map keeps its saved choice.
+On the minimap. World map and Dungeon insides keep their saved choice.
 
 ## Where the pictures come from
 
