@@ -1409,7 +1409,7 @@ do
         .. "Maps, Fog of war, Map grain, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
-        and pageLabels("Pins and paths") == "Dungeon pins, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Path opacity"
+        and pageLabels("Pins and paths") == "Dungeon pins, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
         and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Arrow size",
         "settings pages: Insides, Pins and paths, Zone map")
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],

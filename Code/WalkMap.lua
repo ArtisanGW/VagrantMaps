@@ -30,7 +30,7 @@
 -- drawn in the world (Map campfires checkbox, off by default), and cave mouths,
 -- each turned the way its cave opens (Cave size slider).
 -- Climb paths (Climb paths checkbox): thin brown lines up the mountains, tiles
--- of their own over the picture's, faded by the Climb path opacity slider; on
+-- of their own over the picture's, faded by the Paths opacity slider; on
 -- the zone map under the fog, like the picture.
 -- Caves: inside one (IsIndoors, the player over its floor) the minimap fades to
 -- an in-cave view (the game's own indoor picture, painted; nothing above ground

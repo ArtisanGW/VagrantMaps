@@ -186,7 +186,7 @@ local function buildPinsPage(category)
         refreshEveryMap)
     addRow(category, { key = "climbPaths", label = "Climb paths",
         tooltip = "Thin brown lines, the ways up the mountains you can walk." }, addon.RefreshWalkMap)
-    addRow(category, { key = "climbPathsOpacity", label = "Path opacity",
+    addRow(category, { key = "climbPathsOpacity", label = "Paths opacity",
         tooltip = "How strongly the climb paths show (Climb paths on).", minimum = 0.3, maximum = 1, step = 0.05,
         format = percent }, addon.RefreshWalkMap)
 end

@@ -63,7 +63,7 @@ Pins and paths page (every map; the wireframe map has no climb paths):
 - Icons: the cave entrance, cave exit, dungeon and raid pins (raids: your faction crest):
   Game (the familiar map icons, default) or Painted (caves turned the way they open)
 - Climb paths: thin brown lines, the ways up the mountains you can walk (off by default)
-- Path opacity: how strongly they show (30-100%, 45% by default)
+- Paths opacity: how strongly they show (30-100%, 45% by default)
 
 Zone map page (Shift+M):
 - Zoom out: how far out the zone map opens, centered on you (2-7x the minimap)
