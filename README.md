@@ -20,7 +20,8 @@ on the Vagrant Maps page, and is greyed out on the other pages, until Extras is 
 is kept: without Extras the default look shows, and the picked one comes back with it.
 
 Vagrant Maps page:
-- Data: an "Update" button, only while Vagrant Maps Data is out of date
+- Data: only while Vagrant Maps Data is missing or out of date, a "Get the addon" button (one of its packs missing)
+  or an "Update" button (one of another format)
 - Show on (each on by default, each switches only its own map):
   - Show on minimap: the painted map under the game minimap, which stops drawing its own ground: the game's dots
     (herbs and ore you track, group members, quests, tracked vendors and innkeepers, your arrow) show on it, indoors
