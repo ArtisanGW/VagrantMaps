@@ -10,7 +10,7 @@ Needs Vagrant Maps Data 2.0.0 (and Vagrant Maps Extras 2.0.0 if you use it): the
 - Show on minimap, Show on zone map and Show on world map (new checkboxes, all on by default) in place of Redraw map, On the minimap and World map (experimental): each map has its own switch. The world map stays experimental. Your choices carry over: Redraw map off keeps the minimap and the zone map off, World map keeps your choice
 - Options in four pages: Vagrant Maps, Insides, Pins and paths, Zone map. One set of pins, icons and lines for every map (Shared settings and the Minimap and Wireframe map pages are gone; your minimap's choices are kept for every map)
 - Without Vagrant Maps Extras, its rows stay on the page: a "Get the addon" button on the Vagrant Maps page, greyed out on the others. A look you picked from Extras is kept and comes back once Extras is installed; until then the default look shows
-- Renamed: Seamless transition is Smooth entry, Whole map is Fog of war (on by default, the opposite of Whole map), Cave inside and Building inside are Cave looks and Building looks, Cave look is Zone map cave look, Climb path opacity is Path opacity
+- Renamed: Seamless transition is Smooth entry, Whole map is Fog of war (on by default, the opposite of Whole map), Cave inside and Building inside are Cave looks and Building looks, Cave look is Zone map cave look, Climb path opacity is Path opacity; the Classic icons are the Game icons
 - Your settings move over on the first login; the old default building and dungeon look (Parchment) moves to the new defaults (Open, Cutaway)
 
 ## 1.2.0

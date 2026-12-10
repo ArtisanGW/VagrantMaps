@@ -180,7 +180,7 @@ local function buildPinsPage(category)
     addRow(category, { key = "caveSize", label = "Cave size", tooltip = "How big the cave entrances show.",
         minimum = 0.5, maximum = 2, step = 0.1, format = percent }, refreshEveryMap)
     addRow(category, { key = "iconStyle", label = "Icons", tooltip = "The cave, dungeon and raid pins:\n"
-            .. "• Classic, the familiar map icons\n"
+            .. "• Game, the familiar map icons\n"
             .. "• Painted, caves turned the way they open",
         minimum = 1, maximum = #addon.PIN_ICONS, step = 1, format = function(value) return addon.PIN_ICONS[value].name end },
         refreshEveryMap)

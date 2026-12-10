@@ -88,7 +88,7 @@ local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The walk map's cave, dungeon and raid pins (Icons slider): Classic, pictures from the game's icon atlas
+-- The walk map's cave, dungeon and raid pins (Icons slider): Game, pictures from the game's icon atlas
 -- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
 -- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
 -- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
@@ -96,7 +96,7 @@ local CAVE_PIN_YARDS = 35
 -- atlas cave mark fills two thirds of its picture, the arch four fifths, the crests nearly all; our cave
 -- nearly all, our dungeon and raid half).
 local PIN_ICONS = {
-    { name = "Classic", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
+    { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
         dungeonAtlas = "Delves-Bountiful",
         raidAtlas = { Horde = "HordeAssaultsMapBanner", Alliance = "AllianceAssaultsMapBanner",
             Neutral = "MajorFactions_MapIcons_Centaur64" },

@@ -22,7 +22,7 @@ local DEFAULTS = {
     walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
     fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
-    -- iconStyle 1: Classic, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
+    -- iconStyle 1: Game, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
     -- The insides' looks (caveInsideLook, buildingInsideLook, dungeonInsideLook, zoneMapCaveLook) are saved once
     -- picked, by file name; their defaults are in WalkMap.lua's look lists.

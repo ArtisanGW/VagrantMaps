@@ -61,7 +61,7 @@ Pins and paths page (every map; the wireframe map has no climb paths):
   (off by default)
 - Cave size: how big the cave entrances show (50-200%, 100% by default)
 - Icons: the cave entrance, cave exit, dungeon and raid pins (raids: your faction crest):
-  Classic (the familiar map icons, default) or Painted (caves turned the way they open)
+  Game (the familiar map icons, default) or Painted (caves turned the way they open)
 - Climb paths: thin brown lines, the ways up the mountains you can walk (off by default)
 - Path opacity: how strongly they show (30-100%, 45% by default)
 
