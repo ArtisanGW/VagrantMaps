@@ -18,19 +18,26 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
+Vagrant Maps:
 - Painted minimap and zone map (Shift+M), and the world map (M) as an experimental option
 - Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
+
+[Vagrant Maps Data](https://www.curseforge.com/projects/1863070) (needed):
+- Painted map of each zone
+- Dungeon and raid pins, cooking fires, cave entrances
+
+[Vagrant Maps Extras](https://www.curseforge.com/projects/1863108) (strongly recommended):
 - Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
-- Dungeon and raid pins, cooking fires, climb paths
+- Climb paths
 - Trees: green by default, or in their own colors with Colored Trees
 - Wireframe map of the ground you can walk on, Diablo 2 style, baby!
+
+Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
 
 **OpenMap: not working at the moment.** Vagrant Maps does not paint over OpenMap's world map yet; turn OpenMap off to use Vagrant Maps on the game's own world map.
 
 Your blips, tracked herbs and ore, group members and quests stay on top.
-
-Strongly recommended: Vagrant Maps Extras, with the cave and building insides, climb paths, colored trees and the wireframe map. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
 
 Which trees should stay? Tell me in the poll on GitHub Discussions (https://github.com/ArtisanGW/VagrantMaps/discussions) or in the comments.
 
