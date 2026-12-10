@@ -72,7 +72,7 @@ Zone map page (Shift+M):
 - Wireframe map (Extras): a button on the zone map, left of its close button, switches to Diablo / Path of Exile
   style outlines of the ground you can walk on, over the world around you; its Zone map button or Shift+M switches
   back (off by default)
-- Arrow size (Extras): the size of your arrow on the wireframe map (16-64 px, 40 by default)
+- Wireframe arrow (Extras): the size of your arrow on the wireframe map (16-64 px, 40 by default)
 - Wireframe map keys: Alt + mouse wheel zooms it (Key Bindings > AddOns > Vagrant Maps, set once where the
   game leaves those keys free); standing still, Alt + left drag moves around the zone, walking recenters
 

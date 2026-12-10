@@ -45,6 +45,12 @@ local function addRow(category, row, onChange)
     local variableName = "VagrantMaps_" .. row.key
     local default = addon.DEFAULTS[row.key]
     local variableType = type(default) == "boolean" and Settings.VarType.Boolean or Settings.VarType.Number
+    -- A checkbox whose pack is missing shows off and is never set: the saved choice stays for when the pack comes.
+    if row.pack and variableType == Settings.VarType.Boolean and not addon.HasPack(row.pack) then
+        local setting = Settings.RegisterProxySetting(category, variableName, variableType, row.label, false,
+            function() return false end, function() end)
+        return addControl(category, setting, row)
+    end
     local setting = Settings.RegisterAddOnSetting(category, variableName, row.key, addon.Settings(), variableType,
         row.label, default)
     Settings.SetOnValueChangedCallback(variableName, onChange)
@@ -206,7 +212,7 @@ local function buildZoneMapPage(category)
     addRow(category, { key = "wireframeMap", label = "Wireframe map", pack = "Wireframe",
         tooltip = "A button on the zone map (Shift+M) switches to outlines of the ground you can walk on, over the world around you." },
         addon.RefreshWireframeMap)
-    addRow(category, { key = "wireframeMapArrowSize", label = "Arrow size", pack = "Wireframe",
+    addRow(category, { key = "wireframeMapArrowSize", label = "Wireframe arrow", pack = "Wireframe",
         tooltip = "The size of your arrow on the wireframe map (Wireframe map on).",
         minimum = addon.WIREFRAME_MAP_ARROW_SIZE_MIN, maximum = addon.WIREFRAME_MAP_ARROW_SIZE_MAX, step = 4,
         format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)

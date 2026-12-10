@@ -1410,7 +1410,7 @@ do
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
         and pageLabels("Pins and paths") == "Dungeons and raids, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
-        and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Arrow size",
+        and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Wireframe arrow",
         "settings pages: Insides, Pins and paths, Zone map")
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
         "settings pages: no Minimap or Wireframe map page")
@@ -1472,8 +1472,12 @@ do
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
     check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras", 1, true)
         and zoneMapCaveLook.setting.getValue() == 3
-        and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Arrow size")) and not isGreyed(pageRow("Zone map", "Lock")),
-        "without Extras: Zone map cave look, Wireframe map and Arrow size greyed out")
+        and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Wireframe arrow")) and not isGreyed(pageRow("Zone map", "Lock")),
+        "without Extras: Zone map cave look, Wireframe map and Wireframe arrow greyed out")
+    VagrantMapsDB.wireframeMap = true
+    check(wireframeRow.setting.getValue() == false and VagrantMapsDB.wireframeMap == true,
+        "without Extras: the Wireframe map checkbox shows off and keeps the saved choice")
+    VagrantMapsDB.wireframeMap = false
     check(addon.ChosenLook(addon.BUILDING_VIEW_LOOKS, "buildingInsideLook").file == "open"
         and addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook").file == "cutaway"
         and addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
