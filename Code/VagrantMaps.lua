@@ -67,6 +67,8 @@ local function MigrateSettings(settings)
         for key, value in pairs(settings.maps.minimap) do settings[key] = value end
     end
     settings.maps, settings.sharedSettings = nil, nil
+    -- An icon style past the list (a broken file) goes back to the default.
+    if settings.iconStyle ~= nil and not addon.PIN_ICONS[settings.iconStyle] then settings.iconStyle = nil end
     settings.settingsVersion = addon.SETTINGS_VERSION
 end
 

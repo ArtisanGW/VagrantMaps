@@ -1529,6 +1529,15 @@ do
     check(pageRow("Vagrant Maps", "Cave looks").buttonText == "Update" and dataRow.label == "Data" and dataRow.buttonText == "Update"
         and pageRow("Insides", "Zone map cave look").tooltip:find("Needs the new Vagrant Maps Extras", 1, true),
         "packs: Update for an outdated Extras pack, an Update row for an outdated Data pack")
+    -- A Data-bundle pack missing (Caves): a Get the addon row for Vagrant Maps Data at the top.
+    local withoutCaves = {}
+    for name, pack in pairs(installedPacks) do withoutCaves[name] = pack end
+    withoutCaves.Caves = nil
+    registerSettingsAgain(withoutCaves)
+    dataRow = harness.settingsPages["Vagrant Maps"]:GetInitializers()[1]
+    check(addon.BundleState("Data") == nil and dataRow.label == "Data" and dataRow.buttonText == "Get the addon"
+        and not dataRow.tooltip:find("out of date", 1, true),
+        "packs: without the Caves pack, a Get the addon row for Vagrant Maps Data")
     -- Format 1 packs (Vagrant Maps 1.x): all outdated.
     local oldPacks = {}
     for name, pack in pairs(installedPacks) do oldPacks[name] = setmetatable({ formatVersion = 1 }, { __index = pack }) end
@@ -1730,6 +1739,12 @@ do
     check(settings.buildingInsideLook == nil and settings.dungeonInsideLook == nil and settings.caveInsideLook == "rock"
         and settings.zoneMapCaveLook == "hill" and settings.fogOfWar == true and settings.dungeonPins == true,
         "migration: the old Parchment defaults leave the new defaults in use, Shared on keeps the shared pins")
+    -- Out of range (a hand-edited or broken file): a look step past the list, an icon style past PIN_ICONS.
+    settings = migrated({ caveViewLook = 6, dungeonLook = 9, maps = { minimap = { iconStyle = #harness.addon.PIN_ICONS + 1 } } })
+    local drawn = pcall(harness.addon.RefreshWalkMap)
+    check(drawn and settings.caveInsideLook == nil and settings.dungeonInsideLook == nil and settings.iconStyle == 1
+        and harness.addon.ChosenLook(harness.addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock",
+        "migration: an old look step or icon style out of range, the defaults, no error")
     settings.buildingInsideLook, settings.fogOfWar = "washes", false
     settings = migrated(settings)
     check(settings.buildingInsideLook == "washes" and settings.fogOfWar == false and settings.settingsVersion == 2,
