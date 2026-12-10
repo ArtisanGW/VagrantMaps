@@ -24,7 +24,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
 - Dungeon and raid pins, cooking fires, climb paths
 - Trees: green by default, or in their own colors with Colored Trees
-- Wireframe map of the ground you can walk on
+- Wireframe map of the ground you can walk on, Diablo 2 style, baby!
 
 **OpenMap: not working at the moment.** Vagrant Maps does not paint over OpenMap's world map yet; turn OpenMap off to use Vagrant Maps on the game's own world map.
 
