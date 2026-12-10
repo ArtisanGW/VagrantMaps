@@ -158,7 +158,6 @@ local BUILDING_VIEW_LOOKS = {
       surround = { red = 78 / 255, green = 54 / 255, blue = 40 / 255 } },
     { file = "lamplit", name = "Lamplit", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
       surround = { red = 44 / 255, green = 30 / 255, blue = 24 / 255 } },
-    -- TODO: washes' surround color is a placeholder (tan) until its pictures are made and measured.
     { file = "washes", name = "Washes", pack = "BuildingLooks", pathField = "buildingLooksTilePath",
       surround = { red = 196 / 255, green = 170 / 255, blue = 124 / 255 } },
 }
