@@ -1495,7 +1495,7 @@ do
         and shownPopup.text:find("To get Vagrant Maps Extras:\n• ", 1, true),
         "without Extras: the button's popup gives the Extras link")
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
-    check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras", 1, true)
+    check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras\nWithout it the zone map shows no cave.", 1, true)
         and zoneMapCaveLook.setting.getValue() == 3
         and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Wireframe arrow")) and not isGreyed(pageRow("Zone map", "Lock")),
         "without Extras: Zone map cave look, Wireframe map and Wireframe arrow greyed out")

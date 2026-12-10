@@ -23,11 +23,14 @@ local function missingPackLine(packName)
 end
 
 -- The control of a setting: a slider when row.minimum is set, else a checkbox. row.pack: greyed out until that
--- pack is installed.
+-- pack is installed, row.missingTooltip under its missing line.
 local function addControl(category, setting, row)
     local tooltip = row.tooltip
     local packMissing = row.pack and not addon.HasPack(row.pack)
-    if packMissing then tooltip = tooltip .. "\n\n" .. missingPackLine(row.pack) end
+    if packMissing then
+        tooltip = tooltip .. "\n\n" .. missingPackLine(row.pack)
+        if row.missingTooltip then tooltip = tooltip .. "\n" .. row.missingTooltip end
+    end
     local initializer
     if row.minimum then
         local options = Settings.CreateSliderOptions(row.minimum, row.maximum, row.step)
@@ -172,7 +175,8 @@ local function buildInsidesPage(category)
             .. "• While inside, tracks a far flight master to find the floor; your own tracking comes back when you leave" },
         addon.RefreshWalkMap)
     addLookRow(category, { key = "zoneMapCaveLook", label = "Zone map cave look", pack = "CaveLooks",
-        looks = addon.CAVE_LOOKS, tooltip = "How the zone map shows the cave you are in:" }, addon.RefreshWalkMap)
+        looks = addon.CAVE_LOOKS, tooltip = "How the zone map shows the cave you are in:",
+        missingTooltip = "Without it the zone map shows no cave." }, addon.RefreshWalkMap)
 end
 
 local function buildPinsPage(category)
