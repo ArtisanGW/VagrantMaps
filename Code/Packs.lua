@@ -15,15 +15,16 @@ local _, addon = ...
 -- Format 2: the insides' default looks in Caves, Buildings and Dungeons, the others in the looks packs.
 addon.DATA_FORMAT = 2
 
--- The two downloads the packs come in, each a CurseForge project: Data (needed) and Extras (optional).
+-- The downloads the packs come in, each a CurseForge project: Data (needed), Extras and DungeonLooks (optional).
 addon.BUNDLES = {
     Data = { title = "Vagrant Maps Data", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data" },
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
+    DungeonLooks = { title = "Vagrant Maps Dungeon Looks",
+        link = "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks" },
 }
 
--- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download (none: not released yet,
--- so no bundle counts it missing), and the zone field (pathField) or floor field (floorPathField) its pictures path
--- goes in. The Data pack first: the others add to its zones; each looks pack after its default pack.
+-- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download (addon.BUNDLES), and the
+-- zone field (pathField) or floor field (floorPathField) its pictures path goes in. The Data pack first: the others add to its zones; each looks pack after its default pack.
 addon.PACKS = {
     { name = "Data", bundle = "Data", pathField = "tilePath" },
     { name = "Dungeons", bundle = "Data", floorPathField = "tilePrefix" },
@@ -32,8 +33,8 @@ addon.PACKS = {
     { name = "Climb", bundle = "Data", pathField = "climbTilePath" },
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
-    -- Held back from Vagrant Maps Extras 2.0.0: released later as its own pack.
-    { name = "DungeonLooks", floorPathField = "looksTilePrefix" },
+    -- Its own download, not part of Extras: Extras counts as installed without it.
+    { name = "DungeonLooks", bundle = "DungeonLooks", floorPathField = "looksTilePrefix" },
     { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },
     { name = "Wireframe", bundle = "Extras", pathField = "outlineTilePath" },
 }

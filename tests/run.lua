@@ -1399,15 +1399,17 @@ do
         and someFloor.looksTilePrefix == "Interface\\AddOns\\VagrantMaps_DungeonLooks\\Media\\Floor" .. someFloor.id .. "_",
         "packs: a dungeon floor's pictures path in the Dungeons pack and in the DungeonLooks pack")
     -- The downloads as tools/release_bundles.json of VagrantMapsData has them.
-    local bundleFolders = { Data = {}, Extras = {} }
+    local bundleFolders = { Data = {}, Extras = {}, DungeonLooks = {} }
     for _, info in ipairs(addon.PACKS) do
         if info.bundle then table.insert(bundleFolders[info.bundle], info.name) end
     end
     check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
         and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,Trees,Wireframe"
+        and table.concat(bundleFolders.DungeonLooks, ",") == "DungeonLooks"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
-        and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
-        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, the rest in Extras (DungeonLooks held back), each its link")
+        and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
+        and addon.BUNDLES.DungeonLooks.link == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks",
+        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks its own, the rest in Extras, each its link")
 
     -- Settings pages: four, one set of rows for every map; no Minimap or Wireframe map page.
     local function pageLabels(pageName)
@@ -1442,7 +1444,7 @@ do
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
         "settings pages: no Minimap or Wireframe map page")
     local function isGreyed(row) return row.modifyPredicate ~= nil and row.modifyPredicate() == false end
-    -- DungeonLooks is held back (no download yet): without it Extras counts as installed, no row asks for it.
+    -- DungeonLooks is its own download, with no settings row yet: without it Extras counts as installed, no row asks for it.
     local withoutDungeonLooks = {}
     for name, pack in pairs(fullPacks) do withoutDungeonLooks[name] = pack end
     withoutDungeonLooks.DungeonLooks = nil
@@ -1455,8 +1457,17 @@ do
             end
         end
     end
-    check(addon.BundleState("Extras") == "loaded" and addon.BundleState("Data") == "loaded" and not asksForADownload,
+    check(addon.BundleState("Extras") == "loaded" and addon.BundleState("Data") == "loaded"
+        and addon.BundleState("DungeonLooks") == nil and not asksForADownload,
         "packs: Extras without DungeonLooks counts as loaded, no Get the addon row, nothing greyed")
+    local dungeonLooksPopup
+    local showPopup = addon.Popup.Show
+    addon.Popup.Show = function(options) dungeonLooksPopup = options end
+    addon.ShowBundleLink("DungeonLooks")
+    addon.Popup.Show = showPopup
+    check(dungeonLooksPopup and dungeonLooksPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks"
+        and dungeonLooksPopup.text:find("To get Vagrant Maps Dungeon Looks:\n• ", 1, true),
+        "packs: the Dungeon Looks popup gives its own link")
     registerSettingsAgain(fullPacks)
     check(pageRow("Vagrant Maps", "Colored trees").kind == "checkbox" and pageRow("Vagrant Maps", "Cave looks").kind == "slider"
         and not isGreyed(pageRow("Insides", "Zone map cave look")) and not isGreyed(pageRow("Zone map", "Wireframe map"))
