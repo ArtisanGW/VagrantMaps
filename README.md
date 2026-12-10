@@ -79,8 +79,8 @@ Zone map page (Shift+M):
 Settings saved by Vagrant Maps 1.x move over on the first login with 2.0.0 (`settingsVersion` 2): the looks by
 name, Whole map as Fog of war (its opposite), and each map's own pins, icons and lines as the minimap's (the shared
 ones with Shared settings on). The old default building and dungeon look (Parchment) moves to the new defaults.
-Redraw map (`walkMap`) off turns Show on minimap and Show on zone map off; on, the zone map shows and the minimap follows
-On the minimap. World map keeps its saved choice.
+Redraw map (`walkMap`) off turns Show on minimap, Show on zone map and Show on world map off; on, the zone map shows,
+the minimap follows On the minimap and the world map follows World map.
 
 ## Where the pictures come from
 

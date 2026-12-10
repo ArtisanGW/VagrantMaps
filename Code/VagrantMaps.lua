@@ -34,8 +34,6 @@ local DEFAULTS = {
     coloredTrees = true,
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
-    -- Dungeon insides: off, it tracks flight masters in place of the player's own tracking while inside.
-    dungeonInsides = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
 }
 addon.DEFAULTS = DEFAULTS
@@ -73,11 +71,13 @@ local function MigrateSettings(settings)
 end
 
 -- Redraw map (walkMap) was the switch over the minimap and the zone map: each map has its own now. Run by the
--- key's presence, so a table already at version 2 with it is moved too. World map keeps its saved value.
+-- key's presence, so a table already at version 2 with it is moved too. The 1.x world map needed both Redraw map
+-- and World map on.
 local function MigrateRedrawTextures(settings)
     if settings.walkMap == nil then return end
     settings.walkMapOnMinimap = settings.walkMap and settings.walkMapOnMinimap ~= false
     settings.walkMapOnZoneMap = settings.walkMap
+    settings.worldMap = settings.walkMap and settings.worldMap
     settings.walkMap = nil
 end
 

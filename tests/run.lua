@@ -1680,20 +1680,18 @@ harness.subZone = nil
 passageZone.caveInsides = passageShipped
 
 -- Dungeon insides, on hold: the Dungeons pack's instances still load, but nothing finds the player's floor. Inside,
--- even with the saved setting on, no floor, no flight master tracked, the game minimap.
+-- no floor, no flight master tracked, the game minimap.
 local ragefire = harness.addon.dungeonInstances[389]
 check(ragefire and ragefire.floors[1].id == 213 and #ragefire.floors[1].boxes > 0
     and ragefire.floors[1].tilePrefix == "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor213_",
     "dungeon insides: the Dungeons pack's Ragefire Chasm, its floor's boxes and pictures path")
 harness.superTrack, harness.navigationDistance = { questID = 840 }, 500
 harness.mapID, harness.instanceID = nil, 389
-VagrantMapsDB.dungeonInsides = true
 for _ = 1, 30 do stepMinimap(0.02) end
 check(harness.addon.DungeonZone() == nil and harness.addon.DungeonPlayerWorld() == nil
     and harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and not walkView.shown,
     "dungeon insides: inside, no floor, nothing tracked, the game minimap")
 harness.instanceID = nil
-VagrantMapsDB.dungeonInsides = false
 harness.superTrack, harness.navigationDistance, harness.mapID = { questID = 0 }, nil, 1413
 
 -- Two holders: the distance goes only to the one holding, for its master.
@@ -1736,14 +1734,14 @@ do
     settings = migrated(settings)
     check(settings.buildingInsideLook == "washes" and settings.fogOfWar == false and settings.settingsVersion == 2,
         "migration: once only, version 2 settings stay as they are")
-    -- Redraw textures (walkMap) off: every map stays off; World map keeps its saved value.
+    -- Redraw textures (walkMap) off: every map off, the world map too (in 1.x it needed both).
     settings = migrated({ walkMap = false, walkMapOnMinimap = true, worldMap = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
         and settings.worldMap == false and harness.addon.PaintsAnyMap() == false,
         "migration: Redraw textures off, the minimap, zone map and world map off")
     settings = migrated({ walkMap = false, walkMapOnMinimap = false, worldMap = true })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
-        and settings.worldMap == true, "migration: Redraw textures off, On the minimap off, World map on stays on")
+        and settings.worldMap == false, "migration: Redraw textures off, World map on, the world map off")
     settings = migrated({ walkMap = true, walkMapOnMinimap = true, worldMap = false })
     check(settings.walkMap == nil and settings.walkMapOnMinimap == true and settings.walkMapOnZoneMap == true
         and settings.worldMap == false, "migration: Redraw textures on, the minimap and zone map on, World map off stays off")
