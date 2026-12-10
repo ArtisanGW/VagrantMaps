@@ -108,6 +108,12 @@ eventFrame:SetScript("OnEvent", function(_, event)
     -- rows follow which packs are installed. Before the other files' PLAYER_LOGIN (this frame is the first).
     if event == "PLAYER_LOGIN" then
         if not addon.walkMapZones then addon.LoadPacks() end
+        -- No zone to paint: one chat line says why and where the download's link is.
+        local dataState = addon.BundleState("Data")
+        if dataState ~= "loaded" and not next(addon.walkMapZones) then
+            print("Vagrant Maps: Vagrant Maps Data is " .. (dataState == "outdated" and "out of date" or "missing")
+                .. ". Its link is in Options > AddOns > Map > Vagrant Maps.")
+        end
         addon.RegisterSettings()
         return
     end

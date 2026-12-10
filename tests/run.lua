@@ -1549,7 +1549,29 @@ do
     VagrantMapsPacks = { Caves = installedPacks.Caves }
     addon.LoadPacks()
     check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
+
+    -- At login, no zone to paint: one chat line naming the Data download and where its link is.
+    local function loginLines()
+        local lines = {}
+        local testPrint = print
+        print = function(line) lines[#lines + 1] = line end
+        addon.category = nil
+        harness.fire("PLAYER_LOGIN")
+        print = testPrint
+        return lines
+    end
+    local lines = loginLines()
+    check(#lines == 1 and lines[1] == "Vagrant Maps: Vagrant Maps Data is missing. Its link is in Options > AddOns > Map > Vagrant Maps.",
+        "login: without the Data pack, one chat line")
+    VagrantMapsPacks = oldPacks
+    addon.LoadPacks()
+    lines = loginLines()
+    check(#lines == 1 and lines[1]:find("Vagrant Maps Data is out of date.", 1, true), "login: format 1 packs, the line says out of date")
+    VagrantMapsPacks = withoutCaves
+    addon.LoadPacks()
+    check(#loginLines() == 0, "login: zones to paint (only Caves missing), no chat line")
     registerSettingsAgain(installedPacks)
+    check(#loginLines() == 0, "login: every pack installed, no chat line")
 end
 
 -- The zone map between two zones on a flight (probe, 2026-12-09): the game keeps the zone left behind while it
