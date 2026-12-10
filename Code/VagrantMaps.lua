@@ -18,9 +18,9 @@
 local _, addon = ...
 
 local DEFAULTS = {
-    -- World map: off, the game's world map (M) keeps its own pictures (experimental).
-    worldMap = false,
-    walkMap = false, walkMapOnMinimap = true, fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
+    -- Show on: the minimap, the zone map (Shift+M) and the world map (M, experimental), each on its own.
+    walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
+    fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
     -- iconStyle 1: Classic, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
@@ -74,10 +74,26 @@ local function MigrateSettings(settings)
     settings.settingsVersion = addon.SETTINGS_VERSION
 end
 
+-- Redraw textures (walkMap) was the switch over the minimap and the zone map: each map has its own now. Run by the
+-- key's presence, so a table already at version 2 with it is moved too. World map keeps its saved value.
+local function MigrateRedrawTextures(settings)
+    if settings.walkMap == nil then return end
+    settings.walkMapOnMinimap = settings.walkMap and settings.walkMapOnMinimap ~= false
+    settings.walkMapOnZoneMap = settings.walkMap
+    settings.walkMap = nil
+end
+
+-- Whether any map shows the painted map (Show on: minimap, zone map or world map).
+function addon.PaintsAnyMap()
+    local settings = addon.Settings()
+    return settings.walkMapOnMinimap or settings.walkMapOnZoneMap or settings.worldMap
+end
+
 function addon.Settings()
     VagrantMapsDB = VagrantMapsDB or {}
     local settings = VagrantMapsDB
     if (settings.settingsVersion or 1) < addon.SETTINGS_VERSION then MigrateSettings(settings) end
+    MigrateRedrawTextures(settings)
     for key, value in pairs(DEFAULTS) do
         if settings[key] == nil then settings[key] = value end
     end

@@ -1,4 +1,4 @@
--- The walk map (Walk map checkbox, off by default): a hand-drawn map of the
+-- The walk map (Show on minimap, zone map, world map checkboxes): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
 -- centered on the player at the minimap's zoom, with a round mask (square on a square minimap: the
@@ -661,7 +661,7 @@ local function ShowPreload()
             PreloadZonesAtPlayer()
         end)
     end
-    preloadFrame:SetShown(addon.Settings().walkMap)
+    preloadFrame:SetShown(addon.PaintsAnyMap())
     preloadedZones = nil
 end
 
@@ -1006,7 +1006,7 @@ local function Build()
 end
 
 local function ShowOnMinimap()
-    if not (addon.Settings().walkMap and addon.Settings().walkMapOnMinimap) then
+    if not addon.Settings().walkMapOnMinimap then
         if overlay then
             SetUnderGameMinimap(false)
             overlay:Hide()
@@ -1288,7 +1288,8 @@ function zoneMapMixin:RefreshAllData()
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
-    if not (settings.walkMap and zone and mapWidth > 0 and (settings.worldMap or not self.isWorldMap)) then
+    local shownOnThisMap = (self.isWorldMap and settings.worldMap) or (not self.isWorldMap and settings.walkMapOnZoneMap)
+    if not (shownOnThisMap and zone and mapWidth > 0) then
         self.layer:Hide()
         return
     end
@@ -1398,7 +1399,7 @@ function zoneMapMixin:ApplyDefaultZoom()
     local map = self:GetMap()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
-    if self.isWorldMap or self.dungeon or not (settings.walkMap and zone and map:IsVisible()) then return end
+    if self.isWorldMap or self.dungeon or not (settings.walkMapOnZoneMap and zone and map:IsVisible()) then return end
     local playerX, playerY = PlayerOnZoneMap(zone, mapID)
     if not playerX then return end
     local scroll = map.ScrollContainer
@@ -1447,7 +1448,7 @@ end
 -- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
 function zoneMapMixin:ShowZoneByPlace()
     local map = self:GetMap()
-    if self.isWorldMap or not addon.Settings().walkMap or GameZone() then return end
+    if self.isWorldMap or not addon.Settings().walkMapOnZoneMap or GameZone() then return end
     local _, zoneID = ZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
@@ -1470,8 +1471,9 @@ worldMapProvider.isWorldMap = true
 -- Post-hook on the map's own zoom levels: more wheel steps on our zones.
 local function AddZoomLevels(scroll)
     local settings = addon.Settings()
-    if not (settings.walkMap and Zones()[scroll.mapID]) then return end
-    if WorldMapFrame and scroll == WorldMapFrame.ScrollContainer and not settings.worldMap then return end
+    if not Zones()[scroll.mapID] then return end
+    local onWorldMap = WorldMapFrame and scroll == WorldMapFrame.ScrollContainer
+    if not ((onWorldMap and settings.worldMap) or (not onWorldMap and settings.walkMapOnZoneMap)) then return end
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
@@ -1504,10 +1506,10 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Redraw textures, Fog of war, Dungeon pins, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Show on, Fog of war, Dungeon pins, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
-    if not addon.Settings().walkMap then addon.ReleaseFlightFloor() end
+    if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
     ShowPreload()
     ShowOnMinimap()
     if zoneMapProvider:GetMap() then

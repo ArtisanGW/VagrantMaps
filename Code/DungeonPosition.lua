@@ -197,7 +197,7 @@ function addon.DungeonZone()
     lastFrame = now
     local settings = addon.Settings()
     local instanceID, instance
-    if settings.walkMap and settings.dungeonInsides then instanceID, instance = CurrentInstance() end
+    if addon.PaintsAnyMap() and settings.dungeonInsides then instanceID, instance = CurrentInstance() end
     local ok, problem = pcall(Update, instanceID, instance)
     if not ok then geterrorhandler()(problem) end
     local look = addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook")

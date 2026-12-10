@@ -1,7 +1,7 @@
 -- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
 -- move through them. /vmap and the addon compartment open them.
 -- Four pages, one set of settings for every map:
---   Vagrant Maps    the minimap's painted textures and the insides' looks, then what every map shares
+--   Vagrant Maps    which maps show the painted map, the insides' looks, then what every map shares
 --   Insides         caves, tunnels and building floors
 --   Pins and paths  the pins, icons and climb paths
 --   Zone map        its zoom, size and lock, and the wireframe map
@@ -123,11 +123,16 @@ local function buildMainPage(category, layout)
             bundle.title .. "\n\nThe painted maps, the insides and the climb paths. Vagrant Maps draws nothing without it."
                 .. (dataState == "outdated" and "\n\nThe one installed is out of date." or ""), true))
     end
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Minimap"))
-    addRow(category, { key = "walkMap", label = "Redraw textures",
-        tooltip = "Paints the ground of the minimap and the zone map (Shift+M) in watercolor." }, addon.RefreshWalkMap)
-    addRow(category, { key = "walkMapOnMinimap", label = "On the minimap",
-        tooltip = "Draws the painted map on the minimap too. Off, only the zone map shows it." }, addon.RefreshWalkMap)
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Show on"))
+    addRow(category, { key = "walkMapOnMinimap", label = "Show on minimap",
+        tooltip = "Paints the ground of the minimap in watercolor. Off, the game minimap shows." }, addon.RefreshWalkMap)
+    addRow(category, { key = "walkMapOnZoneMap", label = "Show on zone map",
+        tooltip = "Paints the zone map (Shift+M) in watercolor, centered on you. Off, the game zone map shows." },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "worldMap", label = "Show on world map",
+        tooltip = "Paints a zone's page of the world map (M). Experimental, it may change or go wrong." },
+        addon.RefreshWalkMap)
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Looks"))
     addExtrasRow(category, layout, { key = "coloredTrees", label = "Colored trees", pack = "Trees",
         tooltip = "Every tree in its own colors (autumn, gold, pine, dead and burnt trees). Off, every tree is green.",
         missingTooltip = "Every tree is green until then." }, addon.RefreshWalkMap)
@@ -143,9 +148,6 @@ local function buildMainPage(category, layout)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
         looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
-    addRow(category, { key = "worldMap", label = "World map",
-        tooltip = "Also paints a zone's page of the world map (M), with Redraw textures on. Experimental, it may change or go wrong." },
-        addon.RefreshWalkMap)
     addRow(category, { key = "fogOfWar", label = "Fog of war",
         tooltip = "Painted fog over the parts of the zone map and world map you have not discovered yet." },
         addon.RefreshWalkMap)
@@ -201,7 +203,7 @@ end
 
 local function buildZoneMapPage(category)
     addRow(category, { key = "zoneMapZoomOut", label = "Zoom out",
-        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Redraw textures on).",
+        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Show on zone map on).",
         minimum = addon.ZONE_MAP_ZOOM_OUT_MIN, maximum = addon.ZONE_MAP_ZOOM_OUT_MAX, step = 1,
         format = function(value) return value .. "x" end }, addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapSize", label = "Size",

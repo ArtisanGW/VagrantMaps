@@ -336,8 +336,8 @@ SetBinding = function(key, action) harness.bindings[key] = action end
 GetCurrentBindingSet = function() return 2 end
 SaveBindings = function() harness.bindingSaves = harness.bindingSaves + 1 end
 
--- Loads the zone map with a canvas childWidth wide, two zoom levels of its own.
-function harness.loadZoneMap(childWidth)
+-- A map frame (the zone map's or the world map's) with a canvas childWidth wide, two zoom levels of its own.
+local function newMap(childWidth)
     local map = newFrame("Frame", UIParent)
     map.canvas = newFrame("Frame", map)
     map.canvas.width, map.canvas.height = childWidth, childWidth * 2 / 3
@@ -376,6 +376,13 @@ function harness.loadZoneMap(childWidth)
         self.dataProvider:OnMapChanged()
     end
     function map:GetGlobalAlpha() return 1 end
+    return map
+end
+
+-- Loads the zone map with a canvas childWidth wide, two zoom levels of its own.
+function harness.loadZoneMap(childWidth)
+    local map = newMap(childWidth)
+    local scroll = map.ScrollContainer
     map.BorderFrame = newFrame("Frame", map)
     map.BorderFrame.strata = "HIGH"
     map.BorderFrame.CloseButton = newFrame("Button", map.BorderFrame)
@@ -386,6 +393,15 @@ function harness.loadZoneMap(childWidth)
     BattlefieldMapTab = tab
     scroll:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_BattlefieldMap) do callback() end
+    return map
+end
+
+-- Loads the world map (M) with a canvas childWidth wide, on the map harness.mapID.
+function harness.loadWorldMap(childWidth)
+    local map = newMap(childWidth)
+    WorldMapFrame = map
+    map.ScrollContainer:OnCanvasSizeChanged()
+    for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_WorldMap) do callback() end
     return map
 end
 
