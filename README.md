@@ -21,12 +21,15 @@ is kept: without Extras the default look shows, and the picked one comes back wi
 
 Vagrant Maps page:
 - Data: an "Update" button, only while Vagrant Maps Data is out of date
-- Minimap:
-  - Redraw textures: the painted map over the minimap and the zone map (Shift+M) (off by default)
-  - On the minimap: off leaves the game minimap, the zone map keeps the painted map. The painted map lies under the
-    game minimap, which stops drawing its own ground: the game's dots (herbs and ore you track, group members,
-    quests, tracked vendors and innkeepers, your arrow) show on it, indoors too. With Rotate minimap on, the painted
-    map turns with the minimap. On a square minimap it is square too, following the minimap's shape on its own.
+- Show on (each on by default, each switches only its own map):
+  - Show on minimap: the painted map under the game minimap, which stops drawing its own ground: the game's dots
+    (herbs and ore you track, group members, quests, tracked vendors and innkeepers, your arrow) show on it, indoors
+    too. With Rotate minimap on, the painted map turns with the minimap. On a square minimap it is square too,
+    following the minimap's shape on its own. Off: the game minimap.
+  - Show on zone map: the painted map over the zone map (Shift+M), centered on you. Off: the game zone map.
+  - Show on world map: the painted map over a zone's page of the world map (M) (experimental). Off: the game
+    world map.
+- Looks:
   - Colored trees (Extras): every tree in its own colors: autumn, gold, pine, dead and burnt trees (on by default;
     off: every tree green)
   - Building looks: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
@@ -40,7 +43,6 @@ Vagrant Maps page:
   - Cave looks: how the minimap paints a cave while you are in it: Rock (default, in Data), Parchment, Strata,
     Lantern or Washes (Extras)
 - Maps:
-  - World map: also over a zone's page of the world map (M), with Redraw textures on (experimental, off by default)
   - Fog of war: painted fog over the parts of the zone map and world map you have not discovered yet (on by default)
   - Map grain: paper grain over the map, 0-100% (default 45%; not on the wireframe map)
   - Text size: Vagrant Maps' popup and the wireframe map's buttons (8-18 px, 12 by default)
@@ -84,6 +86,8 @@ Zone map page (Shift+M):
 Settings saved by Vagrant Maps 1.x move over on the first login with 2.0.0 (`settingsVersion` 2): the looks by
 name, Whole map as Fog of war (its opposite), and each map's own pins, icons and lines as the minimap's (the shared
 ones with Shared settings on). The old default building and dungeon look (Parchment) moves to the new defaults.
+Redraw map (`walkMap`) off turns Show on minimap and Show on zone map off; on, the zone map shows and the minimap follows
+On the minimap. World map keeps its saved choice.
 
 ## Where the pictures come from
 

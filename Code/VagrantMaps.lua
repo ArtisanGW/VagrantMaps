@@ -74,7 +74,7 @@ local function MigrateSettings(settings)
     settings.settingsVersion = addon.SETTINGS_VERSION
 end
 
--- Redraw textures (walkMap) was the switch over the minimap and the zone map: each map has its own now. Run by the
+-- Redraw map (walkMap) was the switch over the minimap and the zone map: each map has its own now. Run by the
 -- key's presence, so a table already at version 2 with it is moved too. World map keeps its saved value.
 local function MigrateRedrawTextures(settings)
     if settings.walkMap == nil then return end
