@@ -19,13 +19,14 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 [![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
 - Painted minimap and zone map (Shift+M), and the world map (M) as an experimental option
+- Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
 - Cave and building insides, with building floors, and a seamless transition between outdoors and indoors
 - Dungeon and raid pins, cooking fires, climb paths
 - Trees: green by default, or in their own colors with Colored Trees
 - Wireframe map of the ground you can walk on
 
-OpenMap: not working at the moment. Vagrant Maps does not paint over OpenMap's world map yet; turn OpenMap off to use Vagrant Maps on the game's own world map.
+**OpenMap: not working at the moment.** Vagrant Maps does not paint over OpenMap's world map yet; turn OpenMap off to use Vagrant Maps on the game's own world map.
 
 Your blips, tracked herbs and ore, group members and quests stay on top.
 
