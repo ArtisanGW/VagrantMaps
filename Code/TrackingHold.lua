@@ -1,6 +1,6 @@
--- Holding the player's tracking for a flight master: the game gives addons no height, but it does give the
--- straight distance to what the player tracks (C_Navigation.GetDistance). Building floors (FlightFloor.lua) track
--- masters (TaxiNodes) for it.
+-- Holding the player's tracking for a flight master: the game gives addons no height, and inside a dungeon no
+-- position at all, but it does give the straight distance to what the player tracks (C_Navigation.GetDistance).
+-- Building floors (FlightFloor.lua) and dungeon insides (DungeonPosition.lua) track masters (TaxiNodes) for it.
 -- The player's own tracked quest or pin is kept and given back on release; the game's on-screen beacon is hidden
 -- meanwhile. Tracking something else while held is the player's choice: the holder is told (owner.OnRefused)
 -- and nothing is given back.

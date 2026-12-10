@@ -42,8 +42,8 @@
 -- indoor picture, painted) and the zone map lays its floor plan over its roof. A
 -- building with floors shows the floor the player is on (FlightFloor.lua, Building
 -- floors checkbox), the ground floor while that isn't known.
--- Dungeons (on hold: DungeonPosition.lua finds no floor now, the game minimap shows inside): the maps would show
--- the painted floor the player is on, in the Dungeon looks' look, drawn as a zone is. The game
+-- Dungeons (Dungeon insides checkbox, the Dungeons pack): inside a dungeon or raid the maps show the painted
+-- floor the player is on (DungeonPosition.lua), in the Dungeon looks slider's look, drawn as a zone is. The game
 -- gives no facing there: the minimap stays north up with the game's own arrow; the zone map (and the world map,
 -- World map on) shows the whole floor with a dot for the player.
 local _, addon = ...

@@ -1420,7 +1420,7 @@ do
     fullPacks.Trees = { formatVersion = addon.DATA_FORMAT, mediaPath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\", zones = {} }
     registerSettingsAgain(fullPacks)
     check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, "
-        .. "Looks, Colored trees, Building looks, Cave looks, "
+        .. "Looks, Colored trees, Building looks, Dungeon insides, Dungeon looks, Cave looks, "
         .. "Maps, Fog of war, Map grain, Text size, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
@@ -1458,8 +1458,8 @@ do
         "look sliders: Building looks, Parchment in use, five looks, Open the default")
     buildingLooks.setting.setValue(3)
     check(VagrantMapsDB.buildingInsideLook == "timber", "look sliders: the slider saves the look's name")
-    check(not pageRow("Vagrant Maps", "Dungeon insides") and not pageRow("Vagrant Maps", "Dungeon looks"),
-        "settings pages: no Dungeon insides or Dungeon looks row (on hold)")
+    local dungeonLooks = pageRow("Vagrant Maps", "Dungeon looks")
+    check(dungeonLooks.setting.getValue() == 3 and dungeonLooks.options.maximum == 5, "look sliders: Dungeon looks, Cutaway in use")
 
     -- Without Vagrant Maps Extras: on the Vagrant Maps page a Get the addon button in place of each Extras row; on the
     -- other pages the rows greyed out. The looks fall back to the defaults, the choice kept.
@@ -1468,7 +1468,7 @@ do
     VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = "plan", "lamplit", "washes"
     registerSettingsAgain(dataPacks)
     local buttonsRight = true
-    for _, label in ipairs({ "Colored trees", "Building looks", "Cave looks" }) do
+    for _, label in ipairs({ "Colored trees", "Building looks", "Dungeon looks", "Cave looks" }) do
         local row = pageRow("Vagrant Maps", label)
         if not (row.kind == "button" and row.buttonText == "Get the addon" and row.tooltip:find("Needs Vagrant Maps Extras", 1, true)) then
             buttonsRight = false
@@ -1665,24 +1665,106 @@ end
 harness.subZone = nil
 passageZone.caveInsides = passageShipped
 
--- Dungeon insides, on hold: the Dungeons pack's instances still load, but nothing finds the player's floor. Inside,
--- even with the saved setting on, no floor, no flight master tracked, the game minimap.
+-- Dungeon insides: off by default; on, inside a dungeon of the Dungeons pack, the flight masters tracked in turn,
+-- the spot their distances fit gives the floor, drawn as a zone in the Dungeon looks setting's look (Parchment plan
+-- and Lamplit from the DungeonLooks pack, Cutaway, the default, from the Dungeons pack).
+local function dungeonFloor(id, top)
+    return { id = id, cellSize = 0.4, worldTop = 0, firstRow = 100, firstColumn = -650, width = 300, height = 300,
+        tileSize = 256, tileRows = 2, tileColumns = 2, flat = { plan = "1_1", lamplit = "" },
+        boxes = { { -160, 140, top - 20, -40, 260, top } },
+        tilePrefix = "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor" .. id .. "_",
+        looksTilePrefix = "Interface\\AddOns\\VagrantMaps_DungeonLooks\\Media\\Floor" .. id .. "_" }
+end
 local ragefire = harness.addon.dungeonInstances[389]
 check(ragefire and ragefire.floors[1].id == 213 and #ragefire.floors[1].boxes > 0
     and ragefire.floors[1].tilePrefix == "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor213_",
     "dungeon insides: the Dungeons pack's Ragefire Chasm, its floor's boxes and pictures path")
-harness.superTrack, harness.navigationDistance = { questID = 840 }, 500
+harness.addon.dungeonInstances = { [389] = { floors = { dungeonFloor(9001, -40), dungeonFloor(9002, -10) } } }
+-- The masters' spots (DungeonPosition.lua MASTERS).
+local masterSpots = { [6] = { -4821.78, -1155.44, 502.21 }, [61] = { 2302.39, -2524.55, 104.4 },
+    [79] = { -6113.82, -1142.7, -187.63 }, [31] = { -4491.88, -775.89, -39.52 },
+    [52] = { 6799.24, -4742.44, 701.5 }, [75] = { -6554.93, -1100.05, 309.57 } }
+local dungeonSpot = { -100, 200, -50 }
+local function stepDungeon(frames)
+    for _ = 1, frames do
+        local master = harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and masterSpots[harness.superTrack.pinID]
+        harness.navigationDistance = master and math.sqrt((master[1] - dungeonSpot[1]) ^ 2
+            + (master[2] - dungeonSpot[2]) ^ 2 + (master[3] - dungeonSpot[3]) ^ 2)
+        stepMinimap(0.02)
+    end
+end
+local function shownDungeonTiles(prefix)
+    local count = 0
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find(prefix, 1, true) then count = count + 1 end
+        end
+    end
+    return count
+end
+harness.superTrack = { questID = 840 }
 harness.mapID, harness.instanceID = nil, 389
-VagrantMapsDB.dungeonInsides = true
-for _ = 1, 30 do stepMinimap(0.02) end
-check(harness.addon.DungeonZone() == nil and harness.addon.DungeonPlayerWorld() == nil
-    and harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and not walkView.shown,
-    "dungeon insides: inside, no floor, nothing tracked, the game minimap")
+stepDungeon(20)
+check(VagrantMapsDB.dungeonInsides == false and harness.superTrack.questID == 840
+    and not walkView.shown, "dungeon insides: off by default, nothing tracked, the game minimap")
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonInsideLook = true, "plan"
+stepDungeon(1)
+check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and harness.superTrack.pinID == 6
+    and not walkView.shown, "dungeon insides: on, the first master tracked, the game minimap till the spot is known")
+stepDungeon(12)
+check(walkView.shown and shownDungeonTiles("VagrantMaps_DungeonLooks\\Media\\Floor9001_plan_") == 3 and shownDungeonTiles("Floor9002_") == 0,
+    "dungeon insides: four masters' distances, the floor under the player in the plan look (its flat tile a color)")
+dungeonSpot = { -100, 200, -20 }
+stepDungeon(14)
+check(shownDungeonTiles("Floor9002_plan_") == 3 and shownDungeonTiles("Floor9001_") == 0,
+    "dungeon insides: up the stairs, the floor above")
+VagrantMapsDB.dungeonInsideLook = nil
+stepDungeon(1)
+check(shownDungeonTiles("VagrantMaps_Dungeons\\Media\\Floor9002_cutaway_") == 4,
+    "dungeon insides: no look picked, the Cutaway tiles from the Dungeons pack")
+VagrantMapsDB.dungeonInsideLook = "lamplit"
+stepDungeon(1)
+check(shownDungeonTiles("Floor9002_lamplit_") == 4, "dungeon insides: the Dungeon looks slider, the lamplit tiles")
+
+-- The zone map: the whole floor and a dot for the player.
+local dungeonWatches = {}
+for _, frame in ipairs(harness.frames) do
+    if frame.parent == zoneMap and frame.scripts.OnUpdate and not frame.scripts.OnMouseDown then
+        dungeonWatches[#dungeonWatches + 1] = frame
+    end
+end
+zoneScroll.scale = zoneScroll:GetScaleForMaxZoom()
+zoneMap.dataProvider.dungeonKey = nil
+for _, watch in ipairs(dungeonWatches) do watch.scripts.OnUpdate(watch, 0.02) end
+local dungeonDot
+for _, texture in ipairs(zoneLayer.textures) do
+    if texture.shown and texture.width == 12 and rawget(texture, "colorTexture") then dungeonDot = texture end
+end
+check(zoneLayer.shown and shownDungeonTiles("Floor9002_lamplit_") == 8 and dungeonDot
+    and zoneScroll.scale == zoneScroll:GetScaleForMinZoom(),
+    "dungeon insides: the zone map shows the whole floor, zoomed out, and the player's dot")
+
+-- Leaving: the quest tracked again, the game minimap.
 harness.instanceID = nil
-VagrantMapsDB.dungeonInsides = false
+stepDungeon(1)
+check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and not walkView.shown,
+    "dungeon insides: leaving, the player's quest tracked again")
+
+-- The player tracks something else inside: theirs, the game minimap till they leave.
+harness.instanceID = 389
+stepDungeon(30)
+C_SuperTrack.SetSuperTrackedQuestID(77)
+stepDungeon(5)
+check(harness.superTrack.questID == 77 and not walkView.shown,
+    "dungeon insides: the player tracks a quest inside, it stays, the game minimap")
+harness.instanceID = nil
+stepDungeon(1)
+check(harness.superTrack.questID == 77, "dungeon insides: leaving after that, their quest left alone")
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonInsideLook = false, nil
 harness.superTrack, harness.navigationDistance, harness.mapID = { questID = 0 }, nil, 1413
 
--- Two holders: the distance goes only to the one holding, for its master.
+-- Two holders (building floors, dungeon insides): the distance goes only to the one holding, for its master.
 local firstHolder, secondHolder = { OnRefused = function() end }, { OnRefused = function() end }
 harness.navigationDistance = 500
 harness.addon.HoldTracking(firstHolder, 6)

@@ -7,7 +7,7 @@
 --   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing downloads)
 --   Code/TrackingHold.lua  tracking a flight master for its distance, the player's own tracking kept
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
---   Code/DungeonPosition.lua  a dungeon's painted floors (on hold: nothing finds the player's floor)
+--   Code/DungeonPosition.lua  where in a dungeon the player is and on which floor (flight masters' distances)
 --   Code/WalkMap.lua      the map on the minimap and the zone map
 --   Code/OpenMapLayer.lua  the painted map over OpenMap's stitched world map (OpenMapAPI)
 --   Code/CookingFires.lua  the player's own cooking fires as pins on the map
