@@ -1,5 +1,5 @@
 -- Dungeon insides (Dungeon insides checkbox, off by default): inside a dungeon or raid of the Dungeons pack, the
--- maps show its floor the player is on, painted (Dungeon look slider). The game gives addons no position inside
+-- maps show its floor the player is on, painted (Dungeon looks slider). The game gives addons no position inside
 -- an instance (UnitPosition is nil, there is no instance map), but it does give the straight distance to a
 -- tracked flight master (TrackingHold.lua), measured in the instance's own coordinates to the master's spot on
 -- its continent. So while inside this tracks MASTERS in turn, a few frames each, and finds the player's spot
@@ -164,8 +164,9 @@ local function Update(instanceID, instance)
     state.floor = FloorAt(instance, x, y, z)
 end
 
--- The floor in a look as a walk map zone (WalkMap.lua draws it as it draws a zone): its look's tiles, flat
--- tiles in the look's surround color, the surround color around it.
+-- The floor in a look as a walk map zone (WalkMap.lua draws it as it draws a zone): its look's tiles (from the
+-- look's pack: the floor's tilePrefix or looksTilePrefix, Packs.lua), flat tiles in the look's surround color, the
+-- surround color around it.
 local zones = {}
 local function FloorZone(floor, look)
     local key = floor.id .. "_" .. look.file
@@ -177,7 +178,7 @@ local function FloorZone(floor, look)
     end
     local zone = {
         dungeonFloor = floor, surround = surround, flatTiles = flatTiles,
-        tilePath = floor.tilePrefix .. look.file .. "_",
+        tilePath = floor[look.pathField] .. look.file .. "_",
     }
     for _, field in ipairs({ "cellSize", "worldTop", "firstRow", "firstColumn", "width", "height", "tileSize",
         "tileRows", "tileColumns" }) do
@@ -187,9 +188,9 @@ local function FloorZone(floor, look)
     return zone
 end
 
--- The dungeon floor the player is on as a walk map zone in the Dungeon look, and its key (as a zone's uiMapID
--- for WalkMap.lua's checks), or nil: not in a dungeon of the pack, the setting off, or not known yet. Worked
--- out once a frame, whichever map asks first.
+-- The dungeon floor the player is on as a walk map zone in the Dungeon looks setting's look, and its key (as a
+-- zone's uiMapID for WalkMap.lua's checks), or nil: not in a dungeon of the pack, the setting off, or not known
+-- yet. Worked out once a frame, whichever map asks first.
 function addon.DungeonZone()
     local now = GetTime()
     if lastFrame == now then return lastZone, lastZone and lastZone.key end
@@ -199,7 +200,7 @@ function addon.DungeonZone()
     if settings.walkMap and settings.dungeonInsides then instanceID, instance = CurrentInstance() end
     local ok, problem = pcall(Update, instanceID, instance)
     if not ok then geterrorhandler()(problem) end
-    local look = addon.DUNGEON_LOOKS[settings.dungeonLook] or addon.DUNGEON_LOOKS[1]
+    local look = addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook")
     lastZone = state.floor and state.fix and FloorZone(state.floor, look) or nil
     if lastZone then lastZone.key = "dungeon" .. state.floor.id .. "_" .. look.file end
     return lastZone, lastZone and lastZone.key

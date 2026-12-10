@@ -9,15 +9,17 @@ end
 harness.load()
 VagrantMapsDB.wireframeMapArrowSize = 40
 
--- Shared settings off by default, each map's own settings filled from the top level ones (the choices made
--- before maps had their own).
-local mapSettings = VagrantMapsDB.maps
-check(VagrantMapsDB.sharedSettings == false and mapSettings.minimap.dungeonPins == VagrantMapsDB.dungeonPins
-    and mapSettings.zoneMap.iconStyle == VagrantMapsDB.iconStyle and mapSettings.wireframeMap.caveSize == VagrantMapsDB.caveSize
-    and mapSettings.wireframeMap.climbPaths == nil,
-    "map settings: Shared off by default, each map starts from the top level settings")
--- The tests below set the pins, icons and lines at the top level: every map uses those with Shared on.
-VagrantMapsDB.sharedSettings = true
+-- A new player's settings: version 2, no look saved (the defaults show), one set of pins for every map.
+check(VagrantMapsDB.settingsVersion == 2 and VagrantMapsDB.maps == nil and VagrantMapsDB.sharedSettings == nil
+    and VagrantMapsDB.caveInsideLook == nil and VagrantMapsDB.buildingInsideLook == nil
+    and VagrantMapsDB.fogOfWar == true and VagrantMapsDB.textSize == 12,
+    "settings: version 2 by default, no look saved, fog of war on, text size 12")
+local addon = harness.addon
+check(addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
+    and addon.ChosenLook(addon.BUILDING_VIEW_LOOKS, "buildingInsideLook").file == "open"
+    and addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook").file == "cutaway"
+    and addon.ChosenLook(addon.CAVE_LOOKS, "zoneMapCaveLook").file == "hill",
+    "looks: Rock, Open, Cutaway and the zone map's Hill by default")
 
 -- Walk map: off by default, nothing over the minimap.
 local function minimapChildren()
@@ -325,17 +327,6 @@ check(#shownAtlas("Delves-Bountiful") == 0 and #shownAtlas("HordeAssaultsMapBann
 local pins = shownPins()
 check(#pins == 2 and pins[1].texture:find("dungeon.png", 1, true) and pins[2].texture:find("raid.png", 1, true),
     "dungeon pins: a dungeon and a raid pin on the minimap")
--- Shared off: the minimap's own settings, its dungeon pins off while the shared ones are on.
-VagrantMapsDB.sharedSettings = false
-mapSettings.minimap.dungeonPins = false
-walkOverlay.scripts.OnUpdate()
-check(#shownPins() == 0 and #shownAtlas("Delves-Bountiful") == 0, "map settings: the minimap's own Dungeon pins off, none shown")
-mapSettings.minimap.dungeonPins = true
-walkOverlay.scripts.OnUpdate()
-check(#shownAtlas("Delves-Bountiful") == 1 and #shownPins() == 0,
-    "map settings: the minimap's own Icons (Classic) over the shared ones (Painted)")
-VagrantMapsDB.sharedSettings = true
-walkOverlay.scripts.OnUpdate()
 check(math.abs(pins[2].width / pins[1].width - 120 / 92) < 1e-9, "dungeon pins: a raid pin is bigger")
 check(pins[1].points[1][1] == "CENTER" and pins[1].points[1][3] == "TOPLEFT"
     and math.abs(pins[1].points[1][4] / -pins[1].points[1][5] - 2) < 1e-9, "dungeon pins: centered on the entrance")
@@ -456,12 +447,15 @@ walkOverlay.scripts.OnUpdate()
 
 -- Cave insides: nothing until the player is indoors over a cave's floor; then the minimap fades to the
 -- in-cave view (the outdoor picture fades out), and leaving fades it back.
+-- The shown pictures of cave 7 in a look, from its pack: Rock from the Caves pack (Data), the others from CaveLooks
+-- (Extras).
 local function shownCaveInsides(look)
     local found = {}
+    local folder = look == "rock" and "VagrantMaps_Caves" or "VagrantMaps_CaveLooks"
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("VagrantMaps_Caves\\Media\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find(folder .. "\\Media\\Zone1413_cave7_" .. look, 1, true) then found[#found + 1] = texture end
         end
     end
     return found
@@ -522,7 +516,7 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(caveView.alpha == 1 and firstTile().alpha == 0
     and math.abs(caveView.width / firstTile().width - 256 / barrensZone.tileSize) < 1e-9,
     "cave insides: fully in, only the in-cave view, its picture 256 cells wide")
-check(VagrantMapsDB.caveViewLook == 1, "cave insides: Rock by default")
+check(#shownCaveInsides("rock") == 1, "cave insides: Rock by default")
 local caveExits = shownCaveExits()
 check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rotation - math.pi / 2) < 1e-9
     and caveExits[1].points[1][5] == -(barrensZone.caveInsides[1].exits[1].row * caveView.width / 256)
@@ -561,10 +555,11 @@ check(math.abs(shownCaveExits()[1].width - outdoorPinWidth) < 1e-6
     and math.abs(caveView.width / caveViewWidthOut - 466.67 / 200) < 1e-6,
     "cave insides: the minimap zoomed in, the exit pins keep the outdoor cave pin size")
 Minimap.zoom = 0
-VagrantMapsDB.caveViewLook = 4
+VagrantMapsDB.caveInsideLook = "lantern"
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
-check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0, "cave insides: the Cave inside slider picks Lantern")
-VagrantMapsDB.caveViewLook = 1
+check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0,
+    "cave insides: the Cave looks slider picks Lantern, from the CaveLooks pack")
+VagrantMapsDB.caveInsideLook = nil
 Minimap.zoom = 4  -- leaving, the game says outdoors before it zooms back out
 harness.indoors = false
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.05)
@@ -633,7 +628,7 @@ local function shownBuildingInsides()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            local name = texture.shown and file and file:match("VagrantMaps_Buildings\\Media\\Zone1413_(building%d+_[%w]+_%a+)$")
+            local name = texture.shown and file and file:match("VagrantMaps_Building%a*\\Media\\Zone1413_(building%d+_[%w]+_%a+)$")
             if name then found[#found + 1] = name end
         end
     end
@@ -649,6 +644,8 @@ local hut = { index = 3, row = playerRow - 40, column = playerColumn - 40, size 
     floorTop = playerRow - 10, floorLeft = playerColumn - 10, floorBottom = playerRow + 10, floorRight = playerColumn + 10,
     rooms = {}, nodes = {} }
 barrensZone.buildingInsides = { hut }
+-- The Parchment look (BuildingLooks pack) for the building tests.
+VagrantMapsDB.buildingInsideLook = "plan"
 stepMinimap(1)
 check(#shownBuildingInsides() == 0, "building insides: outdoors over a building, nothing drawn")
 harness.indoors = true
@@ -659,12 +656,15 @@ check(#buildingShown == 1 and buildingShown[1] == "building3_ground_plan" and fi
 local aroundColor = walkView.textures[1].colorTexture
 check(math.abs(aroundColor[1] - 241 / 255) < 1e-9 and math.abs(aroundColor[3] - 165 / 255) < 1e-9,
     "building insides: around the picture, the Parchment look's surround color")
-VagrantMapsDB.buildingViewLook = 2
+VagrantMapsDB.buildingInsideLook = "timber"
 stepMinimap(1)
-check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides: the Building inside slider picks Timber")
-VagrantMapsDB.buildingViewLook = 1
+check(shownBuildingInsides()[1] == "building3_ground_timber", "building insides: the Building looks slider picks Timber")
+VagrantMapsDB.buildingInsideLook = nil
 stepMinimap(1)
--- Seamless transition: the outdoors and the pins on it stay around the building, the pins under its view go.
+check(shownBuildingInsides()[1] == "building3_ground_open", "building insides: none picked, the default Open look")
+VagrantMapsDB.buildingInsideLook = "plan"
+stepMinimap(1)
+-- Smooth entry: the outdoors and the pins on it stay around the building, the pins under its view go.
 local shippedBuildingFires = barrensZone.fires
 barrensZone.fires = { { row = playerRow + 2, column = playerColumn + 2 }, { row = playerRow + 30, column = playerColumn } }
 VagrantMapsDB.firePins = true
@@ -871,7 +871,7 @@ check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
 check(#shownPins(zoneLayer) == 2, "dungeon pins: on the zone map too")
 
--- Cave insides on the zone map: only while inside, in the Cave look slider's look (Hill by default).
+-- Cave insides on the zone map: only while inside, in the Zone map cave look slider's look (Hill by default).
 local zoneColumn, zoneRow = harness.addon.PlayerCell(barrensZone, 1413)
 barrensZone.caveInsides = { { index = 7, row = zoneRow - 50, column = zoneColumn - 60, size = 256,
     floorTop = zoneRow - 20, floorLeft = zoneColumn - 20, floorBottom = zoneRow + 20, floorRight = zoneColumn + 20 } }
@@ -879,12 +879,12 @@ zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("hill") == 0, "cave insides: zone map, outdoors, no cave drawn")
 harness.indoors = true
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
-check(VagrantMapsDB.caveLook == 3 and #shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
-VagrantMapsDB.caveLook = 1
+check(#shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
+VagrantMapsDB.zoneMapCaveLook = "cutaway"
 harness.addon.RefreshWalkMap()
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cave insides: zone map, the Cutaway look")
-VagrantMapsDB.caveLook = 3
+VagrantMapsDB.zoneMapCaveLook = nil
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
 harness.addon.RefreshWalkMap()
@@ -902,7 +902,7 @@ harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.addon.RefreshWalkMap()
 
--- Fog of war: on by default (Whole map off). Whole map on: every tile on the zone map, no fog.
+-- Fog of war: on by default. Off: every tile on the zone map, no fog.
 local function zoneMapTiles()
     local plain, masked = {}, {}
     for _, texture in ipairs(zoneLayer.textures) do
@@ -920,24 +920,24 @@ local function zoneMapFog()
         if file and file:find("WalkMap\\Fog\\Zone1413_color.png", 1, true) then return texture end
     end
 end
-check(VagrantMapsDB.wholeMap == false, "fog of war: on by default, Whole map off")
-VagrantMapsDB.wholeMap = true
+check(VagrantMapsDB.fogOfWar == true, "fog of war: on by default")
+VagrantMapsDB.fogOfWar = false
 harness.addon.RefreshWalkMap()
 local plainTiles, maskedTiles = zoneMapTiles()
 check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
-    "fog of war: Whole map on, the 117 tiles, no fog")
+    "fog of war: off, the 117 tiles, no fog")
 
--- Off: fog over the zone, our picture only under the discovered art. One area 300x200 at (100, 50):
+-- On: fog over the zone, our picture only under the discovered art. One area 300x200 at (100, 50):
 -- two pieces of the game's 256 px tiles, 256x200 and 44x200, in 256x256 and 64x256 files.
 harness.explored = { [1413] = { { offsetX = 100, offsetY = 50, textureWidth = 300, textureHeight = 200, fileDataIDs = { 11, 12 } },
     { offsetX = 600, offsetY = 300, textureWidth = 100, textureHeight = 100, fileDataIDs = { 13 }, isShownByMouseOver = true } } }
-VagrantMapsDB.wholeMap = false
+VagrantMapsDB.fogOfWar = true
 harness.addon.RefreshWalkMap()
 plainTiles, maskedTiles = zoneMapTiles()
 local fog = zoneMapFog()
 local explorableMask = fog and rawget(fog, "masks") and fog.masks[1]
 check(fog.shown and explorableMask and explorableMask.texture:find("Fog\\Zone1413_explorable.png", 1, true),
-    "fog of war: Whole map off, the zone's fog, none where no map can be discovered")
+    "fog of war: on, the zone's fog, none where no map can be discovered")
 local masks, touching = {}, true
 for _, tile in ipairs(maskedTiles) do
     local mask = tile.masks[1]
@@ -1055,11 +1055,11 @@ harness.addon.RefreshWalkMap()
 local coordinates = rawget(fogDetail, "texCoord")
 check(coordinates and coordinates[2] == coordinates[2] and math.abs(coordinates[2] - 1002 / 590) < 1e-6,
     "fog of war: sized, the fog's washes placed")
-VagrantMapsDB.wholeMap = true
+VagrantMapsDB.fogOfWar = false
 harness.addon.RefreshWalkMap()
 plainTiles, maskedTiles = zoneMapTiles()
-check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog of war: Whole map back on, the whole picture")
-VagrantMapsDB.wholeMap = false
+check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog of war: off again, the whole picture")
+VagrantMapsDB.fogOfWar = true
 barrensZone.dungeons = shippedDungeons
 
 -- On the minimap: on by default; off hides the minimap overlay but leaves the zone map.
@@ -1301,6 +1301,21 @@ VagrantMapsDB.wireframeMapArrowSize = 48
 harness.addon.RefreshWireframeMap()
 check(wireframeMapFrame.arrow.width == 48, "wireframe map: the arrow slider sizes the arrow")
 
+-- Text size: the W a little bigger than the text, the Zone map button's text at it.
+local function wireframeFontSizes()
+    local _, letterSize = wireframeMapButton.fontStrings[1]:GetFont()
+    local _, backSize = wireframeMapFrame.backButton:GetFontString():GetFont()
+    return letterSize, backSize
+end
+local letterSize, backSize = wireframeFontSizes()
+VagrantMapsDB.textSize = 8
+harness.addon.RefreshWireframeMap()
+local smallLetterSize, smallBackSize = wireframeFontSizes()
+check(letterSize == 16 and backSize == 12 and smallLetterSize == 12 and smallBackSize == 8,
+    "text size: 12 px by default (the W at 16), 8 px down to")
+VagrantMapsDB.textSize = 12
+harness.addon.RefreshWireframeMap()
+
 -- Off: no button, no wireframe map.
 wireframeMapButton.scripts.OnClick(wireframeMapButton)
 VagrantMapsDB.wireframeMap = false
@@ -1309,83 +1324,163 @@ check(not wireframeMapButton.shown and not wireframeMapFrame.shown, "wireframe m
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
 
 
--- Data packs: each pack's pictures path in a field of its own; every pack installed, no "Get the addon" row.
-local addon = harness.addon
-local function settingsRow(label, kind)
-    for _, row in ipairs(harness.settingsRows) do
-        if row.label == label and row.kind == kind then return row end
+-- Data packs (format 2): each pack's pictures path in a field of its own, the looks packs' too.
+do
+    local barrensZone = addon.walkMapZones[1413]
+    local packsLoaded = addon.DATA_FORMAT == 2
+    for _, packName in ipairs(harness.PACKS) do packsLoaded = packsLoaded and addon.HasPack(packName) end
+    check(packsLoaded, "packs: format 2, every pack of VagrantMapsData loaded")
+    check(barrensZone.tilePath == "Interface\\AddOns\\VagrantMaps_Data\\Media\\Zone1413_"
+        and barrensZone.caveTilePath == "Interface\\AddOns\\VagrantMaps_Caves\\Media\\Zone1413_"
+        and barrensZone.buildingTilePath == "Interface\\AddOns\\VagrantMaps_Buildings\\Media\\Zone1413_"
+        and barrensZone.outlineTilePath == "Interface\\AddOns\\VagrantMaps_Wireframe\\Media\\Zone1413_"
+        and barrensZone.climbTilePath == "Interface\\AddOns\\VagrantMaps_Climb\\Media\\Zone1413_"
+        and barrensZone.caveLooksTilePath == "Interface\\AddOns\\VagrantMaps_CaveLooks\\Media\\Zone1413_"
+        and barrensZone.buildingLooksTilePath == "Interface\\AddOns\\VagrantMaps_BuildingLooks\\Media\\Zone1413_",
+        "packs: each pack's pictures path in its own zone field")
+    local someFloor = select(2, next(addon.dungeonInstances)).floors[1]
+    check(someFloor.tilePrefix == "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor" .. someFloor.id .. "_"
+        and someFloor.looksTilePrefix == "Interface\\AddOns\\VagrantMaps_DungeonLooks\\Media\\Floor" .. someFloor.id .. "_",
+        "packs: a dungeon floor's pictures path in the Dungeons pack and in the DungeonLooks pack")
+    -- The downloads as tools/release_bundles.json of VagrantMapsData has them.
+    local bundleFolders = { Data = {}, Extras = {} }
+    for _, info in ipairs(addon.PACKS) do table.insert(bundleFolders[info.bundle], info.name) end
+    check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
+        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,DungeonLooks,Trees,Wireframe"
+        and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
+        and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras",
+        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, the rest in Extras, each its link")
+
+    -- Settings pages: four, one set of rows for every map; no Minimap or Wireframe map page.
+    local function pageLabels(pageName)
+        local labels = {}
+        for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do labels[#labels + 1] = row.label end
+        return table.concat(labels, ", ")
     end
-end
-local barrensZone = addon.walkMapZones[1413]
-check(barrensZone.tilePath == "Interface\\AddOns\\VagrantMaps_Data\\Media\\Zone1413_"
-    and barrensZone.caveTilePath == "Interface\\AddOns\\VagrantMaps_Caves\\Media\\Zone1413_"
-    and barrensZone.buildingTilePath == "Interface\\AddOns\\VagrantMaps_Buildings\\Media\\Zone1413_"
-    and barrensZone.outlineTilePath == "Interface\\AddOns\\VagrantMaps_Wireframe\\Media\\Zone1413_"
-    and barrensZone.climbTilePath == "Interface\\AddOns\\VagrantMaps_Climb\\Media\\Zone1413_",
-    "packs: each pack's pictures path in its own zone field")
-check(settingsRow("Cave inside", "slider") and settingsRow("Climb paths", "checkbox") and settingsRow("Wireframe map", "checkbox")
-    and not settingsRow("Cave insides", "button"), "packs: all installed, every row and no Get the addon button")
-
--- Caves missing, Climb of another format: their fields and rows left out, a Get the addon and an Update button.
-local installedPacks = VagrantMapsPacks
-VagrantMapsPacks = { Data = installedPacks.Data, Buildings = installedPacks.Buildings, Wireframe = installedPacks.Wireframe,
-    Climb = setmetatable({ formatVersion = addon.DATA_FORMAT + 1 }, { __index = installedPacks.Climb }) }
-addon.LoadPacks()
-harness.settingsRows, addon.category = {}, nil
-addon.RegisterSettings()
-local partialZone = addon.walkMapZones[1413]
-check(partialZone.region and partialZone.buildingInsides and not partialZone.caveInsides and not partialZone.climbTiles
-    and not addon.HasPack("Caves") and addon.PackState("Climb") == "outdated",
-    "packs: a missing or outdated pack adds nothing to the zones")
-local caveButton, climbButton = settingsRow("Cave insides", "button"), settingsRow("Climb paths", "button")
-check(not settingsRow("Cave inside", "slider") and not settingsRow("Climb paths", "checkbox")
-    and settingsRow("Building inside", "slider") and caveButton and caveButton.buttonText == "Get the addon"
-    and climbButton and climbButton.buttonText == "Update",
-    "packs: their rows left out, Get the addon for the missing one, Update for the outdated one")
--- The Data and Dungeons packs ship in the Data project; every other pack in the Extras project.
-local packLinksRight = true
-for _, info in ipairs(addon.PACKS) do
-    local inData = info.name == "Data" or info.name == "Dungeons"
-    local page = inData and "vagrant-maps-data" or "vagrant-maps-extras"
-    if info.link ~= "https://www.curseforge.com/wow/addons/" .. page then packLinksRight = false end
-end
-check(packLinksRight, "packs: the Data and Dungeons packs link to the Data page, the others to the Extras page")
-
--- No Data pack: no zones at all (the other packs only add to its zones).
-VagrantMapsPacks = { Caves = installedPacks.Caves }
-addon.LoadPacks()
-check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
-VagrantMapsPacks = installedPacks
-addon.LoadPacks()
-
--- Settings pages: with Shared off, each map's page holds its own pins, icons and lines; the Vagrant Maps page
--- none. With Shared on, once each page is drawn again: the Vagrant Maps page holds the shared ones, the maps none.
-local function pageRow(pageName, label)
-    for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
-        if row.label == label then return row end
+    local function pageRow(pageName, label)
+        for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
+            if row.label == label then return row end
+        end
     end
+    local function registerSettingsAgain(packs)
+        VagrantMapsPacks = packs
+        addon.LoadPacks()
+        addon.category = nil
+        addon.RegisterSettings()
+    end
+    local installedPacks = VagrantMapsPacks
+    local fullPacks = {}
+    for name, pack in pairs(installedPacks) do fullPacks[name] = pack end
+    fullPacks.Trees = { formatVersion = addon.DATA_FORMAT, mediaPath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\", zones = {} }
+    registerSettingsAgain(fullPacks)
+    check(pageLabels("Vagrant Maps") == "Minimap, Redraw textures, On the minimap, Colored trees, Building looks, "
+        .. "Dungeon insides, Dungeon looks, Cave looks, Maps, World map, Fog of war, Map grain, Text size, OpenMap",
+        "settings pages: Vagrant Maps, every pack installed, no Data row")
+    check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
+        and pageLabels("Pins and paths") == "Dungeon pins, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Path opacity"
+        and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Arrow size",
+        "settings pages: Insides, Pins and paths, Zone map")
+    check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
+        "settings pages: no Minimap or Wireframe map page")
+    local function isGreyed(row) return row.modifyPredicate ~= nil and row.modifyPredicate() == false end
+    check(pageRow("Vagrant Maps", "Colored trees").kind == "checkbox" and pageRow("Vagrant Maps", "Cave looks").kind == "slider"
+        and not isGreyed(pageRow("Insides", "Zone map cave look")) and not isGreyed(pageRow("Zone map", "Wireframe map"))
+        and pageRow("Pins and paths", "Dungeon pins").setting.variableTable == VagrantMapsDB
+        and pageRow("Pins and paths", "Dungeon pins").setting.variableName == "VagrantMaps_dungeonPins",
+        "settings pages: with Extras, the looks sliders and Colored trees, nothing greyed, one saved value per setting")
+    local openMapRow = pageRow("Vagrant Maps", "OpenMap")
+    check(openMapRow.kind == "button" and openMapRow.buttonText == "Addon not compatible" and isGreyed(openMapRow),
+        "settings pages: OpenMap last, a button that can't be clicked")
+    -- A tooltip's list follows a colon: every colon in a tooltip ends a line followed by bullets.
+    local colonsRight = true
+    for _, pageName in ipairs({ "Vagrant Maps", "Insides", "Pins and paths", "Zone map" }) do
+        for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
+            for colon in (row.tooltip or ""):gmatch(":[^\n]?") do
+                if colon ~= ":" or not row.tooltip:find(":\n• ") then colonsRight = false end
+            end
+            if (row.tooltip or ""):find("...", 1, true) then colonsRight = false end
+        end
+    end
+    check(colonsRight, "settings pages: a colon in a tooltip only before a bullet list, no \"...\"")
+
+    -- The look sliders: the look in use among every look, saved by its name.
+    local buildingLooks = pageRow("Vagrant Maps", "Building looks")
+    VagrantMapsDB.buildingInsideLook = "plan"
+    check(buildingLooks.setting.getValue() == 2 and buildingLooks.options.maximum == 5
+        and buildingLooks.options.formatter(3) == "Timber" and buildingLooks.tooltip:find("\n• Open (default)\n• Parchment\n", 1, true),
+        "look sliders: Building looks, Parchment in use, five looks, Open the default")
+    buildingLooks.setting.setValue(3)
+    check(VagrantMapsDB.buildingInsideLook == "timber", "look sliders: the slider saves the look's name")
+    local dungeonLooks = pageRow("Vagrant Maps", "Dungeon looks")
+    check(dungeonLooks.setting.getValue() == 3 and dungeonLooks.options.maximum == 5, "look sliders: Dungeon looks, Cutaway in use")
+
+    -- Without Vagrant Maps Extras: on the Vagrant Maps page a Get the addon button in place of each Extras row; on the
+    -- other pages the rows greyed out. The looks fall back to the defaults, the choice kept.
+    local dataPacks = {}
+    for _, name in ipairs({ "Data", "Dungeons", "Caves", "Buildings", "Climb" }) do dataPacks[name] = installedPacks[name] end
+    VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = "plan", "lamplit", "washes"
+    registerSettingsAgain(dataPacks)
+    local buttonsRight = true
+    for _, label in ipairs({ "Colored trees", "Building looks", "Dungeon looks", "Cave looks" }) do
+        local row = pageRow("Vagrant Maps", label)
+        if not (row.kind == "button" and row.buttonText == "Get the addon" and row.tooltip:find("Needs Vagrant Maps Extras", 1, true)) then
+            buttonsRight = false
+        end
+    end
+    check(buttonsRight and not pageRow("Vagrant Maps", "Data"),
+        "without Extras: Get the addon in place of Colored trees and the looks sliders")
+    local shownPopup
+    local popupShow = addon.Popup.Show
+    addon.Popup.Show = function(options) shownPopup = options end
+    pageRow("Vagrant Maps", "Cave looks").onClick()
+    addon.Popup.Show = popupShow
+    check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
+        and shownPopup.text:find("To get Vagrant Maps Extras:\n• ", 1, true) and shownPopup.textSize == VagrantMapsDB.textSize,
+        "without Extras: the button's popup gives the Extras link, at the Text size")
+    local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
+    check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras", 1, true)
+        and zoneMapCaveLook.setting.getValue() == 3
+        and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Arrow size")) and not isGreyed(pageRow("Zone map", "Lock")),
+        "without Extras: Zone map cave look, Wireframe map and Arrow size greyed out")
+    check(addon.ChosenLook(addon.BUILDING_VIEW_LOOKS, "buildingInsideLook").file == "open"
+        and addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook").file == "cutaway"
+        and addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
+        and addon.ChosenLook(addon.CAVE_LOOKS, "zoneMapCaveLook") == nil
+        and VagrantMapsDB.buildingInsideLook == "plan" and VagrantMapsDB.dungeonInsideLook == "lamplit",
+        "without Extras: the default looks in use, the zone map's cave look none, the choices kept")
+    registerSettingsAgain(installedPacks)
+    check(addon.ChosenLook(addon.BUILDING_VIEW_LOOKS, "buildingInsideLook").file == "plan"
+        and addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook").file == "lamplit",
+        "with Extras again: the chosen looks come back")
+    VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = nil, nil, nil
+
+    -- A pack of another format: Update in place of its row; a Data pack's, an Update row at the top.
+    local outdatedPacks = {}
+    for name, pack in pairs(installedPacks) do outdatedPacks[name] = pack end
+    outdatedPacks.CaveLooks = setmetatable({ formatVersion = addon.DATA_FORMAT - 1 }, { __index = installedPacks.CaveLooks })
+    outdatedPacks.Climb = setmetatable({ formatVersion = addon.DATA_FORMAT - 1 }, { __index = installedPacks.Climb })
+    registerSettingsAgain(outdatedPacks)
+    local partialZone = addon.walkMapZones[1413]
+    local dataRow = harness.settingsPages["Vagrant Maps"]:GetInitializers()[1]
+    check(partialZone.region and not partialZone.caveLooksTilePath and not partialZone.climbTiles
+        and addon.PackState("CaveLooks") == "outdated" and addon.BundleState("Data") == "outdated",
+        "packs: an outdated pack adds nothing to the zones")
+    check(pageRow("Vagrant Maps", "Cave looks").buttonText == "Update" and dataRow.label == "Data" and dataRow.buttonText == "Update"
+        and pageRow("Insides", "Zone map cave look").tooltip:find("Needs the new Vagrant Maps Extras", 1, true),
+        "packs: Update for an outdated Extras pack, an Update row for an outdated Data pack")
+    -- Format 1 packs (Vagrant Maps 1.x): all outdated.
+    local oldPacks = {}
+    for name, pack in pairs(installedPacks) do oldPacks[name] = setmetatable({ formatVersion = 1 }, { __index = pack }) end
+    VagrantMapsPacks = oldPacks
+    addon.LoadPacks()
+    check(addon.PackState("Data") == "outdated" and next(addon.walkMapZones) == nil, "packs: format 1 packs are outdated")
+
+    -- No Data pack: no zones at all (the other packs only add to its zones).
+    VagrantMapsPacks = { Caves = installedPacks.Caves }
+    addon.LoadPacks()
+    check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
+    registerSettingsAgain(installedPacks)
 end
-local function drawPage(pageName) SettingsPanel:SetCurrentLayout(harness.settingsPages[pageName]) end
-VagrantMapsDB.sharedSettings = false
-for _, pageName in ipairs({ "Vagrant Maps", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
-local minimapPins, zoneMapGrain = pageRow("Minimap", "Dungeon pins"), pageRow("Zone map", "Map grain")
-check(minimapPins and minimapPins.setting.variableTable == mapSettings.minimap
-    and minimapPins.setting.variableName == "VagrantMaps_minimap_dungeonPins"
-    and zoneMapGrain and zoneMapGrain.setting.variableTable == mapSettings.zoneMap
-    and pageRow("Wireframe map", "Icons") and not pageRow("Wireframe map", "Climb paths")
-    and not pageRow("Vagrant Maps", "Dungeon pins") and pageRow("Vagrant Maps", "Shared settings")
-    and pageRow("Minimap", "Cave inside") and pageRow("Zone map", "Cave look") and pageRow("Zone map", "Lock"),
-    "settings pages: Shared off, each map's page has its own rows")
-check(addon.MapSettings("zoneMap") == mapSettings.zoneMap, "map settings: Shared off, a map reads its own")
-VagrantMapsDB.sharedSettings = true
-check(pageRow("Minimap", "Dungeon pins"), "settings pages: a page on screen keeps its rows until drawn again")
-for _, pageName in ipairs({ "Vagrant Maps", "Minimap", "Zone map", "Wireframe map" }) do drawPage(pageName) end
-local sharedPins = pageRow("Vagrant Maps", "Dungeon pins")
-check(sharedPins and sharedPins.setting.variableTable == VagrantMapsDB and pageRow("Vagrant Maps", "Climb paths")
-    and not pageRow("Minimap", "Dungeon pins") and not pageRow("Zone map", "Map grain")
-    and not pageRow("Wireframe map", "Icons") and pageRow("Minimap", "On the minimap"),
-    "settings pages: Shared on, the shared rows on the Vagrant Maps page, none on the maps' pages")
-check(addon.MapSettings("zoneMap") == VagrantMapsDB, "map settings: Shared on, every map reads the shared ones")
 
 -- The zone map between two zones on a flight (probe, 2026-12-09): the game keeps the zone left behind while it
 -- names the continent, then sets the continent when the zone name changes there. Ours shows the zone by place.
@@ -1443,18 +1538,18 @@ local function tilesWithFile(zoneID)
     for _ in pairs(zone.flatTiles or {}) do flat = flat + 1 end
     return zone.tileRows * zone.tileColumns - flat
 end
-VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap, VagrantMapsDB.coloredTrees = true, true, false
+VagrantMapsDB.walkMap, VagrantMapsDB.fogOfWar, VagrantMapsDB.coloredTrees = true, false, false
 harness.addon.RefreshWalkMap()
 harness.mapID, harness.mapPosition, harness.worldPosition = 1442, { 0.3, 0.1 }, { 2728, 1917, 0, 1 }
 preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
 check(preloadFrame().shown and preloadedFiles("Media\\Zone1442_") >= tilesWithFile(1442)
     and preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == tilesWithFile(1440) and preloadedFiles("Zone1413_") == 0,
     "preload: at Stonetalon Peak, the tiles of Stonetalon Mountains and Ashenvale (its picture holds the player), not The Barrens")
-check(preloadedFiles("_explorable.png") == 0, "preload: Whole map on, no fog files")
-VagrantMapsDB.wholeMap = false
+check(preloadedFiles("_explorable.png") == 0, "preload: Fog of war off, no fog files")
+VagrantMapsDB.fogOfWar = true
 harness.addon.RefreshWalkMap()
 preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
-check(preloadedFiles("Zone1440_explorable.png") == 1 and preloadedFiles("Zone1442_color.png") == 1, "preload: Whole map off, each zone fog files too")
+check(preloadedFiles("Zone1440_explorable.png") == 1 and preloadedFiles("Zone1442_color.png") == 1, "preload: Fog of war on, each zone fog files too")
 harness.worldPosition = { 2000, 2800, 0, 1 }
 preloadFrame().scripts.OnUpdate(preloadFrame(), 0.5)
 check(preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == tilesWithFile(1440), "preload: once a second, not every frame")
@@ -1465,7 +1560,7 @@ harness.worldPosition = nil
 VagrantMapsDB.walkMap = false
 harness.addon.RefreshWalkMap()
 check(not preloadFrame().shown, "preload: walk map off, nothing preloaded any more")
-VagrantMapsDB.walkMap, VagrantMapsDB.wholeMap = true, true
+VagrantMapsDB.walkMap, VagrantMapsDB.fogOfWar = true, false
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 harness.addon.RefreshWalkMap()
 
@@ -1519,12 +1614,14 @@ harness.subZone = nil
 passageZone.caveInsides = passageShipped
 
 -- Dungeon insides: off by default; on, inside a dungeon of the Dungeons pack, the flight masters tracked in turn,
--- the spot their distances fit gives the floor, drawn as a zone in the Dungeon look.
+-- the spot their distances fit gives the floor, drawn as a zone in the Dungeon looks setting's look (Parchment plan
+-- and Lamplit from the DungeonLooks pack, Cutaway, the default, from the Dungeons pack).
 local function dungeonFloor(id, top)
     return { id = id, cellSize = 0.4, worldTop = 0, firstRow = 100, firstColumn = -650, width = 300, height = 300,
         tileSize = 256, tileRows = 2, tileColumns = 2, flat = { plan = "1_1", lamplit = "" },
         boxes = { { -160, 140, top - 20, -40, 260, top } },
-        tilePrefix = "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor" .. id .. "_" }
+        tilePrefix = "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor" .. id .. "_",
+        looksTilePrefix = "Interface\\AddOns\\VagrantMaps_DungeonLooks\\Media\\Floor" .. id .. "_" }
 end
 local ragefire = harness.addon.dungeonInstances[389]
 check(ragefire and ragefire.floors[1].id == 213 and #ragefire.floors[1].boxes > 0
@@ -1557,22 +1654,26 @@ end
 harness.superTrack = { questID = 840 }
 harness.mapID, harness.instanceID = nil, 389
 stepDungeon(20)
-check(VagrantMapsDB.dungeonInsides == false and VagrantMapsDB.dungeonLook == 1 and harness.superTrack.questID == 840
+check(VagrantMapsDB.dungeonInsides == false and harness.superTrack.questID == 840
     and not walkView.shown, "dungeon insides: off by default, nothing tracked, the game minimap")
-VagrantMapsDB.dungeonInsides = true
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonInsideLook = true, "plan"
 stepDungeon(1)
 check(harness.superTrack.pinType == Enum.SuperTrackingMapPinType.TaxiNode and harness.superTrack.pinID == 6
     and not walkView.shown, "dungeon insides: on, the first master tracked, the game minimap till the spot is known")
 stepDungeon(12)
-check(walkView.shown and shownDungeonTiles("Floor9001_plan_") == 3 and shownDungeonTiles("Floor9002_") == 0,
+check(walkView.shown and shownDungeonTiles("VagrantMaps_DungeonLooks\\Media\\Floor9001_plan_") == 3 and shownDungeonTiles("Floor9002_") == 0,
     "dungeon insides: four masters' distances, the floor under the player in the plan look (its flat tile a color)")
 dungeonSpot = { -100, 200, -20 }
 stepDungeon(14)
 check(shownDungeonTiles("Floor9002_plan_") == 3 and shownDungeonTiles("Floor9001_") == 0,
     "dungeon insides: up the stairs, the floor above")
-VagrantMapsDB.dungeonLook = 2
+VagrantMapsDB.dungeonInsideLook = nil
 stepDungeon(1)
-check(shownDungeonTiles("Floor9002_lamplit_") == 4, "dungeon insides: the Dungeon look slider, the lamplit tiles")
+check(shownDungeonTiles("VagrantMaps_Dungeons\\Media\\Floor9002_cutaway_") == 4,
+    "dungeon insides: no look picked, the Cutaway tiles from the Dungeons pack")
+VagrantMapsDB.dungeonInsideLook = "lamplit"
+stepDungeon(1)
+check(shownDungeonTiles("Floor9002_lamplit_") == 4, "dungeon insides: the Dungeon looks slider, the lamplit tiles")
 
 -- The zone map: the whole floor and a dot for the player.
 local dungeonWatches = {}
@@ -1608,7 +1709,7 @@ check(harness.superTrack.questID == 77 and not walkView.shown,
 harness.instanceID = nil
 stepDungeon(1)
 check(harness.superTrack.questID == 77, "dungeon insides: leaving after that, their quest left alone")
-VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonLook = false, 1
+VagrantMapsDB.dungeonInsides, VagrantMapsDB.dungeonInsideLook = false, nil
 harness.superTrack, harness.navigationDistance, harness.mapID = { questID = 0 }, nil, 1413
 
 -- Two holders (building floors, dungeon insides): the distance goes only to the one holding, for its master.
@@ -1623,6 +1724,36 @@ check(harness.superTrack.pinID == 61, "tracking hold: the other holder releasing
 harness.addon.ReleaseTracking(secondHolder)
 check(harness.superTrack.questID == 0 and harness.superTrack.pinType == nil, "tracking hold: released")
 harness.superTrack, harness.navigationDistance = { questID = 0 }, nil
+
+-- Settings of Vagrant Maps 1.x (version 1): looks by slider step, Whole map, each map's own pins (VagrantMaps.lua
+-- MigrateSettings), moved once to version 2.
+do
+    local savedSettings = VagrantMapsDB
+    local function migrated(oldSettings)
+        VagrantMapsDB = oldSettings
+        return harness.addon.Settings()
+    end
+    local settings = migrated({ caveViewLook = 4, buildingViewLook = 2, dungeonLook = 2, caveLook = 1, wholeMap = true,
+        dungeonPins = true, walkMapGrain = 45, sharedSettings = false,
+        maps = { minimap = { dungeonPins = false, walkMapGrain = 70 }, zoneMap = { dungeonPins = true, walkMapGrain = 10 } } })
+    check(settings.settingsVersion == 2 and settings.caveInsideLook == "lantern" and settings.buildingInsideLook == "timber"
+        and settings.dungeonInsideLook == "lamplit" and settings.zoneMapCaveLook == "cutaway" and settings.fogOfWar == false,
+        "migration: the looks by name, Whole map on is Fog of war off")
+    check(settings.dungeonPins == false and settings.walkMapGrain == 70 and settings.maps == nil
+        and settings.sharedSettings == nil and settings.caveViewLook == nil and settings.buildingViewLook == nil
+        and settings.dungeonLook == nil and settings.caveLook == nil and settings.wholeMap == nil,
+        "migration: Shared off, the minimap's own pins for every map, the old keys gone")
+    settings = migrated({ buildingViewLook = 1, dungeonLook = 1, caveViewLook = 1, caveLook = 3, wholeMap = false,
+        dungeonPins = true, sharedSettings = true, maps = { minimap = { dungeonPins = false } } })
+    check(settings.buildingInsideLook == nil and settings.dungeonInsideLook == nil and settings.caveInsideLook == "rock"
+        and settings.zoneMapCaveLook == "hill" and settings.fogOfWar == true and settings.dungeonPins == true,
+        "migration: the old Parchment defaults leave the new defaults in use, Shared on keeps the shared pins")
+    settings.buildingInsideLook, settings.fogOfWar = "washes", false
+    settings = migrated(settings)
+    check(settings.buildingInsideLook == "washes" and settings.fogOfWar == false and settings.settingsVersion == 2,
+        "migration: once only, version 2 settings stay as they are")
+    VagrantMapsDB = savedSettings
+end
 
 if failures > 0 then
     print(failures .. " test(s) failed")

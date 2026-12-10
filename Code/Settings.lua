@@ -1,16 +1,13 @@
 -- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
 -- move through them. /vmap and the addon compartment open them.
--- The Vagrant Maps page holds what every map shares (the packs' Get the addon buttons, Walk map, Building
--- floors, Dungeon insides); a page per map (Minimap, Zone map, Wireframe map) holds that map's own. Each map has its own pins,
--- icons and lines (addon.MAP_SETTING_KEYS), unless Shared settings is on: then one set on the Vagrant Maps
--- page serves every map.
--- A page's rows follow Shared settings the next time the game draws the page (Options reopened, or the page
--- picked again): rows changed while a page is on screen (shown by a condition of ours, or a redraw we ask
--- for) taint the controller's navigation of the page.
+-- Four pages, one set of settings for every map:
+--   Vagrant Maps    the minimap's painted textures and the insides' looks, then what every map shares
+--   Insides         caves, tunnels and building floors
+--   Pins and paths  the pins, icons and climb paths
+--   Zone map        its zoom, size and lock, and the wireframe map
+-- The rows are made once: which packs are installed only changes on a reload. A row whose pack is missing (Vagrant
+-- Maps Extras) shows greyed out, or on the Vagrant Maps page, a "Get the addon" button in its place.
 local _, addon = ...
-
-local settingObjects = {}  -- variable name -> its setting: registered once, its rows made each time a page is built
-local pages = {}           -- { category, layout, build, builtShared }: our pages, and Shared settings when last built
 
 local function percent(value) return string.format("%d%%", value * 100 + 0.5) end
 
@@ -19,212 +16,208 @@ local function refreshEveryMap()
     addon.RefreshWireframeMap()
 end
 
--- A row of one setting: a checkbox, or a slider when row.minimum is set. The setting is the key in
--- variableTable, saved as VagrantMaps_<variablePrefix><key>.
-local function addRow(category, row, variableTable, variablePrefix, onChange)
-    local variableName = "VagrantMaps_" .. variablePrefix .. row.key
-    local setting = settingObjects[variableName]
-    if not setting then
-        local default = addon.DEFAULTS[row.key]
-        local variableType = type(default) == "boolean" and Settings.VarType.Boolean or Settings.VarType.Number
-        setting = Settings.RegisterAddOnSetting(category, variableName, row.key, variableTable, variableType, row.label,
-            default)
-        Settings.SetOnValueChangedCallback(variableName, onChange)
-        settingObjects[variableName] = setting
-    end
+-- A pack's missing line for a tooltip: its download is missing or of another format.
+local function missingPackLine(packName)
+    if addon.PackState(packName) == "outdated" then return "Needs the new Vagrant Maps Extras" end
+    return "Needs Vagrant Maps Extras"
+end
+
+-- The control of a setting: a slider when row.minimum is set, else a checkbox. row.pack: greyed out until that
+-- pack is installed.
+local function addControl(category, setting, row)
+    local tooltip = row.tooltip
+    local packMissing = row.pack and not addon.HasPack(row.pack)
+    if packMissing then tooltip = tooltip .. "\n\n" .. missingPackLine(row.pack) end
+    local initializer
     if row.minimum then
         local options = Settings.CreateSliderOptions(row.minimum, row.maximum, row.step)
         options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, row.format)
-        Settings.CreateSlider(category, setting, options, row.tooltip)
+        initializer = Settings.CreateSlider(category, setting, options, tooltip)
     else
-        Settings.CreateCheckbox(category, setting, row.tooltip)
+        initializer = Settings.CreateCheckbox(category, setting, tooltip)
+    end
+    if packMissing then initializer:AddModifyPredicate(function() return false end) end
+    return initializer
+end
+
+-- A row of one saved setting (VagrantMapsDB[row.key], variable VagrantMaps_<key>).
+local function addRow(category, row, onChange)
+    local variableName = "VagrantMaps_" .. row.key
+    local default = addon.DEFAULTS[row.key]
+    local variableType = type(default) == "boolean" and Settings.VarType.Boolean or Settings.VarType.Number
+    local setting = Settings.RegisterAddOnSetting(category, variableName, row.key, addon.Settings(), variableType,
+        row.label, default)
+    Settings.SetOnValueChangedCallback(variableName, onChange)
+    return addControl(category, setting, row)
+end
+
+-- A look's step on its slider: the look, else the default one.
+local function lookIndex(looks, chosenLook)
+    for index, look in ipairs(looks) do
+        if look == chosenLook then return index end
+    end
+    for index, look in ipairs(looks) do
+        if look.default then return index end
     end
 end
 
--- The pins, icons and lines rows, each map's own or shared (addon.MAP_SETTING_KEYS). pack: shown only while
--- that pack is installed.
-local function mapRows()
-    return {
-        { key = "dungeonPins", label = "Dungeon pins", tooltip = "Shows the dungeon and raid entrances." },
-        { key = "cookingFirePins", label = "Cooking fires",
-          tooltip = "Shows the cooking fires you have stood near, and your own campfire while it burns." },
-        { key = "firePins", label = "Map campfires",
-          tooltip = "Shows the campfires, bonfires and cooking spits drawn in the game world. Some are only for show." },
-        { key = "caveSize", label = "Cave size", tooltip = "How big the cave entrances show.",
-          minimum = 0.5, maximum = 2, step = 0.1, format = percent },
-        { key = "iconStyle", label = "Icons",
-          tooltip = "The cave, dungeon and raid pins: Classic (the familiar map icons) or Painted (caves turned the way they open).",
-          minimum = 1, maximum = #addon.PIN_ICONS, step = 1, format = function(value) return addon.PIN_ICONS[value].name end },
-        { key = "climbPaths", label = "Climb paths", pack = "Climb",
-          tooltip = "Thin brown lines: the ways up the mountains you can walk." },
-        { key = "climbPathsOpacity", label = "Climb path opacity", pack = "Climb",
-          tooltip = "How strongly the climb paths show (Climb paths on).", minimum = 0.3, maximum = 1, step = 0.05,
-          format = percent },
-        { key = "walkMapGrain", label = "Map grain", tooltip = "How strong the paper grain over the walk map is.",
-          minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
-    }
+-- A slider over row.looks (WalkMap.lua), saved as the look's file name in VagrantMapsDB[row.key]. It shows the
+-- look in use (addon.ChosenLook): the default one while the chosen one's pack is missing.
+local function addLookRow(category, row, onChange)
+    local looks = row.looks
+    local function getIndex() return lookIndex(looks, addon.ChosenLook(looks, row.key)) end
+    local function setIndex(index)
+        addon.Settings()[row.key] = looks[index].file
+        onChange()
+    end
+    local setting = Settings.RegisterProxySetting(category, "VagrantMaps_" .. row.key, Settings.VarType.Number,
+        row.label, lookIndex(looks, nil), getIndex, setIndex)
+    local names = {}
+    for _, look in ipairs(looks) do
+        local name = look.name
+        if look.default then name = name .. " (default)" end
+        names[#names + 1] = "• " .. name
+    end
+    row.tooltip = row.tooltip .. "\n" .. table.concat(names, "\n")
+    row.minimum, row.maximum, row.step = 1, #looks, 1
+    row.format = function(value) return looks[value] and looks[value].name or "" end
+    return addControl(category, setting, row)
 end
 
--- The rows of the keys a map sets (MAP_SETTING_KEYS[mapName]): in variableTable, saved under variablePrefix.
-local function addMapRows(category, keys, variableTable, variablePrefix, onChange)
-    local wanted = {}
-    for _, key in ipairs(keys) do wanted[key] = true end
-    for _, row in ipairs(mapRows()) do
-        if wanted[row.key] and (not row.pack or addon.HasPack(row.pack)) then
-            addRow(category, row, variableTable, variablePrefix, onChange)
-        end
+-- A row on the Vagrant Maps page whose pack ships in Vagrant Maps Extras: the row while the pack is installed, else
+-- a "Get the addon" button ("Update" for one of another format) under the same label; missingTooltip says what
+-- shows until then (for looks, the default one).
+local function addExtrasRow(category, layout, row, onChange)
+    if addon.HasPack(row.pack) then
+        if row.looks then return addLookRow(category, row, onChange) end
+        return addRow(category, row, onChange)
     end
+    if row.looks then
+        row.missingTooltip = "The " .. row.looks[lookIndex(row.looks, nil)].name .. " look shows until then."
+    end
+    local outdated = addon.PackState(row.pack) == "outdated"
+    layout:AddInitializer(CreateSettingsButtonInitializer(row.label, outdated and "Update" or "Get the addon",
+        function() addon.ShowBundleLink("Extras") end,
+        row.label .. "\n\n" .. missingPackLine(row.pack) .. ", a separate download.\n\n" .. row.missingTooltip, true))
 end
 
--- A map's own pins, icons and lines on its page; none while Shared settings is on.
-local function addOwnMapRows(category, mapName, onChange)
-    local settings = addon.Settings()
-    if settings.sharedSettings then return end
-    addMapRows(category, addon.MAP_SETTING_KEYS[mapName], settings.maps[mapName], mapName .. "_", onChange)
-end
-
--- A "Get the addon" row for each pack not installed (Packs.lua), "Update" for one of another format.
-local function addPackButtons(layout)
-    if not (layout and CreateSettingsButtonInitializer) then return end
-    for _, info in ipairs(addon.PACKS) do
-        if not addon.HasPack(info.name) then
-            local outdated = addon.PackState(info.name) == "outdated"
-            layout:AddInitializer(CreateSettingsButtonInitializer(info.label, outdated and "Update" or "Get the addon",
-                function() addon.ShowPackLink(info) end,
-                info.title .. "\n\n" .. info.tooltip .. "\n\nA separate download, so updates to Vagrant Maps stay small."
-                    .. (outdated and "\n\nThe one installed is out of date." or ""), true))
-        end
+-- A button that can't be clicked, with its tooltip shown all the same.
+local function addDisabledButton(layout, label, buttonText, tooltip)
+    local button = CreateSettingsButtonInitializer(label, buttonText, function() end, tooltip, true)
+    button:AddModifyPredicate(function() return false end)
+    -- A disabled button shows no tooltip unless it keeps its mouse scripts.
+    local initFrame = button.InitFrame
+    button.InitFrame = function(self, frame)
+        initFrame(self, frame)
+        if frame.Button then frame.Button:SetMotionScriptsWhileDisabled(true) end
     end
-    -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
-    if not _G.OpenMapAPI then
-        local button = CreateSettingsButtonInitializer("OpenMap", "Get the addon", function() end,
-            "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment: the painted map does not show over it yet.", true)
-        button:AddModifyPredicate(function() return false end)
-        -- A disabled button shows no tooltip unless it keeps its mouse scripts.
-        local initFrame = button.InitFrame
-        button.InitFrame = function(self, frame)
-            initFrame(self, frame)
-            if frame.Button then frame.Button:SetMotionScriptsWhileDisabled(true) end
-        end
-        layout:AddInitializer(button)
-    end
+    layout:AddInitializer(button)
 end
 
 local function buildMainPage(category, layout)
-    local settings = addon.Settings()
-    addPackButtons(layout)
-    addRow(category, { key = "walkMap", label = "Redraw map",
-        tooltip = "Over the minimap and the zone map (Shift+M)" },
-        settings, "", addon.RefreshWalkMap)
-    addRow(category, { key = "worldMap", label = "World map (experimental)",
-        tooltip = "Also over a zone's page of the world map (M), with Redraw map on. Experimental: it may change or go wrong." },
-        settings, "", addon.RefreshWalkMap)
-    if addon.HasPack("Trees") then
-        addRow(category, { key = "coloredTrees", label = "Colored trees",
-            tooltip = "Every tree in its own colors: autumn, gold, pine, dead and burnt trees. Off: every tree green." },
-            settings, "", addon.RefreshWalkMap)
+    local dataState = addon.BundleState("Data")
+    if dataState ~= "loaded" then
+        local bundle = addon.BUNDLES.Data
+        layout:AddInitializer(CreateSettingsButtonInitializer("Data", dataState == "outdated" and "Update" or "Get the addon",
+            function() addon.ShowBundleLink("Data") end,
+            bundle.title .. "\n\nThe painted maps, the insides and the climb paths. Vagrant Maps draws nothing without it."
+                .. (dataState == "outdated" and "\n\nThe one installed is out of date." or ""), true))
     end
-    if addon.HasPack("Buildings") then
-        addRow(category, { key = "buildingFloors", label = "Building floors",
-            tooltip = "Inside a building with floors, the maps show the floor you are on. While inside, it tracks a far flight master to know your height: your own tracking comes back when you leave. Off: the ground floor." },
-            settings, "", addon.RefreshWalkMap)
-    end
-    if addon.HasPack("Dungeons") then
-        addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
-            tooltip = "Inside a dungeon or raid, the maps show its painted floor you are on (Redraw map on). While inside, it tracks far flight masters to know where you are: your own tracking comes back when you leave. Off: the game minimap." },
-            settings, "", addon.RefreshWalkMap)
-        addRow(category, { key = "dungeonLook", label = "Dungeon look",
-            tooltip = "How a dungeon's floor is painted: Parchment plan, Lamplit, Cutaway, Treasure map or Lantern.",
-            minimum = 1, maximum = #addon.DUNGEON_LOOKS, step = 1,
-            format = function(value) return addon.DUNGEON_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
-    end
-    addRow(category, { key = "sharedSettings", label = "Shared settings",
-        tooltip = "One set of pins, icons and lines for every map, on this page. Off: each map sets its own on its page. The pages refresh once Options is opened again." },
-        settings, "", refreshEveryMap)
-    if settings.sharedSettings then
-        addMapRows(category, addon.MAP_SETTING_KEYS.minimap, settings, "", refreshEveryMap)
-    end
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Minimap"))
+    addRow(category, { key = "walkMap", label = "Redraw textures",
+        tooltip = "Paints the ground of the minimap and the zone map (Shift+M) in watercolor." }, addon.RefreshWalkMap)
+    addRow(category, { key = "walkMapOnMinimap", label = "On the minimap",
+        tooltip = "Draws the painted map on the minimap too. Off, only the zone map shows it." }, addon.RefreshWalkMap)
+    addExtrasRow(category, layout, { key = "coloredTrees", label = "Colored trees", pack = "Trees",
+        tooltip = "Every tree in its own colors (autumn, gold, pine, dead and burnt trees). Off, every tree is green.",
+        missingTooltip = "Every tree is green until then." }, addon.RefreshWalkMap)
+    addExtrasRow(category, layout, { key = "buildingInsideLook", label = "Building looks", pack = "BuildingLooks",
+        looks = addon.BUILDING_VIEW_LOOKS, tooltip = "How the minimap paints a building while you are in it:" }, addon.RefreshWalkMap)
+    addRow(category, { key = "dungeonInsides", label = "Dungeon insides",
+        tooltip = "Inside a dungeon or raid, the maps show its painted floor you are on:\n"
+            .. "• While inside, tracks far flight masters to find where you are\n"
+            .. "• Your own tracking comes back when you leave\n"
+            .. "• Off, the game minimap shows" }, addon.RefreshWalkMap)
+    addExtrasRow(category, layout, { key = "dungeonInsideLook", label = "Dungeon looks", pack = "DungeonLooks",
+        looks = addon.DUNGEON_LOOKS, tooltip = "How a dungeon's floor is painted:" }, addon.RefreshWalkMap)
+    addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
+        looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
+    addRow(category, { key = "worldMap", label = "World map",
+        tooltip = "Also paints a zone's page of the world map (M), with Redraw textures on. Experimental, it may change or go wrong." },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "fogOfWar", label = "Fog of war",
+        tooltip = "Painted fog over the parts of the zone map and world map you have not discovered yet." },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "walkMapGrain", label = "Map grain", tooltip = "How strong the paper grain over the painted map is.",
+        minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "textSize", label = "Text size",
+        tooltip = "The size of the text in Vagrant Maps' popup and on the wireframe map's buttons.",
+        minimum = 8, maximum = 18, step = 1, format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)
+    -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
+    addDisabledButton(layout, "OpenMap", "Addon not compatible",
+        "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment; the painted map does not show over it yet.")
 end
 
-local function buildMinimapPage(category)
-    local settings = addon.Settings()
-    addRow(category, { key = "walkMapOnMinimap", label = "On the minimap",
-        tooltip = "Draws the walk map over the minimap. Off: the game minimap shows (Redraw map on)." },
-        settings, "", addon.RefreshWalkMap)
-    addRow(category, { key = "seamlessTransition", label = "Seamless transition",
-        tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off: the minimap fades through the inside's color." },
-        settings, "", addon.RefreshWalkMap)
-    if addon.HasPack("Caves") then
-        addRow(category, { key = "tunnelViews", label = "Tunnels",
-            tooltip = "Shows the inside of a city's tunnels (the gate of Orgrimmar, the Cleft of Shadow) while you are in them, though the game counts them as outdoors. Off: the painted map stays as it is.",
-            }, settings, "", addon.RefreshWalkMap)
-        addRow(category, { key = "caveViewLook", label = "Cave inside",
-            tooltip = "How the minimap paints a cave while you are in it: Rock, Parchment, Strata, Lantern or Washes.",
-            minimum = 1, maximum = #addon.CAVE_VIEW_LOOKS, step = 1,
-            format = function(value) return addon.CAVE_VIEW_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
-    end
-    if addon.HasPack("Buildings") then
-        addRow(category, { key = "buildingViewLook", label = "Building inside",
-            tooltip = "How the minimap paints a building while you are in it: Parchment or Timber.",
-            minimum = 1, maximum = #addon.BUILDING_VIEW_LOOKS, step = 1,
-            format = function(value) return addon.BUILDING_VIEW_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
-    end
-    addOwnMapRows(category, "minimap", addon.RefreshWalkMap)
+local function buildInsidesPage(category)
+    addRow(category, { key = "tunnelViews", label = "Tunnels",
+        tooltip = "Shows the inside of a city's tunnels while you are in them, though the game counts them as outdoors:\n"
+            .. "• The gate of Orgrimmar\n"
+            .. "• The Cleft of Shadow" }, addon.RefreshWalkMap)
+    addRow(category, { key = "seamlessTransition", label = "Smooth entry",
+        tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off, the minimap fades through the inside's color." },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "buildingFloors", label = "Building floors",
+        tooltip = "Inside a building with floors:\n"
+            .. "• Shows the floor of the building you are in\n"
+            .. "• While inside, tracks a far flight master to find the floor; your own tracking comes back when you leave" },
+        addon.RefreshWalkMap)
+    addLookRow(category, { key = "zoneMapCaveLook", label = "Zone map cave look", pack = "CaveLooks",
+        looks = addon.CAVE_LOOKS, tooltip = "How the zone map shows the cave you are in:" }, addon.RefreshWalkMap)
+end
+
+local function buildPinsPage(category)
+    addRow(category, { key = "dungeonPins", label = "Dungeon pins", tooltip = "Shows the dungeon and raid entrances." },
+        refreshEveryMap)
+    addRow(category, { key = "cookingFirePins", label = "Cooking fires",
+        tooltip = "Shows the cooking fires you have stood near, and your own campfire while it burns." }, refreshEveryMap)
+    addRow(category, { key = "firePins", label = "Map campfires",
+        tooltip = "Shows the campfires, bonfires and cooking spits drawn in the game world. Some are only for show." },
+        refreshEveryMap)
+    addRow(category, { key = "caveSize", label = "Cave size", tooltip = "How big the cave entrances show.",
+        minimum = 0.5, maximum = 2, step = 0.1, format = percent }, refreshEveryMap)
+    addRow(category, { key = "iconStyle", label = "Icons", tooltip = "The cave, dungeon and raid pins:\n"
+            .. "• Classic, the familiar map icons\n"
+            .. "• Painted, caves turned the way they open",
+        minimum = 1, maximum = #addon.PIN_ICONS, step = 1, format = function(value) return addon.PIN_ICONS[value].name end },
+        refreshEveryMap)
+    addRow(category, { key = "climbPaths", label = "Climb paths",
+        tooltip = "Thin brown lines, the ways up the mountains you can walk." }, addon.RefreshWalkMap)
+    addRow(category, { key = "climbPathsOpacity", label = "Path opacity",
+        tooltip = "How strongly the climb paths show (Climb paths on).", minimum = 0.3, maximum = 1, step = 0.05,
+        format = percent }, addon.RefreshWalkMap)
 end
 
 local function buildZoneMapPage(category)
-    local settings = addon.Settings()
-    addRow(category, { key = "wholeMap", label = "Whole map",
-        tooltip = "Shows the whole walk map. Off: painted fog over the parts you have not discovered yet (Redraw map on)." },
-        settings, "", addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapZoomOut", label = "Zoom out",
-        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Redraw map on).",
+        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Redraw textures on).",
         minimum = addon.ZONE_MAP_ZOOM_OUT_MIN, maximum = addon.ZONE_MAP_ZOOM_OUT_MAX, step = 1,
-        format = function(value) return value .. "x" end }, settings, "", addon.RefreshWalkMap)
+        format = function(value) return value .. "x" end }, addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapSize", label = "Size",
         tooltip = "How big the zone map is. You can also drag the handle in its bottom right corner.",
         minimum = addon.ZONE_MAP_SIZE_MIN, maximum = addon.ZONE_MAP_SIZE_MAX, step = 0.1, format = percent },
-        settings, "", addon.ApplyZoneMapSize)
-    local lockSetting = settingObjects.VagrantMaps_zoneMapLocked
-    if not lockSetting then
-        lockSetting = Settings.RegisterProxySetting(category, "VagrantMaps_zoneMapLocked", Settings.VarType.Boolean,
-            "Lock", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
-        settingObjects.VagrantMaps_zoneMapLocked = lockSetting
-    end
-    Settings.CreateCheckbox(category, lockSetting, "Off: hold left click on the Zone Map tab and drag to move the zone map.")
-    if addon.HasPack("Caves") then
-        addRow(category, { key = "caveLook", label = "Cave look",
-            tooltip = "How the cave you are in shows: Cutaway, Depth or Hill.",
-            minimum = 1, maximum = #addon.CAVE_LOOKS, step = 1,
-            format = function(value) return addon.CAVE_LOOKS[value].name end }, settings, "", addon.RefreshWalkMap)
-    end
-    addOwnMapRows(category, "zoneMap", addon.RefreshWalkMap)
-end
-
-local function buildWireframeMapPage(category)
-    local settings = addon.Settings()
-    addRow(category, { key = "wireframeMap", label = "Wireframe map",
+        addon.ApplyZoneMapSize)
+    local lockSetting = Settings.RegisterProxySetting(category, "VagrantMaps_zoneMapLocked", Settings.VarType.Boolean,
+        "Lock", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
+    Settings.CreateCheckbox(category, lockSetting, "Off, hold left click on the Zone Map tab and drag to move the zone map.")
+    addRow(category, { key = "wireframeMap", label = "Wireframe map", pack = "Wireframe",
         tooltip = "A button on the zone map (Shift+M) switches to outlines of the ground you can walk on, over the world around you." },
-        settings, "", addon.RefreshWireframeMap)
-    addRow(category, { key = "wireframeMapArrowSize", label = "Arrow size",
+        addon.RefreshWireframeMap)
+    addRow(category, { key = "wireframeMapArrowSize", label = "Arrow size", pack = "Wireframe",
         tooltip = "The size of your arrow on the wireframe map (Wireframe map on).",
         minimum = addon.WIREFRAME_MAP_ARROW_SIZE_MIN, maximum = addon.WIREFRAME_MAP_ARROW_SIZE_MAX, step = 4,
-        format = function(value) return value .. " px" end }, settings, "", addon.RefreshWireframeMap)
-    addOwnMapRows(category, "wireframeMap", addon.RefreshWireframeMap)
-end
-
--- The page's rows from scratch, for the current Shared settings.
-local function buildPage(page)
-    local initializers = page.layout:GetInitializers()
-    for index = #initializers, 1, -1 do initializers[index] = nil end
-    page.builtShared = addon.Settings().sharedSettings
-    page.build(page.category, page.layout)
-end
-
-local function addPage(category, layout, build)
-    local page = { category = category, layout = layout, build = build }
-    pages[#pages + 1] = page
-    buildPage(page)
+        format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)
 end
 
 function addon.RegisterSettings()
@@ -232,21 +225,10 @@ function addon.RegisterSettings()
     if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
     local category, layout = addon.SettingsGroup.Register("Map", "Vagrant Maps")
     addon.category = category
-    addPage(category, layout, buildMainPage)
-    local minimapCategory, minimapLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Minimap")
-    addPage(minimapCategory, minimapLayout, buildMinimapPage)
-    local zoneMapCategory, zoneMapLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Zone map")
-    addPage(zoneMapCategory, zoneMapLayout, buildZoneMapPage)
-    if addon.HasPack("Wireframe") then
-        local wireframeCategory, wireframeLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Wireframe map")
-        addPage(wireframeCategory, wireframeLayout, buildWireframeMapPage)
-    end
-    -- Runs just before the game draws a page from its rows.
-    hooksecurefunc(SettingsPanel, "SetCurrentLayout", function(_, shownLayout)
-        for _, page in ipairs(pages) do
-            if page.layout == shownLayout and page.builtShared ~= addon.Settings().sharedSettings then buildPage(page) end
-        end
-    end)
+    buildMainPage(category, layout)
+    buildInsidesPage((Settings.RegisterVerticalLayoutSubcategory(category, "Insides")))
+    buildPinsPage((Settings.RegisterVerticalLayoutSubcategory(category, "Pins and paths")))
+    buildZoneMapPage((Settings.RegisterVerticalLayoutSubcategory(category, "Zone map")))
 end
 
 local function openSettings()

@@ -1,7 +1,7 @@
 -- The painted map over OpenMap's stitched world map (OpenMap, a map addon: its public OpenMapAPI, docs/api.md
 -- there). A layer on the world map's canvas, above OpenMap's art, holds the picture tiles of the zones in view,
 -- each placed by its corners in world yards (OpenMapAPI.CanvasFromWorldPos), so the same tiles serve as on our own
--- maps. Shown with the Redraw map setting (Walk map), once the view is zoomed in far enough for the picture's detail
+-- maps. Shown with the Redraw textures setting (walkMap), once the view is zoomed in far enough for the picture's detail
 -- to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API version 2.
 -- Each picture reaches past its zone's map (400 yards, a city's 50), so the pictures of neighbours overlap: each fades
 -- out over that ramp (four masks per zone, RAMP_TEXTURE), and the smaller picture is drawn over the larger. Climb
@@ -200,8 +200,8 @@ function addon.RefreshOpenMapLayer()
 
     layer:SetFrameLevel((api.ArtTopLevel() or layer:GetFrameLevel()) + 1)
     layer:SetAlpha(fade)
-    local climb = addon.MapSettings("zoneMap").climbPaths
-    local climbOpacity = addon.MapSettings("zoneMap").climbPathsOpacity
+    local climb = addon.Settings().climbPaths
+    local climbOpacity = addon.Settings().climbPathsOpacity
     local index = 0
     for _, entry in ipairs(ZonesBySize()) do
         local mapID, zone = entry.mapID, entry.zone
@@ -255,7 +255,7 @@ function addon.RefreshOpenMapLayer()
     layer:Show()
 end
 
--- OpenMap's view moved or its map switched; Redraw map or the zone data changed (RefreshWalkMap).
+-- OpenMap's view moved or its map switched; Redraw textures or the zone data changed (RefreshWalkMap).
 local function Register()
     local api = OpenMap()
     if not api then return end

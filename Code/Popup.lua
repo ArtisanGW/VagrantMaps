@@ -9,7 +9,7 @@
 --   addon.Popup.Show({ text = "...", copyText = "https://...",
 --       buttons = { { text = "Reload", reload = true, beforeReload = function() end },
 --                   { text = "Close" } } })
--- A button without onClick closes the popup.
+-- A button without onClick closes the popup. textSize: the message's size in px (else the game font's).
 --
 -- On the controller UI, while it's open, the controller's bottom face button (A)
 -- clicks the first button and the right one (B) the last, through the popup's own
@@ -210,6 +210,10 @@ local function takeControllerButtons(firstButton, lastButton)
 end
 
 local function layoutPopup(options)
+    if options.textSize then
+        local fontPath, _, fontFlags = frame.text:GetFont()
+        frame.text:SetFont(fontPath, options.textSize, fontFlags)
+    end
     frame.text:SetText(options.text or "")
     -- Centered as the game's popups are; a list ("•" lines) reads better left-aligned.
     frame.text:SetJustifyH((options.text or ""):find("•", 1, true) and "LEFT" or "CENTER")
