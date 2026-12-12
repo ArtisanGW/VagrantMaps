@@ -1894,6 +1894,14 @@ do
     check(worldNames["WAR\nQUARTER"] and worldNames["WAR\nQUARTER"].fontSize == 28,
         "cities: on the world map the names bigger than on the zone map")
     WorldMapFrame:Hide()
+    WorldMapFrame.ScrollContainer.width = UIParent.width / 2
+    WorldMapFrame:Show()
+    WorldMapFrame:SetMapID(1455)  -- redrawn (in game: the map's OnCanvasSizeChanged when its window resizes)
+    WorldMapFrame:SetMapID(1458)
+    check(worldNames["WAR\nQUARTER"].fontSize == 14,
+        "cities: in a map window half the screen wide (the Gamepad UI's), the names half as big")
+    WorldMapFrame:Hide()
+    WorldMapFrame.ScrollContainer.width = UIParent.width
     harness.subZone = "Ruins of Lordaeron"
     stepMinimap(1)
     zoneLayer.scripts.OnUpdate(zoneLayer, 0.1)

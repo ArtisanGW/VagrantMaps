@@ -401,6 +401,7 @@ end
 -- Loads the world map (M) with a canvas childWidth wide, on the map harness.mapID.
 function harness.loadWorldMap(childWidth)
     local map = newMap(childWidth)
+    map.ScrollContainer.width = UIParent.width  -- the full-screen map
     WorldMapFrame = map
     map.ScrollContainer:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_WorldMap) do callback() end
