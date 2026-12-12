@@ -8,8 +8,11 @@
 -- that path. The Dungeons pack holds no zones: its dungeons (pack.dungeons, by the instance ID GetInstanceInfo
 -- gives) go to addon.dungeonInstances; each floor gets a pictures path per pack (floorPathField: the pack's Media
 -- folder plus "Floor<floorID>_"), the Dungeons pack's and the DungeonLooks pack's. A missing pack only leaves its
--- feature out.
+-- feature out. The battlegrounds' zones load only with Battlegrounds on (the setting reloads the packs).
 local _, addon = ...
+
+-- The battlegrounds' zone maps: Alterac Valley, Warsong Gulch, Arathi Basin.
+local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true }
 
 -- The packs' format this code reads (vagrantmaps_packs.FORMAT_VERSION): a pack of another format is skipped.
 -- Format 2: the insides' default looks in Caves, Buildings and Dungeons, the others in the looks packs.
@@ -44,6 +47,7 @@ local packStates = {}
 
 function addon.LoadPacks()
     local registry = VagrantMapsPacks or {}
+    local showBattlegrounds = addon.Settings().battlegrounds
     local zones = {}
     local instances = {}
     for _, info in ipairs(addon.PACKS) do
@@ -55,8 +59,9 @@ function addon.LoadPacks()
             packStates[info.name] = "loaded"
             for mapID, fields in pairs(pack.zones) do
                 local zone = zones[mapID]
-                if info.name == "Data" then
-                    zone = {}
+                if info.name == "Data" and (showBattlegrounds or not BATTLEGROUND_MAPS[mapID]) then
+                    -- A battleground keeps no fog of war: the game's own maps have none there.
+                    zone = { battleground = BATTLEGROUND_MAPS[mapID] }
                     zones[mapID] = zone
                 end
                 if zone then

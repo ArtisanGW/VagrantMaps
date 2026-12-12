@@ -150,6 +150,15 @@ local function buildMainPage(category, layout)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
         looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
+    addRow(category, { key = "battlegrounds", label = "Battlegrounds",
+        tooltip = "Paints the battleground maps:\n"
+            .. "• Warsong Gulch\n"
+            .. "• Arathi Basin\n"
+            .. "• Alterac Valley\n"
+            .. "Off, the game maps show there." }, function()
+        addon.LoadPacks()
+        refreshEveryMap()
+    end)
     addRow(category, { key = "fogOfWar", label = "Fog of war",
         tooltip = "Painted fog over the parts of the zone map and world map you have not discovered yet." },
         addon.RefreshWalkMap)
