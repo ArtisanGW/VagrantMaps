@@ -1099,6 +1099,8 @@ function zoneMapMixin:OnAdded(map)
     self.layer:SetClipsChildren(true)
     -- Hidden until RefreshAllData finds one of our zones: no following before the map is set.
     self.layer:Hide()
+    -- Our own frame hears it: the map's provider events write the map's own tables, which would taint it.
+    self.layer:SetScript("OnEvent", function() self:RefreshAllData() end)
     if not self.isWorldMap then self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end) end
     self.background = self.layer:CreateTexture(nil, "BACKGROUND")
     self.background:SetAllPoints(self.layer)
@@ -1138,17 +1140,13 @@ end
 
 -- A new area discovered while the zone map is open.
 function zoneMapMixin:OnShow()
-    self:RegisterEvent("MAP_EXPLORATION_UPDATED")
+    self.layer:RegisterEvent("MAP_EXPLORATION_UPDATED")
     self:ApplyDefaultZoom()
 end
 
 function zoneMapMixin:OnHide()
-    self:UnregisterEvent("MAP_EXPLORATION_UPDATED")
+    self.layer:UnregisterEvent("MAP_EXPLORATION_UPDATED")
     self.dungeonMapID = nil
-end
-
-function zoneMapMixin:OnEvent(event)
-    if event == "MAP_EXPLORATION_UPDATED" then self:RefreshAllData() end
 end
 
 -- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
