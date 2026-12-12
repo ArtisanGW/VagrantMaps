@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: Vagrant Maps
-## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins, dungeon insides and the battlegrounds. Works only with Vagrant Maps Data. Commands: /vmap.
+## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins, dungeon insides, the battlegrounds and the floors of Undercity and Ironforge. Works only with Vagrant Maps Data. Commands: /vmap.
 ## Author: Artisan
 ## Version: @project-version@
 ## SavedVariables: VagrantMapsDB
 ## Category: Map
 ## Dependencies: VagrantMaps_Data
-## OptionalDeps: VagrantMaps_Dungeons, VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Climb, VagrantMaps_CaveLooks, VagrantMaps_BuildingLooks, VagrantMaps_DungeonLooks, VagrantMaps_Wireframe, VagrantMaps_Trees
+## OptionalDeps: VagrantMaps_Dungeons, VagrantMaps_Caves, VagrantMaps_Buildings, VagrantMaps_Climb, VagrantMaps_CaveLooks, VagrantMaps_BuildingLooks, VagrantMaps_CityLooks, VagrantMaps_DungeonLooks, VagrantMaps_Wireframe, VagrantMaps_Trees
 ## IconTexture: Interface\AddOns\VagrantMaps\Code\Media\icon-64.png
 ## AddonCompartmentFunc: VagrantMaps_OnAddonCompartmentClick
 

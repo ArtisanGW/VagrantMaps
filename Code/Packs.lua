@@ -36,6 +36,7 @@ addon.PACKS = {
     { name = "Climb", bundle = "Data", pathField = "climbTilePath" },
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
+    { name = "CityLooks", bundle = "Extras", pathField = "cityLooksTilePath" },
     -- Its own download, not part of Extras: Extras counts as installed without it.
     { name = "DungeonLooks", bundle = "DungeonLooks", floorPathField = "looksTilePrefix" },
     { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },

@@ -21,11 +21,12 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Painted minimap and zone map (Shift+M), and the world map (M) as an experimental option
 - Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
+- Undercity and Ironforge: the floor you walk on, with its stairs and the quarters' names (City names, on by default); Undercity in three levels
 - Battlegrounds: Warsong Gulch, Arathi Basin and Alterac Valley, painted too (checkbox, on by default)
 - Dungeon and raid pins, cooking fires, cave entrances
 - Cave and building insides, with building floors, and a smooth entry from outdoors to indoors
 - Climb paths
-- More looks for the insides of caves and buildings (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))
+- More looks for the insides of caves and buildings, and for the cities (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))
 - Trees: green by default, or in their own colors with Colored Trees (needs Extras)
 - Wireframe map of the ground you can walk on, Diablo 2 style, baby! (needs Extras)
 

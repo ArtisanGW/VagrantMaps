@@ -179,6 +179,22 @@ local DUNGEON_LOOKS = {
       surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
 }
 addon.DUNGEON_LOOKS = DUNGEON_LOOKS
+-- The underground cities' levels (Undercity, Ironforge: zone.cityFloors, DevTools city_floors.py) in the dungeon
+-- looks, one per City looks step (setting cityLook): cutaway in the Data pack (the zone's own picture), the others
+-- in City Looks (Vagrant Maps Extras); surround: the color around the city.
+local CITY_LOOKS = {}
+for _, look in ipairs(DUNGEON_LOOKS) do
+    CITY_LOOKS[#CITY_LOOKS + 1] = { file = look.file, name = look.name, default = look.default,
+        pack = look.default and "Data" or "CityLooks", pathField = look.default and "tilePath" or "cityLooksTilePath",
+        surround = look.surround }
+end
+addon.CITY_LOOKS = CITY_LOOKS
+-- The city names on the zone map (City names): paper with a dark outline and an ink shadow, readable over any
+-- part of the picture, a word a line; a surface level's name smaller. Bigger on the world map (M), which shows the
+-- city far larger than the zone map (Shift+M).
+local CITY_NAME_SIZES = { zoneMap = { 10, 9 }, worldMap = { 28, 24 } }
+local CITY_NAME_INK = { 83 / 255, 33 / 255, 0 }
+local CITY_NAME_PAPER = { 251 / 255, 240 / 255, 208 / 255 }
 
 -- The look a setting (settingKey, a look's file name) shows: the chosen one while its pack is installed, else
 -- the default one, else nil (no pack holds a look of it: nothing is drawn). The saved choice is kept, so it comes
@@ -211,6 +227,8 @@ local caveExits = {}
 local climbTiles = {}
 local minimapPins = {}
 local shownZoneID
+-- The underground city's level and look the minimap shows (ChooseCityPicture), nil elsewhere.
+local shownCityKey
 -- True while the minimap is square, false while round, nil before the mask has a shape (ApplyMinimapShape).
 local minimapSquare
 local zoneMapProvider
@@ -382,11 +400,13 @@ local function ShowTile(tile, path, tileRow, tileColumn, flatTiles)
 end
 
 -- A tile of the painted picture: with Colored trees on, the Colored Trees pack's tile where it has one
--- (zone.treeTiles), else the Data pack's.
+-- (zone.treeTiles); an underground city's, its level and look's (ChooseCityPicture); else the Data pack's.
 local function ShowPaintedTile(tile, zone, tileRow, tileColumn)
     local key = tileRow .. "_" .. tileColumn
     if zone.treeTiles and zone.treeTiles[key] and addon.Settings().coloredTrees then
         tile:SetTexture(zone.treeTilePath .. "trees_" .. key)
+    elseif zone.cityTilePath then
+        ShowTile(tile, zone.cityTilePath, tileRow, tileColumn, zone.cityFlatTiles)
     else
         ShowTile(tile, zone.tilePath, tileRow, tileColumn, zone.flatTiles)
     end
@@ -454,7 +474,8 @@ end
 -- What the player is inside, its picture's path (from the look's pack: its pathField) in a look (caveLook: one of
 -- CAVE_VIEW_LOOKS or CAVE_LOOKS, buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK; nil: no picture
 -- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first, then a
--- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown.
+-- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown. Outside a building in an
+-- underground city, the city's floor is looked for (zone.cityBuilding, ChooseCityPicture).
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
     if cave then
@@ -463,10 +484,36 @@ local function InsideOf(zone, column, row, caveLook, buildingLook)
         return cave, zone[caveLook.pathField] .. "cave" .. cave.index .. "_" .. caveLook.file, caveLook.rock
     end
     local building = InsideAt(zone, "buildingInsides", column, row)
-    local floor = addon.BuildingFloor(zone, building, column, row)
+    local floor = addon.BuildingFloor(zone, building or (column and zone.cityBuilding), column, row)
     if not (building and buildingLook) then return nil end
     return building, zone[buildingLook.pathField] .. "building" .. building.index .. "_" .. (floor or "ground") .. "_"
         .. buildingLook.file, buildingLook.surround
+end
+
+-- An underground city's picture (zone.cityFloors): the level the player is on in the City looks' look. The level
+-- the game's subzone text names (the Ruins of Lordaeron, up the lifts), else the floor they stand on
+-- (FlightFloor.lua, Building floors on: zone.cityBuilding), else the lowest; away from the city (column nil) the
+-- lowest. Sets the zone's city tile path, flat tiles, surround color and shown level; returns a key of the
+-- level and look, so each map redraws when it changes.
+local function ChooseCityPicture(zone, column, row)
+    local floors = zone.cityFloors
+    local level = floors[1]
+    if column then
+        level = floors[addon.BuildingFloor(zone, zone.cityBuilding, column, row) or 1] or level
+        local subZone = GetSubZoneText()
+        for _, other in ipairs(floors) do
+            if other.subZone == subZone then level = other end
+        end
+    end
+    local look = ZoneLook(zone, CITY_LOOKS, "cityLook")
+    if level == floors[1] and look.file == "cutaway" then
+        zone.cityTilePath, zone.cityFlatTiles = zone.tilePath, zone.flatTiles
+    else
+        zone.cityTilePath = zone[look.pathField] .. "city" .. level.level .. "_" .. look.file .. "_"
+        zone.cityFlatTiles = level.flatTiles[look.file]
+    end
+    zone.surround, zone.cityLevel = look.surround, level
+    return level.level .. "_" .. look.file
 end
 
 -- Lays the picture of what the player is inside (inside: from InsideOf, or nil for none) on a map: the
@@ -857,6 +904,8 @@ local function Follow(_, elapsed)
         return
     end
     if shownZoneID ~= mapID then insideMinimap.inside, insideMinimap.fade = nil, 0 end
+    local cityKey = zone.cityFloors and ChooseCityPicture(zone, column, row)
+    if cityKey ~= shownCityKey then shownZoneID, shownCityKey = nil, cityKey end
     ShowZoneTiles(zone, mapID)
     view:Show()
     local minimapYards = MinimapYards()
@@ -1068,6 +1117,7 @@ function zoneMapMixin:OnAdded(map)
     end
     self.tiles = {}
     self.climbTiles = {}
+    self.cityNames = {}
     -- One per piece of discovered art: its mask, and the copies of our tiles under it.
     self.exploredPieces = {}
     self.pins = {}
@@ -1295,6 +1345,7 @@ function zoneMapMixin:RefreshAllData()
         for _, tile in ipairs(slot.climbTiles) do tile:Hide() end
     end
     for _, pin in ipairs(self.pins) do pin:Hide() end
+    for _, label in ipairs(self.cityNames) do label:Hide() end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
@@ -1307,7 +1358,9 @@ function zoneMapMixin:RefreshAllData()
         self:ShowDungeon(dungeon, mapWidth, mapHeight)
         return
     end
-    self.background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
+    self.cityKey = zone.cityFloors and ChooseCityPicture(zone, PlayerCell(zone, map:GetMapID()))
+    local background = zone.surround or BACKGROUND
+    self.background:SetColorTexture(background.red, background.green, background.blue)
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local tileWidth, tileHeight = zone.tileSize * cellWidth * mapWidth, zone.tileSize * cellHeight * mapHeight
     local places = {}
@@ -1341,6 +1394,7 @@ function zoneMapMixin:RefreshAllData()
     end
     PlacePins(self.pins, self.layer, zone, left * mapWidth, top * mapHeight, cellWidth * mapWidth,
         cellHeight * mapHeight)
+    self:ShowCityNames(zone)
     self.inside.inside, self.inside.fade = nil, 0
     self:PlaceInside()
     ApplyGrain(self.grain, self.layer)
@@ -1371,8 +1425,9 @@ function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
     self.background:SetColorTexture(surround.red, surround.green, surround.blue)
     self.dungeon = { zone = zone, left = left, top = top, scale = scale }
     -- A new floor shows whole: the map may still be zoomed in where the player was outside. After self.dungeon
-    -- is set: the zone map's ResetZoom hook (ApplyDefaultZoom) would zoom in on the player outside again.
-    if self.shownFloor ~= zone.dungeonFloor then
+    -- is set: the zone map's ResetZoom hook (ApplyDefaultZoom) would zoom in on the player outside again. Not the
+    -- world map's: its zoom written from our code would taint it (see AddZoomLevels).
+    if self.shownFloor ~= zone.dungeonFloor and not self.isWorldMap then
         self:GetMap().ScrollContainer:ResetZoom()
         self.shownFloor = zone.dungeonFloor
     end
@@ -1445,6 +1500,9 @@ function zoneMapMixin:FollowPlayer(elapsed)
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
     if not zone then return end
+    if zone.cityFloors and ChooseCityPicture(zone, PlayerCell(zone, map:GetMapID())) ~= self.cityKey then
+        self:RefreshAllData()
+    end
     local playerX, playerY = PlayerOnZoneMap(zone, map:GetMapID())
     if not playerX or (playerX == self.followedX and playerY == self.followedY) then return end
     self.followedX, self.followedY = playerX, playerY
@@ -1464,6 +1522,50 @@ function zoneMapMixin:ShowZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
 
+-- The names of an underground city's parts over its picture (City names; zone.cityNames): those of the level
+-- shown, a surface level's (one the subzone text picks) its own, the city's levels the quarters'. Kept at their
+-- size on screen whatever the zoom.
+function zoneMapMixin:ShowCityNames(zone)
+    if not (zone.cityNames and zone.cityLevel and addon.Settings().cityNames) then return end
+    local surfaceLevel = zone.cityLevel.subZone and zone.cityLevel.level
+    local sizes = self.isWorldMap and CITY_NAME_SIZES.worldMap or CITY_NAME_SIZES.zoneMap
+    local index = 0
+    for _, name in ipairs(zone.cityNames) do
+        if name.level == surfaceLevel then
+            index = index + 1
+            local label = self.cityNames[index]
+            if not label then
+                label = self.layer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                label:SetTextColor(CITY_NAME_PAPER[1], CITY_NAME_PAPER[2], CITY_NAME_PAPER[3])
+                label:SetShadowColor(CITY_NAME_INK[1], CITY_NAME_INK[2], CITY_NAME_INK[3], 1)
+                label:SetShadowOffset(1, -1)
+                self.cityNames[index] = label
+            end
+            label:SetFont(GameFontNormal:GetFont(), name.small and sizes[2] or sizes[1], "OUTLINE")
+            label:SetText((name.name:upper():gsub(" ", "\n")))
+            label.zone, label.spot = zone, name
+            label:Show()
+        end
+    end
+    self:PlaceCityNames()
+end
+
+function zoneMapMixin:PlaceCityNames()
+    local map = self:GetMap()
+    local mapWidth, mapHeight = map:GetCanvas():GetSize()
+    local scale = 1 / map:GetCanvasScale()
+    for _, label in ipairs(self.cityNames) do
+        if label:IsShown() then
+            local left, top, cellWidth, cellHeight = PictureOnMap(label.zone)
+            label:SetScale(scale)
+            label:ClearAllPoints()
+            label:SetPoint("CENTER", self.layer, "TOPLEFT", (left + label.spot.column * cellWidth) * mapWidth / scale,
+                -(top + label.spot.row * cellHeight) * mapHeight / scale)
+        end
+    end
+end
+
+function zoneMapMixin:OnCanvasScaleChanged() self:PlaceCityNames() end
 function zoneMapMixin:OnMapChanged() self:RefreshAllData() end
 function zoneMapMixin:OnCanvasSizeChanged() self:RefreshAllData() end
 
@@ -1479,12 +1581,12 @@ zoneMapProvider = CreateFromMixins(zoneMapMixin)
 local worldMapProvider = CreateFromMixins(zoneMapMixin)
 worldMapProvider.isWorldMap = true
 
--- Post-hook on the map's own zoom levels: more wheel steps on our zones.
+-- Post-hook on the zone map's own zoom levels: more wheel steps on our zones. Not on the world map (M): the
+-- levels are tables our code makes, and the game's own world map code reads them while it opens, closes and
+-- moves the controller focus; that taints it, and closing it then blocks SetPreferredGamepadInteractTarget
+-- (taint log, 2026-12-12). The world map keeps the game's zoom steps.
 local function AddZoomLevels(scroll)
-    local settings = addon.Settings()
-    if not Zones()[scroll.mapID] then return end
-    local onWorldMap = WorldMapFrame and scroll == WorldMapFrame.ScrollContainer
-    if not ((onWorldMap and settings.worldMap) or (not onWorldMap and settings.walkMapOnZoneMap)) then return end
+    if not (Zones()[scroll.mapID] and addon.Settings().walkMapOnZoneMap) then return end
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
@@ -1509,11 +1611,9 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The world map (M): loads on demand too; its zoom levels and fog work as the zone map's.
+-- The world map (M): loads on demand too; its fog works as the zone map's, its zoom levels stay the game's.
 EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     WorldMapFrame:AddDataProvider(worldMapProvider)
-    hooksecurefunc(WorldMapFrame.ScrollContainer, "CreateZoomLevels", AddZoomLevels)
-    if WorldMapFrame.ScrollContainer.zoomLevels then AddZoomLevels(WorldMapFrame.ScrollContainer) end
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
@@ -1530,10 +1630,6 @@ function addon.RefreshWalkMap()
         zoneMapProvider:RefreshAllData()
         zoneMapProvider:ApplyDefaultZoom()
     end
-    if worldMapProvider:GetMap() then
-        local scroll = worldMapProvider:GetMap().ScrollContainer
-        if scroll.mapID then scroll:OnCanvasSizeChanged() end
-        worldMapProvider:RefreshAllData()
-    end
+    if worldMapProvider:GetMap() then worldMapProvider:RefreshAllData() end
     addon.RefreshOpenMapLayer()
 end

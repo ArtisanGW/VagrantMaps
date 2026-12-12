@@ -22,12 +22,16 @@ local DEFAULTS = {
     walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
     -- Battlegrounds: on, Warsong Gulch, Arathi Basin and Alterac Valley painted too.
     battlegrounds = true,
-    fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
+    fogOfWar = true, dungeonPins = true,
+    -- City names: on, the quarters' names over Undercity and Ironforge on the zone map, as the game map has them.
+    cityNames = true,
+    zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
     -- iconStyle 1: Game, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
-    -- The insides' looks (caveInsideLook, buildingInsideLook, dungeonInsideLook, zoneMapCaveLook) are saved once
-    -- picked, by file name; their defaults are in WalkMap.lua's look lists.
+    -- The insides' looks (caveInsideLook, buildingInsideLook, dungeonInsideLook, zoneMapCaveLook) and the
+    -- underground cities' (cityLook) are saved once picked, by file name; their defaults are in WalkMap.lua's
+    -- look lists.
     -- Smooth entry: off, the minimap fades through the cave's rock or the building's surround color.
     seamlessTransition = false,
     -- Tunnels: off, a city's tunnel (Orgrimmar's gate) shows its inside only where the game counts it as indoors.

@@ -1154,8 +1154,8 @@ do
     for _, frame in ipairs(harness.frames) do
         if frame.parent == worldMap.canvas and frame.textures[1] then worldLayer = frame end
     end
-    check(worldLayer and worldLayer.shown and not worldLayer.scripts.OnUpdate and #worldScroll.zoomLevels > 2,
-        "show on: the world map painted, with the extra wheel steps")
+    check(worldLayer and worldLayer.shown and not worldLayer.scripts.OnUpdate and #worldScroll.zoomLevels == 2,
+        "show on: the world map painted, the game's own wheel steps (ours would taint it)")
     VagrantMapsDB.worldMap = false
     harness.addon.RefreshWalkMap()
     check(not worldLayer.shown and #worldScroll.zoomLevels == 2 and walkOverlay.shown and zoneLayer.shown,
@@ -1427,7 +1427,7 @@ do
         if info.bundle then table.insert(bundleFolders[info.bundle], info.name) end
     end
     check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
-        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,Trees,Wireframe"
+        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,CityLooks,Trees,Wireframe"
         and table.concat(bundleFolders.DungeonLooks, ",") == "DungeonLooks"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
         and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
@@ -1457,8 +1457,8 @@ do
     fullPacks.Trees = { formatVersion = addon.DATA_FORMAT, mediaPath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\", zones = {} }
     registerSettingsAgain(fullPacks)
     check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, "
-        .. "Looks, Colored trees, Building looks, Cave looks, "
-        .. "Maps, Battlegrounds, Fog of war, Map grain, OpenMap",
+        .. "Looks, Colored trees, Building looks, Cave looks, City looks, "
+        .. "Maps, Battlegrounds, Fog of war, City names, Map grain, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
         and pageLabels("Pins and paths") == "Dungeons and raids, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
@@ -1847,6 +1847,72 @@ do
     check(settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == true and settings.worldMap == false,
         "migration: once only, the Show on switches stay as set")
     VagrantMapsDB = savedSettings
+end
+
+-- Underground cities: Undercity's lowest level in the Cutaway look by default; up the lifts (the subzone Ruins of
+-- Lordaeron) its ruins level; another City looks pick from City Looks. The zone map writes the quarters' names
+-- (City names, on by default), the ruins level only its own; Ironforge's Commons at its hand-set spot.
+do
+    local function shownFiles(part)
+        local count = 0
+        for _, frame in ipairs(harness.frames) do
+            for _, texture in ipairs(frame.textures) do
+                local file = rawget(texture, "texture")
+                if texture.shown and file and file:find(part, 1, true) then count = count + 1 end
+            end
+        end
+        return count
+    end
+    local function shownNames()
+        local names = {}
+        for _, label in ipairs(zoneLayer.fontStrings) do
+            if label.shown and label.text then names[label.text] = label end
+        end
+        return names
+    end
+    local before = { harness.mapID, harness.mapPosition, harness.worldPosition, harness.indoors, zoneScroll.mapID }
+    harness.mapID, harness.mapPosition, harness.worldPosition = 1458, { 0.5236, 0.2383 }, { 1725.4, 370.9, 0, 0 }
+    harness.indoors = true
+    stepMinimap(1)
+    check(shownFiles("VagrantMaps_Data\\Media\\Zone1458_") > 0 and shownFiles("Zone1458_city") == 0,
+        "cities: Undercity, the lowest level in the Cutaway look")
+    zoneMap:SetMapID(1458)
+    local names = shownNames()
+    check(VagrantMapsDB.cityNames == true and names["WAR\nQUARTER"] and names["SEWERS"] and names["WAR\nQUARTER"].fontSize == 10
+        and not names["RUINS\nOF\nLORDAERON"], "cities: City names on by default, the quarters' names on the zone map")
+    WorldMapFrame:Show()
+    WorldMapFrame:SetMapID(1458)
+    local worldNames = {}
+    for _, frame in ipairs(harness.frames) do
+        if frame.parent == WorldMapFrame.canvas then
+            for _, label in ipairs(frame.fontStrings) do
+                if label.shown and label.text then worldNames[label.text] = label end
+            end
+        end
+    end
+    check(worldNames["WAR\nQUARTER"] and worldNames["WAR\nQUARTER"].fontSize == 28,
+        "cities: on the world map the names bigger than on the zone map")
+    WorldMapFrame:Hide()
+    harness.subZone = "Ruins of Lordaeron"
+    stepMinimap(1)
+    zoneLayer.scripts.OnUpdate(zoneLayer, 0.1)
+    names = shownNames()
+    check(shownFiles("VagrantMaps_Data\\Media\\Zone1458_cityruins_cutaway_") > 0 and names["RUINS\nOF\nLORDAERON"]
+        and names["RUINS\nOF\nLORDAERON"].fontSize == 9 and not names["WAR\nQUARTER"],
+        "cities: up the lifts, the ruins level and only its name, smaller")
+    VagrantMapsDB.cityLook = "plan"
+    stepMinimap(1)
+    check(shownFiles("VagrantMaps_CityLooks\\Media\\Zone1458_cityruins_plan_") > 0, "cities: Parchment plan picked, from City Looks")
+    VagrantMapsDB.cityNames = false
+    harness.addon.RefreshWalkMap()
+    check(next(shownNames()) == nil, "cities: City names off, no names")
+    VagrantMapsDB.cityNames, VagrantMapsDB.cityLook, harness.subZone = true, nil, nil
+    harness.mapID, harness.mapPosition, harness.worldPosition = 1455, { 0.5, 0.5 }, { -4900, -960, 0, 0 }
+    zoneMap:SetMapID(1455)
+    check(shownNames()["THE\nCOMMONS"] and shownNames()["THE\nGREAT\nFORGE"], "cities: Ironforge, The Commons named too")
+    harness.mapID, harness.mapPosition, harness.worldPosition, harness.indoors = before[1], before[2], before[3], before[4]
+    zoneMap:SetMapID(before[5])
+    stepMinimap(1)
 end
 
 if failures > 0 then

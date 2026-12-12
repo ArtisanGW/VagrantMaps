@@ -304,6 +304,7 @@ C_Map = {
     -- The world map each zone map lies on (the game's UiMapAssignment MapID): 1 Kalimdor but the listed ones.
     GetWorldPosFromMapPos = function(mapID) return harness.zoneWorldMaps[mapID] or 1 end,
 }
+GameFontNormal = newRegion()
 CreateVector2D = function(x, y) return { x = x, y = y } end
 harness.zoneWorldMaps = { [2521] = 2991, [2665] = 2991 }
 for _, easternMapID in ipairs({ 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430,
@@ -376,6 +377,7 @@ local function newMap(childWidth)
         self.dataProvider:OnMapChanged()
     end
     function map:GetGlobalAlpha() return 1 end
+    function map:GetCanvasScale() return scroll.scale or 1 end
     return map
 end
 
@@ -479,7 +481,7 @@ function CreateSettingsListSectionHeaderInitializer(label) return { kind = "head
 
 -- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
 harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
-harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Climb", "CaveLooks", "BuildingLooks", "DungeonLooks",
+harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Climb", "CaveLooks", "BuildingLooks", "CityLooks", "DungeonLooks",
     "Wireframe" }
 
 -- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
