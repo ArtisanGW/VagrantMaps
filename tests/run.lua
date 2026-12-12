@@ -1086,10 +1086,10 @@ harness.addon.RefreshWalkMap()
 
 -- A new area discovered while the map is open: drawn at once.
 zoneMap.dataProvider:OnShow()
-check(zoneMap.dataProvider.events.MAP_EXPLORATION_UPDATED,
-    "fog of war: listens for new discoveries while the zone map shows")
+check(zoneMap.dataProvider.layer.events.MAP_EXPLORATION_UPDATED and not zoneMap.events.MAP_EXPLORATION_UPDATED,
+    "fog of war: listens for new discoveries while the zone map shows, on our own frame, not the map's")
 harness.explored = nil
-zoneMap.dataProvider:OnEvent("MAP_EXPLORATION_UPDATED")
+zoneMap.dataProvider.layer.onEvent(zoneMap.dataProvider.layer, "MAP_EXPLORATION_UPDATED")
 plainTiles, maskedTiles = zoneMapTiles()
 check(#plainTiles == 117 and #maskedTiles == 0 and zoneMapFog().shown, "fog of war: nothing discovered, all fog")
 
@@ -1101,7 +1101,7 @@ harness.mapRects = { [1413] = { 0.2, 0.6, 0.2, 0.6 }, [1411] = { 0.4, 0.6, 0.28,
 harness.mapChildren = { [1414] = { { mapID = 1413 }, { mapID = 1411 }, { mapID = 1412 } } }
 harness.explored = { [1411] = { { offsetX = 0, offsetY = 0, textureWidth = 256, textureHeight = 256, fileDataIDs = { 21 } } },
     [1412] = { { offsetX = 0, offsetY = 0, textureWidth = 256, textureHeight = 256, fileDataIDs = { 22 } } } }
-zoneMap.dataProvider:OnEvent("MAP_EXPLORATION_UPDATED")
+zoneMap.dataProvider.layer.onEvent(zoneMap.dataProvider.layer, "MAP_EXPLORATION_UPDATED")
 plainTiles, maskedTiles = zoneMapTiles()
 local neighbourMask = maskedTiles[1] and maskedTiles[1].masks[1]
 check(#maskedTiles > 0 and neighbourMask.texture == 21 and math.abs(neighbourMask.points[1][4] - 501) < 1e-6
