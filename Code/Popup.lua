@@ -165,7 +165,9 @@ end
 -- The active controller's icon for a button key (an atlas), or nil.
 local function controllerIconAtlas(key)
     local iconUtility = _G.InputIconTextureSetUtility
-    if type(iconUtility) ~= "table" or type(iconUtility.GetNormalActiveInputIconButtonTexture) ~= "function" then return nil end
+    if type(iconUtility) ~= "table" or type(iconUtility.GetNormalActiveInputIconButtonTexture) ~= "function" then
+        return nil
+    end
     local succeeded, atlas = pcall(iconUtility.GetNormalActiveInputIconButtonTexture, key)
     return succeeded and type(atlas) == "string" and atlas or nil
 end
@@ -246,7 +248,8 @@ local function layoutPopup(options)
     end
     local hintHeight = takeControllerButtons(shownButtons[1], shownButtons[#shownButtons])
     for index, button in ipairs(shownButtons) do
-        button:SetPoint("BOTTOMLEFT", frame, "BOTTOM", -rowWidth / 2 + (index - 1) * (Popup.BUTTON_WIDTH + gap), 16 + hintHeight)
+        button:SetPoint("BOTTOMLEFT", frame, "BOTTOM", -rowWidth / 2 + (index - 1) * (Popup.BUTTON_WIDTH + gap),
+            16 + hintHeight)
     end
     frame:SetHeight(height + Popup.BUTTON_HEIGHT + 16 + hintHeight)
 end

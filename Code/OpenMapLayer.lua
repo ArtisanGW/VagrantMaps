@@ -1,8 +1,9 @@
 -- The painted map over OpenMap's stitched world map (OpenMap, a map addon: its public OpenMapAPI, docs/api.md
 -- there). A layer on the world map's canvas, above OpenMap's art, holds the picture tiles of the zones in view,
 -- each placed by its corners in world yards (OpenMapAPI.CanvasFromWorldPos), so the same tiles serve as on our own
--- maps. Shown with the Show on world map setting (worldMap), once the view is zoomed in far enough for the picture's detail
--- to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API version 2.
+-- maps. Shown with the Show on world map setting (worldMap), once the view is zoomed in far enough for the
+-- picture's detail to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API
+-- version 2.
 -- Each picture reaches past its zone's map (400 yards, a city's 50), so the pictures of neighbours overlap: each fades
 -- out over that ramp (four masks per zone, RAMP_TEXTURE), and the smaller picture is drawn over the larger. Climb
 -- paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn here.
@@ -103,7 +104,8 @@ local function PlaceMasks(masks, zone, ramp, x, y, width, height)
     local down = zone.height / math.max(ramp.top, 1)
     masks.left:SetTexCoord(0, zone.width / math.max(ramp.left, 1), 0, 1)
     masks.right:SetTexCoord(zone.width / math.max(ramp.right, 1), 0, 0, 1)
-    -- Vertical ramps: the file's left-to-right runs down the picture (the corners: upper left, lower left, upper right, lower right).
+    -- Vertical ramps: the file's left-to-right runs down the picture (the corners: upper left, lower left, upper
+    -- right, lower right).
     masks.top:SetTexCoord(0, 0, down, 0, 0, 1, down, 1)
     local up = zone.height / math.max(ramp.bottom, 1)
     masks.bottom:SetTexCoord(up, 0, 0, 0, up, 1, 0, 1)
@@ -209,14 +211,16 @@ function addon.RefreshOpenMapLayer()
         local left, upper, cellWidth, cellHeight
         if continent then left, upper, cellWidth, cellHeight = PictureOnCanvas(api, zone, continent) end
         if left then
-            local tileWidth, tileHeight = zone.tileSize * cellWidth * canvasWidth, zone.tileSize * cellHeight * canvasHeight
+            local tileWidth = zone.tileSize * cellWidth * canvasWidth
+            local tileHeight = zone.tileSize * cellHeight * canvasHeight
             local ramp, masks = Ramps(zone), MasksOf(mapID)
             PlaceMasks(masks, zone, ramp, left * canvasWidth, upper * canvasHeight,
                 zone.width * cellWidth * canvasWidth, zone.height * cellHeight * canvasHeight)
             for tileRow = 0, zone.tileRows - 1 do
                 for tileColumn = 0, zone.tileColumns - 1 do
                     local key = tileRow .. "_" .. tileColumn
-                    local x, y = (left * canvasWidth) + tileColumn * tileWidth, upper * canvasHeight + tileRow * tileHeight
+                    local x = left * canvasWidth + tileColumn * tileWidth
+                    local y = upper * canvasHeight + tileRow * tileHeight
                     if not (zone.flatTiles and zone.flatTiles[key]) and x < viewRight and x + tileWidth > viewLeft
                         and y < viewBottom and y + tileHeight > viewTop then
                         index = index + 1

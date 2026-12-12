@@ -176,7 +176,8 @@ end
 function VagrantMaps_ZoomWireframeMap(steps)
     if not (wireframeMap and wireframeMap:IsShown()) then return end
     local settings = addon.Settings()
-    settings.wireframeMapYards = math.max(MIN_YARDS, math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
+    settings.wireframeMapYards = math.max(MIN_YARDS,
+        math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
 end
 
 -- Once: Alt + mouse wheel on the zoom keys, each only if the game has nothing on it and the player

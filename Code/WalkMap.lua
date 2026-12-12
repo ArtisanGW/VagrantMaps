@@ -234,7 +234,8 @@ local minimapSquare
 local zoneMapProvider
 -- The game's own ground setting, read before we first hide it; nil while the game draws it as it chose.
 local groundBefore
-local CAN_HIDE_GROUND = C_Minimap ~= nil and C_Minimap.SetDrawGroundTextures ~= nil and C_Minimap.GetDrawGroundTextures ~= nil
+local CAN_HIDE_GROUND = C_Minimap ~= nil and C_Minimap.SetDrawGroundTextures ~= nil
+    and C_Minimap.GetDrawGroundTextures ~= nil
 
 local function Zones()
     return addon.walkMapZones or {}
@@ -273,7 +274,8 @@ local function PlayerWorld(zone, mapID)
         return nil
     end
     local region = zone.region
-    return region.maxX - position.y * (region.maxX - region.minX), region.maxY - position.x * (region.maxY - region.minY)
+    return region.maxX - position.y * (region.maxX - region.minX),
+        region.maxY - position.x * (region.maxY - region.minY)
 end
 
 -- The player's spot on the zone's map (0-1, past it when they are off the map), or nil: the game's, else
@@ -417,7 +419,8 @@ end
 local entered = {}
 
 local function OverFloor(inside, column, row)
-    return column >= inside.floorLeft and column <= inside.floorRight and row >= inside.floorTop and row <= inside.floorBottom
+    return column >= inside.floorLeft and column <= inside.floorRight
+        and row >= inside.floorTop and row <= inside.floorBottom
 end
 
 -- Squared cells from (column, row) to the cave's nearest exit, or to the floor box's middle when it
@@ -447,12 +450,14 @@ local function InsideAt(zone, listName, column, row)
     local tunnels = addon.Settings().tunnelViews
     local subZone = GetSubZoneText()
     local kept = entered[listName]
-    if kept and kept.zone == zone and (indoors or ((tunnels or kept.inside.subZone == subZone) and kept.inside.passage)) and OverFloor(kept.inside, column, row) then
+    if kept and kept.zone == zone and (indoors or ((tunnels or kept.inside.subZone == subZone) and kept.inside.passage))
+        and OverFloor(kept.inside, column, row) then
         return kept.inside
     end
     local found, foundDistance
     for _, inside in ipairs(list) do
-        if (indoors or ((tunnels or inside.subZone == subZone) and inside.passage)) and OverFloor(inside, column, row) then
+        if (indoors or ((tunnels or inside.subZone == subZone) and inside.passage))
+            and OverFloor(inside, column, row) then
             local distance = InsideDistance(inside, column, row)
             if not found or distance < foundDistance then found, foundDistance = inside, distance end
         end
@@ -473,8 +478,8 @@ end
 
 -- What the player is inside, its picture's path (from the look's pack: its pathField) in a look (caveLook: one of
 -- CAVE_VIEW_LOOKS or CAVE_LOOKS, buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK; nil: no picture
--- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first, then a
--- building: the floor they stand on (FlightFloor.lua), the ground floor while unknown. Outside a building in an
+-- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first,
+-- then a building: the floor they stand on (FlightFloor.lua), the ground floor while unknown. Outside a building in an
 -- underground city, the city's floor is looked for (zone.cityBuilding, ChooseCityPicture).
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
@@ -557,8 +562,8 @@ local function ZoneMapID(zone)
     end
 end
 
--- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeons and raids): one texture per spot from the pins list
--- (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
+-- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeons and raids): one texture per spot from the
+-- pins list (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
 -- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
 -- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
 local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
@@ -583,7 +588,8 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     end
     if settings.cookingFirePins then
         for _, fire in ipairs(addon.CookingFireSpots(zone, ZoneMapID(zone))) do
-            spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES[fire.kind], cells = fireCells }
+            spots[#spots + 1] = { row = fire.row, column = fire.column, texture = PIN_TEXTURES[fire.kind],
+                cells = fireCells }
         end
     end
     if settings.dungeonPins then
@@ -671,10 +677,13 @@ local function PreloadZonesAtPlayer()
     local settings = addon.Settings()
     local zoneIDs = {}
     for mapID, zone in pairs(Zones()) do
-        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NeighborYards(true) then zoneIDs[#zoneIDs + 1] = mapID end
+        if ZoneWorldMap(mapID) == worldMap and PictureDepth(zone, worldX, worldY) >= -NeighborYards(true) then
+            zoneIDs[#zoneIDs + 1] = mapID
+        end
     end
     table.sort(zoneIDs)
-    local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "") .. (settings.fogOfWar and " fog" or "")
+    local wanted = table.concat(zoneIDs, ",") .. (settings.coloredTrees and " trees" or "")
+        .. (settings.fogOfWar and " fog" or "")
     if wanted == preloadedZones then return end
     preloadedZones = wanted
     local index = 0
@@ -843,14 +852,15 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
                             neighborTiles[index] = tile
                         end
                         -- The same file again is not set again (the picture's settings are part of what it shows).
-                        local source = mapID .. "_" .. tileRow .. "_" .. tileColumn .. (settings.coloredTrees and "t" or "")
+                        local source = mapID .. "_" .. tileRow .. "_" .. tileColumn
+                            .. (settings.coloredTrees and "t" or "")
                         if tile.source ~= source then
                             tile.source = source
                             ShowPaintedTile(tile, neighbor, tileRow, tileColumn)
                         end
                         if turn ~= 0 then
-                            TurnAroundPlayer(tile, left + neighbor.tileSize / 2, top + neighbor.tileSize / 2, column, row,
-                                pixelsPerCell, turn, 0)
+                            TurnAroundPlayer(tile, left + neighbor.tileSize / 2, top + neighbor.tileSize / 2,
+                                column, row, pixelsPerCell, turn, 0)
                         else
                             tile:ClearAllPoints()
                             tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", left * pixelsPerCell, -top * pixelsPerCell)
@@ -966,9 +976,9 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     SetUnderGameMinimap(CAN_HIDE_GROUND)
-    -- Smooth entry (seamlessTransition): the outdoors stays under the inside view, which fades in over it (the views are
-    -- see-through at their edges, a building's all around the building, so the outdoors shows around them); no dip
-    -- through the inside's color.
+    -- Smooth entry (seamlessTransition): the outdoors stays under the inside view, which fades in over it (the
+    -- views are see-through at their edges, a building's all around the building, so the outdoors shows around
+    -- them); no dip through the inside's color.
     local seamless = addon.Settings().seamlessTransition
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     if seamless then outdoorFade, caveFade = 0, inCave end
@@ -981,7 +991,8 @@ local function Follow(_, elapsed)
     -- the inside view covers do, the ones on the outdoors around it stay as they are.
     local minimapSettings = addon.Settings()
     local icons = PIN_ICONS[minimapSettings.iconStyle]
-    local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth() / OutdoorMinimapYards()
+    local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth()
+        / OutdoorMinimapYards()
     for _, pin in ipairs(minimapPins) do
         if seamless and not InsideCovers(shownInside, pin.spotColumn, pin.spotRow) then
             pin:SetAlpha(1)
@@ -992,7 +1003,9 @@ local function Follow(_, elapsed)
             pin:SetAlpha(1 - inCave)
         end
     end
-    for _, climbTile in ipairs(climbTiles) do climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade)) end
+    for _, climbTile in ipairs(climbTiles) do
+        climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade))
+    end
     -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
     -- cave pins outdoors (the minimap zooms in indoors).
     -- A passage (a tunnel) has no cave exit pins: it is a street under a roof.
@@ -1099,7 +1112,9 @@ function zoneMapMixin:OnAdded(map)
     self.layer:SetClipsChildren(true)
     -- Hidden until RefreshAllData finds one of our zones: no following before the map is set.
     self.layer:Hide()
-    if not self.isWorldMap then self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end) end
+    if not self.isWorldMap then
+        self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end)
+    end
     self.background = self.layer:CreateTexture(nil, "BACKGROUND")
     self.background:SetAllPoints(self.layer)
     -- The fog, over the whole picture (BORDER: above the tiles, below the discovered copies).
@@ -1331,7 +1346,8 @@ end
 function zoneMapMixin:RefreshAllData()
     local map = self:GetMap()
     local dungeon, dungeonKey = addon.DungeonZone()
-    -- The dungeon on the map the zone map (or world map) showed when the floor came; another map browsed to shows as it is.
+    -- The dungeon on the map the zone map (or world map) showed when the floor came; another map browsed to shows
+    -- as it is.
     if dungeon and self.dungeonMapID and self.dungeonMapID ~= map:GetMapID() then dungeon = nil end
     if dungeon then self.dungeonMapID = map:GetMapID() else self.shownFloor = nil end
     local zone = dungeon or Zones()[map:GetMapID()]
@@ -1349,7 +1365,8 @@ function zoneMapMixin:RefreshAllData()
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
-    local shownOnThisMap = (self.isWorldMap and settings.worldMap) or (not self.isWorldMap and settings.walkMapOnZoneMap)
+    local shownOnThisMap = (self.isWorldMap and settings.worldMap)
+        or (not self.isWorldMap and settings.walkMapOnZoneMap)
     if not (shownOnThisMap and zone and mapWidth > 0) then
         self.layer:Hide()
         return
@@ -1443,7 +1460,8 @@ function zoneMapMixin:PlaceDungeonPlayer()
     self.dot:SetShown(column ~= nil)
     if not column then return end
     self.dot:ClearAllPoints()
-    self.dot:SetPoint("CENTER", self.layer, "TOPLEFT", shown.left + column * shown.scale, -(shown.top + row * shown.scale))
+    self.dot:SetPoint("CENTER", self.layer, "TOPLEFT", shown.left + column * shown.scale,
+        -(shown.top + row * shown.scale))
 end
 
 -- Each frame the zone map shows: the dungeon floor comes, changes or goes as the player's floor does.
@@ -1590,7 +1608,8 @@ local function AddZoomLevels(scroll)
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
-        levels[#levels + 1] = { scale = math.min(levels[#levels].scale * ZONE_MAP_ZOOM_STEP, maxScale), layerIndex = layerIndex }
+        levels[#levels + 1] = { scale = math.min(levels[#levels].scale * ZONE_MAP_ZOOM_STEP, maxScale),
+            layerIndex = layerIndex }
     end
 end
 
@@ -1617,8 +1636,9 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Show on, Battlegrounds, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
--- zone map may be open from before the player's position was known).
+-- The Show on, Battlegrounds, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave
+-- look and Climb paths settings and the Zone map zoom out slider, and at login (the zone map may be open from before
+-- the player's position was known).
 function addon.RefreshWalkMap()
     if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
     ShowPreload()

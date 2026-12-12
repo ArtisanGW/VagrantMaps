@@ -12,7 +12,7 @@ local KEEP_YARDS = 6
 local state = {}     -- this instance: { floor, fix = { x, y, z } } once the player's spot is known
 
 -- The Dungeons pack's instance the player is in, or nil.
-local function CurrentInstance()
+local function CurrentInstance() -- luacheck: ignore 211 (kept while on hold, see the top of the file)
     local _, instanceType, _, _, _, _, _, instanceID = GetInstanceInfo()
     if instanceType == "none" or not addon.dungeonInstances then return nil end
     local instance = addon.dungeonInstances[instanceID]
@@ -35,7 +35,7 @@ end
 
 -- The floor of the smallest box holding the spot; else the nearest. The floor shown stays while the spot is
 -- within KEEP_YARDS of it.
-local function FloorAt(instance, x, y, z)
+local function FloorAt(instance, x, y, z) -- luacheck: ignore 211 (kept while on hold, see the top of the file)
     if state.floor and FloorDistance(state.floor, x, y, z) <= KEEP_YARDS then return state.floor end
     local found, foundVolume, nearest, nearestDistance
     for _, floor in ipairs(instance.floors) do
