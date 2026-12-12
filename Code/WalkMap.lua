@@ -826,7 +826,8 @@ local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, p
     texture:SetRotation(ownAngle and turn + ownAngle or 0)
 end
 
--- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells.
+-- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells
+-- (a city's picture is finer than its zone's: Durotar's tiles go on around Orgrimmar's, scaled to its cells).
 -- Used tiles are kept in neighborTiles; the rest are hidden.
 local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     if zone.dungeonFloor then
@@ -838,15 +839,18 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     local reach = NeighborYards(turn ~= 0) / zone.cellSize
     local index = 0
     for mapID, neighbor in pairs(Zones()) do
-        if mapID ~= zoneID and ZoneWorldMap(mapID) == worldMap and neighbor.cellSize == zone.cellSize
+        if mapID ~= zoneID and ZoneWorldMap(mapID) == worldMap and not neighbor.dungeonFloor
             and neighbor.worldTop == zone.worldTop then
-            local shiftColumn, shiftRow = neighbor.firstColumn - zone.firstColumn, neighbor.firstRow - zone.firstRow
+            local scale = neighbor.cellSize / zone.cellSize
+            local tileSize = neighbor.tileSize * scale
+            local shiftColumn = neighbor.firstColumn * scale - zone.firstColumn
+            local shiftRow = neighbor.firstRow * scale - zone.firstRow
             for tileRow = 0, neighbor.tileRows - 1 do
                 for tileColumn = 0, neighbor.tileColumns - 1 do
-                    local left = shiftColumn + tileColumn * neighbor.tileSize
-                    local top = shiftRow + tileRow * neighbor.tileSize
-                    if left < column + reach and left + neighbor.tileSize > column - reach
-                        and top < row + reach and top + neighbor.tileSize > row - reach then
+                    local left = shiftColumn + tileColumn * tileSize
+                    local top = shiftRow + tileRow * tileSize
+                    if left < column + reach and left + tileSize > column - reach
+                        and top < row + reach and top + tileSize > row - reach then
                         index = index + 1
                         local tile = neighborTiles[index]
                         if not tile then
@@ -862,14 +866,14 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
                             ShowPaintedTile(tile, neighbor, tileRow, tileColumn)
                         end
                         if turn ~= 0 then
-                            TurnAroundPlayer(tile, left + neighbor.tileSize / 2, top + neighbor.tileSize / 2,
+                            TurnAroundPlayer(tile, left + tileSize / 2, top + tileSize / 2,
                                 column, row, pixelsPerCell, turn, 0)
                         else
                             tile:ClearAllPoints()
                             tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", left * pixelsPerCell, -top * pixelsPerCell)
                             tile:SetRotation(0)
                         end
-                        local size = neighbor.tileSize * pixelsPerCell + (turn ~= 0 and 1 or 0)
+                        local size = tileSize * pixelsPerCell + (turn ~= 0 and 1 or 0)
                         tile:SetSize(size, size)
                         tile:Show()
                     end
