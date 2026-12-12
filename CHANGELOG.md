@@ -2,9 +2,11 @@
 
 ## 2.1.2
 
-Orgrimmar comes in Vagrant Maps Data 2.1.2 (its other looks in Extras 2.1.2); this version only names it in the options.
+Orgrimmar and Darkspear Islands come in Vagrant Maps Data 2.1.2 (their other looks, trees and wireframe in Extras 2.1.2).
 
-- Orgrimmar: the maps show its streets, ramps and halls, painted from the game's own city map, in place of the canyon ledges drawn over them as one roof. Its valleys are named like Undercity's and Ironforge's quarters (City names)
+- Orgrimmar: repainted in Durotar's reds, cleaner. Streets, roads, buildings and rock each read on their own; roofs and tarps are cut away. Its valleys are named like Undercity's and Ironforge's quarters (City names)
+- Orgrimmar: the Cleft of Shadow is its own level. From the city it is a sunken pit under the rock arch; go down a ramp into it and the map shows the Cleft alone, everything over it cut away
+- Battlegrounds: Darkspear Islands painted too
 
 ## 2.1.1
 

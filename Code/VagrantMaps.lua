@@ -3,7 +3,8 @@
 -- Files, in load order:
 --   Code/SettingsGroup.lua  one Options > AddOns row for our addons of one system
 --   Code/VagrantMaps.lua  saved settings, events
---   Code/Packs.lua        the data packs (VagrantMaps_Data, _Caves, ...): each zone's pictures and data, merged at login
+--   Code/Packs.lua        the data packs (VagrantMaps_Data, _Caves, ...): each zone's pictures and data, merged
+--                         at login
 --   Code/Popup.lua        a popup with a link to copy (the "Get the addon" buttons for missing downloads)
 --   Code/TrackingHold.lua  tracking a flight master for its distance, the player's own tracking kept
 --   Code/FlightFloor.lua  which floor of a building the player is on (a flight master's distance)
@@ -20,13 +21,14 @@ local _, addon = ...
 local DEFAULTS = {
     -- Show on: the minimap, the zone map (Shift+M) and the world map (M, experimental), each on its own.
     walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
-    -- Battlegrounds: on, Warsong Gulch, Arathi Basin and Alterac Valley painted too.
+    -- Battlegrounds: on, Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands painted too.
     battlegrounds = true,
     fogOfWar = true, dungeonPins = true,
     -- City names: on, the quarters' names over Undercity, Ironforge and Orgrimmar, where the game map has them.
     cityNames = true,
     zoneMapZoomOut = 3, zoneMapSize = 1,
-    walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
+    walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true,
+    caveSize = 1,
     -- iconStyle 1: Game, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.
     iconStyle = 1,
     -- The insides' looks (caveInsideLook, buildingInsideLook, dungeonInsideLook, zoneMapCaveLook) and the
@@ -51,7 +53,8 @@ addon.SETTINGS_VERSION = 2
 local OLD_LOOK_KEYS = {
     caveViewLook = { key = "caveInsideLook", looks = { "rock", "parchment", "strata", "lantern", "washes" } },
     buildingViewLook = { key = "buildingInsideLook", looks = { [2] = "timber" } },
-    dungeonLook = { key = "dungeonInsideLook", looks = { [2] = "lamplit", [3] = "cutaway", [4] = "treasure", [5] = "lantern" } },
+    dungeonLook = { key = "dungeonInsideLook",
+        looks = { [2] = "lamplit", [3] = "cutaway", [4] = "treasure", [5] = "lantern" } },
     caveLook = { key = "zoneMapCaveLook", looks = { "cutaway", "depth", "hill" } },
 }
 

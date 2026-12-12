@@ -22,7 +22,7 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Round or square minimap: the painted map follows the minimap's shape on its own
 - Fog of war in watercolor washes
 - Undercity, Ironforge and Orgrimmar: the floor you walk on, with its stairs and the quarters' names (City names, on by default); Undercity in three levels
-- Battlegrounds: Warsong Gulch, Arathi Basin and Alterac Valley, painted too (checkbox, on by default)
+- Battlegrounds: Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands, painted too (checkbox, on by default)
 - Dungeon and raid pins, cooking fires, cave entrances
 - Cave and building insides, with building floors, and a smooth entry from outdoors to indoors
 - Climb paths
