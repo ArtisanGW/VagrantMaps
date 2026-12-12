@@ -192,8 +192,7 @@ addon.CITY_LOOKS = CITY_LOOKS
 -- The city names on the zone map (City names): paper with a dark outline and an ink shadow, readable over any
 -- part of the picture, a word a line; a surface level's name smaller. Bigger on the world map (M), which shows the
 -- city far larger than the zone map (Shift+M).
--- px: a name, a smaller name (a side part), the small "the" above a name (as the game's own map art writes them).
-local CITY_NAME_SIZES = { zoneMap = { 10, 9, 8 }, worldMap = { 28, 24, 18 } }
+local CITY_NAME_SIZES = { zoneMap = { 10, 9 }, worldMap = { 28, 24 } }
 local CITY_NAME_INK = { 83 / 255, 33 / 255, 0 }
 local CITY_NAME_PAPER = { 251 / 255, 240 / 255, 208 / 255 }
 
@@ -1346,10 +1345,7 @@ function zoneMapMixin:RefreshAllData()
         for _, tile in ipairs(slot.climbTiles) do tile:Hide() end
     end
     for _, pin in ipairs(self.pins) do pin:Hide() end
-    for _, label in ipairs(self.cityNames) do
-        label:Hide()
-        label.the:Hide()
-    end
+    for _, label in ipairs(self.cityNames) do label:Hide() end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
@@ -1528,8 +1524,7 @@ end
 
 -- The names of an underground city's parts over its picture (City names; zone.cityNames): those of the level
 -- shown, a surface level's (one the subzone text picks) its own, the city's levels the quarters'. Kept at their
--- size on screen whatever the zoom. Written as the game's map art writes them: the name on one line in capitals, a
--- small "the" above it (name.the).
+-- size on screen whatever the zoom.
 function zoneMapMixin:ShowCityNames(zone)
     if not (zone.cityNames and zone.cityLevel and addon.Settings().cityNames) then return end
     local surfaceLevel = zone.cityLevel.subZone and zone.cityLevel.level
@@ -1540,29 +1535,19 @@ function zoneMapMixin:ShowCityNames(zone)
             index = index + 1
             local label = self.cityNames[index]
             if not label then
-                label = self:CreateCityName()
-                label.the = self:CreateCityName()
-                label.the:SetPoint("BOTTOM", label, "TOP")
-                label.the:SetText("THE")
+                label = self.layer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                label:SetTextColor(CITY_NAME_PAPER[1], CITY_NAME_PAPER[2], CITY_NAME_PAPER[3])
+                label:SetShadowColor(CITY_NAME_INK[1], CITY_NAME_INK[2], CITY_NAME_INK[3], 1)
+                label:SetShadowOffset(1, -1)
                 self.cityNames[index] = label
             end
             label:SetFont(GameFontNormal:GetFont(), name.small and sizes[2] or sizes[1], "OUTLINE")
-            label.the:SetFont(GameFontNormal:GetFont(), sizes[3], "OUTLINE")
-            label:SetText(name.name:upper())
+            label:SetText((name.name:upper():gsub(" ", "\n")))
             label.zone, label.spot = zone, name
             label:Show()
-            label.the:SetShown(name.the)
         end
     end
     self:PlaceCityNames()
-end
-
-function zoneMapMixin:CreateCityName()
-    local label = self.layer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    label:SetTextColor(CITY_NAME_PAPER[1], CITY_NAME_PAPER[2], CITY_NAME_PAPER[3])
-    label:SetShadowColor(CITY_NAME_INK[1], CITY_NAME_INK[2], CITY_NAME_INK[3], 1)
-    label:SetShadowOffset(1, -1)
-    return label
 end
 
 function zoneMapMixin:PlaceCityNames()
@@ -1573,7 +1558,6 @@ function zoneMapMixin:PlaceCityNames()
         if label:IsShown() then
             local left, top, cellWidth, cellHeight = PictureOnMap(label.zone)
             label:SetScale(scale)
-            label.the:SetScale(scale)
             label:ClearAllPoints()
             label:SetPoint("CENTER", self.layer, "TOPLEFT", (left + label.spot.column * cellWidth) * mapWidth / scale,
                 -(top + label.spot.row * cellHeight) * mapHeight / scale)
