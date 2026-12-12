@@ -6,7 +6,7 @@ Undercity and Ironforge come in Vagrant Maps Data 2.1.1 (their other looks in Ex
 
 - Undercity and Ironforge: the maps show the city's floor you walk on, painted from the game's own indoor map, with its stairs, in place of the roof and ruins above it. Undercity keeps its green slime
 - Undercity has three levels: the canals and quarters, the upper ring (with Building floors on), and the Ruins of Lordaeron, shown when you take a lift up
-- City names (new checkbox, on by default): the quarters' names over Undercity and Ironforge on the zone map
+- City names (new checkbox, on by default): the quarters' names over Undercity and Ironforge on the zone map and world map
 - City looks: Cutaway (default), Parchment plan, Lamplit, Treasure map and Lantern (the others need Vagrant Maps Extras)
 - Fixed: after opening the world map with a controller, closing it (or the chat) could block the game's controller actions, blamed on Vagrant Maps. The world map now keeps the game's own zoom steps; the zone map keeps the extra ones
 
