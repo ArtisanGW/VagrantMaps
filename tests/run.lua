@@ -1878,8 +1878,9 @@ do
         "cities: Undercity, the lowest level in the Cutaway look")
     zoneMap:SetMapID(1458)
     local names = shownNames()
-    check(VagrantMapsDB.cityNames == true and names["WAR\nQUARTER"] and names["SEWERS"] and names["WAR\nQUARTER"].fontSize == 10
-        and not names["RUINS\nOF\nLORDAERON"], "cities: City names on by default, the quarters' names on the zone map")
+    check(VagrantMapsDB.cityNames == true and names["WAR QUARTER"] and names["SEWERS"] and names["WAR QUARTER"].fontSize == 10
+        and not names["RUINS OF LORDAERON"], "cities: City names on by default, the quarters' names on the zone map")
+    check(names["THE"] and names["SEWERS"].fontSize == 9, "cities: a small \"the\" above, side parts smaller, as the game's map")
     WorldMapFrame:Show()
     WorldMapFrame:SetMapID(1458)
     local worldNames = {}
@@ -1890,15 +1891,15 @@ do
             end
         end
     end
-    check(worldNames["WAR\nQUARTER"] and worldNames["WAR\nQUARTER"].fontSize == 28,
+    check(worldNames["WAR QUARTER"] and worldNames["WAR QUARTER"].fontSize == 28,
         "cities: on the world map the names bigger than on the zone map")
     WorldMapFrame:Hide()
     harness.subZone = "Ruins of Lordaeron"
     stepMinimap(1)
     zoneLayer.scripts.OnUpdate(zoneLayer, 0.1)
     names = shownNames()
-    check(shownFiles("VagrantMaps_Data\\Media\\Zone1458_cityruins_cutaway_") > 0 and names["RUINS\nOF\nLORDAERON"]
-        and names["RUINS\nOF\nLORDAERON"].fontSize == 9 and not names["WAR\nQUARTER"],
+    check(shownFiles("VagrantMaps_Data\\Media\\Zone1458_cityruins_cutaway_") > 0 and names["RUINS OF LORDAERON"]
+        and names["RUINS OF LORDAERON"].fontSize == 9 and not names["WAR QUARTER"],
         "cities: up the lifts, the ruins level and only its name, smaller")
     VagrantMapsDB.cityLook = "plan"
     stepMinimap(1)
@@ -1909,7 +1910,7 @@ do
     VagrantMapsDB.cityNames, VagrantMapsDB.cityLook, harness.subZone = true, nil, nil
     harness.mapID, harness.mapPosition, harness.worldPosition = 1455, { 0.5, 0.5 }, { -4900, -960, 0, 0 }
     zoneMap:SetMapID(1455)
-    check(shownNames()["THE\nCOMMONS"] and shownNames()["THE\nGREAT\nFORGE"], "cities: Ironforge, The Commons named too")
+    check(shownNames()["COMMONS"] and shownNames()["HALL OF EXPLORERS"], "cities: Ironforge, The Commons named too")
     harness.mapID, harness.mapPosition, harness.worldPosition, harness.indoors = before[1], before[2], before[3], before[4]
     zoneMap:SetMapID(before[5])
     stepMinimap(1)
