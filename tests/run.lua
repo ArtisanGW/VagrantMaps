@@ -1277,6 +1277,8 @@ wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
 -- A click: the wireframe map instead of the zone map, the outline tiles of The Barrens around the player.
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns = 2048, 5, 7
 barrens.outlineFlatTiles = { ["0_0"] = { 0, 0, 0, 0 } }
+barrens.groundTileSize, barrens.groundTileRows, barrens.groundTileColumns = 4096, 3, 4
+barrens.groundFlatTiles = {}
 zoneMap:Show()
 wireframeMapButton.scripts.OnClick(wireframeMapButton)
 local wireframeMapFrame
@@ -1296,6 +1298,31 @@ end
 check(wireframeMapFrame.shown and not zoneMap.shown and VagrantMapsDB.wireframeMapOpen == true,
     "wireframe map: the button opens it and closes the zone map")
 check(outlineFiles == 34 and outlineFlat == 1, "wireframe map: its own 5x7 outline grid, 34 tiles from files, the flat one as its color")
+local function wireframeTiles(kind)
+    local count, alpha = 0, nil
+    for _, frame in ipairs(harness.frames) do
+        for _, texture in ipairs(frame.textures) do
+            local file = rawget(texture, "texture")
+            if texture.shown and file and file:find("VagrantMaps_Wireframe\\Media\\Zone1413_" .. kind .. "_", 1, true) then
+                count, alpha = count + 1, texture.alpha
+            end
+        end
+    end
+    return count, alpha
+end
+local groundCount = wireframeTiles("ground")
+local _, linesAlpha = wireframeTiles("outline")
+check(groundCount == 0 and linesAlpha == 0.85, "wireframe map: by default no ground fill, the lines 85% strong")
+VagrantMapsDB.wireframeMapGround, VagrantMapsDB.wireframeMapLines = 0.4, 0.6
+harness.addon.RefreshWireframeMap()
+wireframeMapFrame.scripts.OnUpdate()
+local groundAlpha
+groundCount, groundAlpha = wireframeTiles("ground")
+_, linesAlpha = wireframeTiles("outline")
+check(groundCount == 12 and groundAlpha == 0.4 and linesAlpha == 0.6,
+    "wireframe map: Wireframe ground and lines sliders, its 3x4 ground grid 40% strong, the lines 60%")
+VagrantMapsDB.wireframeMapGround, VagrantMapsDB.wireframeMapLines = 0, 0.85
+harness.addon.RefreshWireframeMap()
 check(wireframeMapFrame.backButton.shown, "wireframe map: its Zone map button shows above it")
 local backPoint = wireframeMapFrame.backButton.points[1]
 check(backPoint[1] == "BOTTOM" and backPoint[2] == wireframeMapFrame and backPoint[3] == "TOP",
@@ -1462,7 +1489,7 @@ do
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
         and pageLabels("Pins and paths") == "Dungeons and raids, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"
-        and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Wireframe arrow",
+        and pageLabels("Zone map") == "Zoom out, Size, Lock, Wireframe map, Wireframe arrow, Wireframe lines, Wireframe ground",
         "settings pages: Insides, Pins and paths, Zone map")
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
         "settings pages: no Minimap or Wireframe map page")
@@ -1549,8 +1576,10 @@ do
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
     check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras\nWithout it the zone map shows no cave.", 1, true)
         and zoneMapCaveLook.setting.getValue() == 3
-        and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Wireframe arrow")) and not isGreyed(pageRow("Zone map", "Lock")),
-        "without Extras: Zone map cave look, Wireframe map and Wireframe arrow greyed out")
+        and isGreyed(wireframeRow) and isGreyed(pageRow("Zone map", "Wireframe arrow"))
+        and isGreyed(pageRow("Zone map", "Wireframe lines")) and isGreyed(pageRow("Zone map", "Wireframe ground"))
+        and not isGreyed(pageRow("Zone map", "Lock")),
+        "without Extras: Zone map cave look and the Wireframe rows greyed out")
     VagrantMapsDB.wireframeMap = true
     check(wireframeRow.setting.getValue() == false and VagrantMapsDB.wireframeMap == true,
         "without Extras: the Wireframe map checkbox shows off and keeps the saved choice")

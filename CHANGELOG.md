@@ -7,6 +7,9 @@ Orgrimmar and Darkspear Islands come in Vagrant Maps Data 2.1.2 (their other loo
 - Orgrimmar: repainted in Durotar's reds, cleaner. Streets, roads, buildings and rock each read on their own; roofs and tarps are cut away. Its valleys are named like Undercity's and Ironforge's quarters (City names)
 - Orgrimmar: the Cleft of Shadow is its own level. From the city it is a sunken pit under the rock arch; go down a ramp into it and the map shows the Cleft alone, everything over it cut away
 - Battlegrounds: Darkspear Islands painted too
+- Wireframe map: redrawn in Diablo IV's style. Pale rounded lines round the ground you can walk on, hatching just inside what blocks the way, roads in a brighter grey
+- Wireframe map: back in Undercity, Ironforge and Orgrimmar
+- Wireframe lines and Wireframe ground (new sliders): how strongly the wireframe map draws its lines, and fills the ground you can walk on (none by default)
 
 ## 2.1.1
 

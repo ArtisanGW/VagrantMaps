@@ -252,6 +252,12 @@ local function buildZoneMapPage(category)
         tooltip = "The size of your arrow on the wireframe map (Wireframe map on).",
         minimum = addon.WIREFRAME_MAP_ARROW_SIZE_MIN, maximum = addon.WIREFRAME_MAP_ARROW_SIZE_MAX, step = 4,
         format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)
+    addRow(category, { key = "wireframeMapLines", label = "Wireframe lines", pack = "Wireframe",
+        tooltip = "How strongly the wireframe map draws its lines, hatching and roads (Wireframe map on).",
+        minimum = 0.1, maximum = 1, step = 0.05, format = percent }, addon.RefreshWireframeMap)
+    addRow(category, { key = "wireframeMapGround", label = "Wireframe ground", pack = "Wireframe",
+        tooltip = "How strongly the wireframe map fills the ground you can walk on (Wireframe map on).",
+        minimum = 0, maximum = 1, step = 0.05, format = percent }, addon.RefreshWireframeMap)
 end
 
 function addon.RegisterSettings()

@@ -43,6 +43,8 @@ local DEFAULTS = {
     -- Building floors: off, it tracks a flight master in place of the player's own tracking while inside.
     buildingFloors = false,
     wireframeMap = false, wireframeMapArrowSize = 40, wireframeMapYards = 1400,
+    -- The wireframe map's layers: the lines as see-through as before, the walkable ground's fill none.
+    wireframeMapLines = 0.85, wireframeMapGround = 0,
 }
 addon.DEFAULTS = DEFAULTS
 addon.SETTINGS_VERSION = 2
