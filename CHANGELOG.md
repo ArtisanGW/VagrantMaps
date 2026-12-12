@@ -1,6 +1,8 @@
 # Vagrant Maps
 
-## Unreleased
+## 2.1.0
+
+The battlegrounds' maps come in Vagrant Maps Data 2.1.0 (and Extras 2.1.0 for their colored trees, looks and wireframe).
 
 - Battlegrounds: Warsong Gulch, Arathi Basin and Alterac Valley painted too, minimap and zone map. No fog of war there, as in the game. Battlegrounds checkbox (on by default) to keep the game maps there
 
