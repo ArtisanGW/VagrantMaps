@@ -385,6 +385,7 @@ end
 function harness.loadZoneMap(childWidth)
     local map = newMap(childWidth)
     local scroll = map.ScrollContainer
+    scroll.width = 686  -- a zone map window about a third of the screen wide
     map.BorderFrame = newFrame("Frame", map)
     map.BorderFrame.strata = "HIGH"
     map.BorderFrame.CloseButton = newFrame("Button", map.BorderFrame)

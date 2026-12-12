@@ -190,10 +190,12 @@ for _, look in ipairs(DUNGEON_LOOKS) do
 end
 addon.CITY_LOOKS = CITY_LOOKS
 -- The city names on the zone map (City names): paper with a dark outline and an ink shadow, readable over any
--- part of the picture, a word a line; a surface level's name smaller. Bigger on the world map (M), which shows the
--- city far larger than the zone map (Shift+M): its sizes are for the full-screen map, and shrink with a smaller map
--- window (the Gamepad UI's Map & Quest Log, where Orgrimmar's names ran into each other), down to the zone map's.
-local CITY_NAME_SIZES = { zoneMap = { 10, 9 }, worldMap = { 28, 24 } }
+-- part of the picture, a word a line; a surface level's name smaller. The sizes are for the full-screen world map
+-- (M); on a smaller map window (the zone map, Shift+M; the Gamepad UI's Map & Quest Log) they shrink with its share
+-- of the screen width, so the names keep their room on the picture (Orgrimmar's ran into each other at fixed
+-- sizes), down to CITY_NAME_MIN_SIZE.
+local CITY_NAME_SIZES = { 28, 24 }
+local CITY_NAME_MIN_SIZE = 8
 local CITY_NAME_INK = { 83 / 255, 33 / 255, 0 }
 local CITY_NAME_PAPER = { 251 / 255, 240 / 255, 208 / 255 }
 
@@ -1547,13 +1549,10 @@ end
 function zoneMapMixin:ShowCityNames(zone)
     if not (zone.cityNames and zone.cityLevel and addon.Settings().cityNames) then return end
     local surfaceLevel = zone.cityLevel.subZone and zone.cityLevel.level
-    local sizes = CITY_NAME_SIZES.zoneMap
-    if self.isWorldMap then
-        local share = math.min(1, self:GetMap():GetCanvasContainer():GetWidth() / UIParent:GetWidth())
-        sizes = {}
-        for index, size in ipairs(CITY_NAME_SIZES.worldMap) do
-            sizes[index] = math.max(CITY_NAME_SIZES.zoneMap[index], math.floor(size * share + 0.5))
-        end
+    local share = math.min(1, self:GetMap():GetCanvasContainer():GetWidth() / UIParent:GetWidth())
+    local sizes = {}
+    for index, size in ipairs(CITY_NAME_SIZES) do
+        sizes[index] = math.max(CITY_NAME_MIN_SIZE, math.floor(size * share + 0.5))
     end
     local index = 0
     for _, name in ipairs(zone.cityNames) do
