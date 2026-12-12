@@ -1,5 +1,11 @@
 # Vagrant Maps
 
+## 2.1.2
+
+Orgrimmar comes in Vagrant Maps Data 2.1.2 (its other looks in Extras 2.1.2); this version only names it in the options.
+
+- Orgrimmar: the maps show its streets, ramps and halls, painted from the game's own city map, in place of the canyon ledges drawn over them as one roof. Its valleys are named like Undercity's and Ironforge's quarters (City names)
+
 ## 2.1.1
 
 Undercity and Ironforge come in Vagrant Maps Data 2.1.1 (their other looks in Extras 2.1.1).

@@ -23,7 +23,7 @@ local DEFAULTS = {
     -- Battlegrounds: on, Warsong Gulch, Arathi Basin and Alterac Valley painted too.
     battlegrounds = true,
     fogOfWar = true, dungeonPins = true,
-    -- City names: on, the quarters' names over Undercity and Ironforge on the zone map, as the game map has them.
+    -- City names: on, the quarters' names over Undercity, Ironforge and Orgrimmar, where the game map has them.
     cityNames = true,
     zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,

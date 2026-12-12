@@ -150,7 +150,7 @@ local function buildMainPage(category, layout)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
         looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "cityLook", label = "City looks", pack = "CityLooks",
-        looks = addon.CITY_LOOKS, tooltip = "How the maps paint Undercity and Ironforge:" }, addon.RefreshWalkMap)
+        looks = addon.CITY_LOOKS, tooltip = "How the maps paint Undercity, Ironforge and Orgrimmar:" }, addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
     addRow(category, { key = "battlegrounds", label = "Battlegrounds",
         tooltip = "Paints the battleground maps:\n"
@@ -165,7 +165,7 @@ local function buildMainPage(category, layout)
         tooltip = "Painted fog over the parts of the zone map and world map you have not discovered yet." },
         addon.RefreshWalkMap)
     addRow(category, { key = "cityNames", label = "City names",
-        tooltip = "Writes the quarters' names over Undercity and Ironforge on the zone map." }, addon.RefreshWalkMap)
+        tooltip = "Writes the quarters' names over Undercity, Ironforge and Orgrimmar on the zone map and world map." }, addon.RefreshWalkMap)
     addRow(category, { key = "walkMapGrain", label = "Map grain", tooltip = "How strong the paper grain over the painted map is.",
         minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
         addon.RefreshWalkMap)

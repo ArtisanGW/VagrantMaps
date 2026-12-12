@@ -179,7 +179,7 @@ local DUNGEON_LOOKS = {
       surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
 }
 addon.DUNGEON_LOOKS = DUNGEON_LOOKS
--- The underground cities' levels (Undercity, Ironforge: zone.cityFloors, DevTools city_floors.py) in the dungeon
+-- The cities' levels (Undercity, Ironforge, Orgrimmar: zone.cityFloors, DevTools city_floors.py) in the dungeon
 -- looks, one per City looks step (setting cityLook): cutaway in the Data pack (the zone's own picture), the others
 -- in City Looks (Vagrant Maps Extras); surround: the color around the city.
 local CITY_LOOKS = {}
