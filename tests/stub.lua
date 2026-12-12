@@ -374,7 +374,7 @@ local function newMap(childWidth)
     function map:SetMapID(mapID)
         if scroll.mapID == mapID then return end
         scroll.mapID = mapID
-        self.dataProvider:OnMapChanged()
+        if self.dataProvider then self.dataProvider:OnMapChanged() end
     end
     function map:GetGlobalAlpha() return 1 end
     function map:GetCanvasScale() return scroll.scale or 1 end

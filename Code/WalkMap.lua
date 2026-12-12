@@ -1611,9 +1611,35 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The world map (M): loads on demand too; its fog works as the zone map's, its zoom levels stay the game's.
+-- The world map (M): loads on demand too. Attached passively to WorldMapFrame:GetCanvas() via
+-- hooksecurefunc / HookScript rather than WorldMapFrame:AddDataProvider, so no addon table is
+-- inserted into Blizzard's WorldMapFrame.dataProviders or ScrollContainer.zoomLevels (avoiding
+-- secure world-map taint with a controller or during combat lockdown).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
-    WorldMapFrame:AddDataProvider(worldMapProvider)
+    worldMapProvider:OnAdded(WorldMapFrame)
+    if worldMapProvider.layer then
+        worldMapProvider.layer:RegisterEvent("MAP_EXPLORATION_UPDATED")
+        worldMapProvider.layer:SetScript("OnEvent", function()
+            if WorldMapFrame:IsShown() then worldMapProvider:RefreshAllData() end
+        end)
+    end
+    if type(WorldMapFrame.OnMapChanged) == "function" then
+        hooksecurefunc(WorldMapFrame, "OnMapChanged", function() worldMapProvider:RefreshAllData() end)
+    end
+    if type(WorldMapFrame.SetMapID) == "function" then
+        hooksecurefunc(WorldMapFrame, "SetMapID", function() worldMapProvider:RefreshAllData() end)
+    end
+    if type(WorldMapFrame.OnCanvasScaleChanged) == "function" then
+        hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", function() worldMapProvider:OnCanvasScaleChanged() end)
+    end
+    if type(WorldMapFrame.OnGlobalAlphaChanged) == "function" then
+        hooksecurefunc(WorldMapFrame, "OnGlobalAlphaChanged", function() worldMapProvider:OnGlobalAlphaChanged() end)
+    end
+    if WorldMapFrame.ScrollContainer and type(WorldMapFrame.ScrollContainer.OnCanvasSizeChanged) == "function" then
+        hooksecurefunc(WorldMapFrame.ScrollContainer, "OnCanvasSizeChanged", function() worldMapProvider:RefreshAllData() end)
+    end
+    WorldMapFrame:HookScript("OnShow", function() worldMapProvider:RefreshAllData() end)
+    WorldMapFrame:HookScript("OnHide", function() worldMapProvider.dungeonMapID = nil end)
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
