@@ -983,6 +983,29 @@ local fog = zoneMapFog()
 local explorableMask = fog and rawget(fog, "masks") and fog.masks[1]
 check(fog.shown and explorableMask and explorableMask.texture:find("Fog\\Zone1413_explorable.png", 1, true),
     "fog of war: on, the zone's fog, none where no map can be discovered")
+
+-- Battlegrounds: on by default, their zones load (Warsong Gulch here: The Barrens' fields under 1460); off, they
+-- don't. A battleground shows no fog: the game's maps have none there (The Barrens marked as one).
+do
+    -- Later tests hold the loaded zone tables: put them back after.
+    local zonesBefore, instancesBefore = addon.walkMapZones, addon.dungeonInstances
+    local dataZones = VagrantMapsPacks.Data.zones
+    dataZones[1460] = dataZones[1413]
+    addon.LoadPacks()
+    check(VagrantMapsDB.battlegrounds == true and addon.walkMapZones[1460] and addon.walkMapZones[1460].battleground
+        and not addon.walkMapZones[1413].battleground, "battlegrounds: on by default, Warsong Gulch loaded as one")
+    VagrantMapsDB.battlegrounds = false
+    addon.LoadPacks()
+    check(addon.walkMapZones[1460] == nil and addon.walkMapZones[1413], "battlegrounds: off, Warsong Gulch not loaded")
+    VagrantMapsDB.battlegrounds = true
+    dataZones[1460] = nil
+    addon.walkMapZones, addon.dungeonInstances = zonesBefore, instancesBefore
+    zonesBefore[1413].battleground = true
+    harness.addon.RefreshWalkMap()
+    check(not zoneMapFog().shown, "battlegrounds: no fog of war on their maps")
+    zonesBefore[1413].battleground = nil
+    harness.addon.RefreshWalkMap()
+end
 local masks, touching = {}, true
 for _, tile in ipairs(maskedTiles) do
     local mask = tile.masks[1]
@@ -1435,7 +1458,7 @@ do
     registerSettingsAgain(fullPacks)
     check(pageLabels("Vagrant Maps") == "Show on, Show on minimap, Show on zone map, Show on world map, "
         .. "Looks, Colored trees, Building looks, Cave looks, "
-        .. "Maps, Fog of war, Map grain, OpenMap",
+        .. "Maps, Battlegrounds, Fog of war, Map grain, OpenMap",
         "settings pages: Vagrant Maps, every pack installed, no Data row")
     check(pageLabels("Insides") == "Tunnels, Smooth entry, Building floors, Zone map cave look"
         and pageLabels("Pins and paths") == "Dungeons and raids, Cooking fires, Map campfires, Cave size, Icons, Climb paths, Paths opacity"

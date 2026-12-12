@@ -39,6 +39,8 @@ Vagrant Maps page:
   - Cave looks: how the minimap paints a cave while you are in it: Rock (default, in Data), Parchment, Strata,
     Lantern or Washes (Extras)
 - Maps:
+  - Battlegrounds: paints Warsong Gulch, Arathi Basin and Alterac Valley, with no fog of war, as in the game (on by
+    default; off, the game maps show there)
   - Fog of war: painted fog over the parts of the zone map and world map you have not discovered yet (on by default)
   - Map grain: paper grain over the map, 0-100% (default 45%; not on the wireframe map)
 - OpenMap: "Addon not compatible". Vagrant Maps does not paint over OpenMap's world map yet.

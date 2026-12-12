@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Vagrant Maps
-## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins and dungeon insides. Works only with Vagrant Maps Data. Commands: /vmap.
+## Notes: A painted watercolor map of the ground you can walk on, over the minimap and the zone map, with dungeon and raid pins, dungeon insides and the battlegrounds. Works only with Vagrant Maps Data. Commands: /vmap.
 ## Author: Artisan
 ## Version: @project-version@
 ## SavedVariables: VagrantMapsDB

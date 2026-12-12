@@ -20,6 +20,8 @@ local _, addon = ...
 local DEFAULTS = {
     -- Show on: the minimap, the zone map (Shift+M) and the world map (M, experimental), each on its own.
     walkMapOnMinimap = true, walkMapOnZoneMap = true, worldMap = true,
+    -- Battlegrounds: on, Warsong Gulch, Arathi Basin and Alterac Valley painted too.
+    battlegrounds = true,
     fogOfWar = true, dungeonPins = true, zoneMapZoomOut = 3, zoneMapSize = 1,
     walkMapGrain = 45, climbPaths = false, climbPathsOpacity = 0.45, firePins = false, cookingFirePins = true, caveSize = 1,
     -- iconStyle 1: Game, the game atlas icons for caves, dungeons and raids (WalkMap.lua PIN_ICONS), 2: Painted.

@@ -646,7 +646,7 @@ local function PreloadZonesAtPlayer()
                 end
             end
         end
-        if settings.fogOfWar then
+        if settings.fogOfWar and not zone.battleground then
             for _, fogFile in ipairs({ "_explorable.png", "_color.png" }) do
                 index = index + 1
                 PreloadTexture(index):SetTexture(FOG_FOLDER .. "Zone" .. mapID .. fogFile)
@@ -1326,8 +1326,9 @@ function zoneMapMixin:RefreshAllData()
         self.climbTiles[index] = climbTile
         PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
     end
-    for _, texture in ipairs(self.fogTextures) do texture:SetShown(settings.fogOfWar) end
-    if settings.fogOfWar then
+    local fogOfWar = settings.fogOfWar and not zone.battleground
+    for _, texture in ipairs(self.fogTextures) do texture:SetShown(fogOfWar) end
+    if fogOfWar then
         local mapID = map:GetMapID()
         self.explorableMask:SetTexture(FOG_FOLDER .. "Zone" .. mapID .. "_explorable.png",
             "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -1516,7 +1517,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Show on, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
+-- The Show on, Battlegrounds, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave look and Climb paths settings and the Zone map zoom out slider, and at login (the
 -- zone map may be open from before the player's position was known).
 function addon.RefreshWalkMap()
     if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
