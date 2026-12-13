@@ -2,7 +2,7 @@
 
 ## 2.2.0
 
-Orgrimmar, Stormwind, Thunder Bluff, Darnassus, Booty Bay and Darkspear Islands come in Vagrant Maps Data 2.2.0 (their other looks, trees and wireframe in Extras 2.2.0).
+Orgrimmar, Stormwind, Thunder Bluff, Darnassus, Booty Bay and Darkspear Islands come in Vagrant Maps Data 2.2.0 (their other looks in Vagrant Maps Dungeon Looks 2.2.0 on CurseForge, Extras on Wago; trees and wireframe in Extras 2.2.0).
 
 - Orgrimmar: repainted in Durotar's reds, cleaner. Streets, roads, buildings and rock each read on their own; roofs and tarps are cut away. Its valleys are named like Undercity's and Ironforge's quarters (City names)
 - Orgrimmar: the Cleft of Shadow is its own level. From the city it is a sunken pit under the rock arch; go down a ramp into it and the map shows the Cleft alone, everything over it cut away
@@ -12,6 +12,7 @@ Orgrimmar, Stormwind, Thunder Bluff, Darnassus, Booty Bay and Darkspear Islands 
 - Booty Bay: its decks and house insides painted, and the tunnel from Stranglethorn shown like a cave passage
 - City ground with more depth: tones that change from street to street, specks and small stones
 - Dungeons: Stratholme's houses get their roofs, stairs are drawn, and the floors above and below the one you are on show pale. Zul'Farrak and the other open-air dungeons are painted from their zone
+- City looks: on CurseForge they now come with Vagrant Maps Dungeon Looks (Extras got too big); the "Get the addon" button points there
 - Houses in every zone: drawn like the cities, a clean outline and a roof with its ridges. Horde huts in clay, night elf houses in violet, the others in the roof color of the game minimap
 - Wireframe map: redrawn in Diablo IV's style. Pale rounded lines round the ground you can walk on, hatching just inside what blocks the way, roads in a brighter grey
 - Wireframe map: back in Undercity, Ironforge and Orgrimmar

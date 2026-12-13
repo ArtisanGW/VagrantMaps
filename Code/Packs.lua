@@ -18,7 +18,8 @@ local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true, [2524] 
 -- Format 2: the insides' default looks in Caves, Buildings and Dungeons, the others in the looks packs.
 addon.DATA_FORMAT = 2
 
--- The downloads the packs come in, each a CurseForge project: Data (needed), Extras and DungeonLooks (optional).
+-- The downloads the packs come in, each a CurseForge project: Data (needed), Extras and DungeonLooks (optional;
+-- DungeonLooks also holds the city looks: Extras is near the CurseForge size limit).
 addon.BUNDLES = {
     Data = { title = "Vagrant Maps Data", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data" },
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
@@ -37,7 +38,7 @@ addon.PACKS = {
     { name = "Climb", bundle = "Data", pathField = "climbTilePath" },
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
-    { name = "CityLooks", bundle = "Extras", pathField = "cityLooksTilePath" },
+    { name = "CityLooks", bundle = "DungeonLooks", pathField = "cityLooksTilePath" },
     -- Its own download, not part of Extras: Extras counts as installed without it.
     { name = "DungeonLooks", bundle = "DungeonLooks", floorPathField = "looksTilePrefix" },
     { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },
