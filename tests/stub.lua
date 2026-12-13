@@ -28,6 +28,7 @@ local function newRegion()
         self.masks[#self.masks + 1] = mask
     end
     function region:SetRotation(radians) self.rotation = radians end
+    function region:SetDrawLayer(layer, subLevel) self.layer, self.subLevel = layer, subLevel end
     function region:SetColorTexture(r, g, b, a) self.texture, self.colorTexture = nil, { r, g, b, a } end
     function region:GetTexture() return rawget(self, "texture") end
     function region:GetStringWidth() return #(rawget(self, "text") or "") * 7 end

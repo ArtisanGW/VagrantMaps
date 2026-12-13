@@ -130,6 +130,37 @@ flyTo(4300, 1231, 1)
 check(shownTilesOf(1440) > 0 and shownTilesOf(1448) == 0, "zone by place: Ashenvale kept while its picture holds the player (Felwood is deeper)")
 check(shownNeighborTilesOf(1448) > 0 and shownNeighborTilesOf(1440) == 0,
     "neighbors: Felwood's tiles lie under Ashenvale's where its picture reaches the minimap, not Ashenvale's own")
+-- Just outside Orgrimmar's gate, in Durotar: the city's finer picture goes on around the player, under Durotar's,
+-- or over it when it is an outdoor city's (drawnOverZone: clear outside its walls).
+do
+    local function orgrimmarNeighborSubLevels()
+        local subLevels = {}
+        for _, frame in ipairs(harness.frames) do
+            for _, texture in ipairs(frame.textures) do
+                local file = rawget(texture, "texture")
+                if texture.shown and rawget(texture, "source") and file
+                    and file:find("VagrantMaps_Data\\Media\\Zone1454_", 1, true) then
+                    subLevels[rawget(texture, "subLevel")] = true
+                end
+            end
+        end
+        return subLevels
+    end
+    local orgrimmarZone = harness.addon.walkMapZones[1454]
+    local drawnOverZone = orgrimmarZone.drawnOverZone
+    local gameMapID, gameMapPosition = harness.mapID, harness.mapPosition
+    harness.mapID, harness.mapPosition = 1411, { 0.4546, 0.1442 }  -- Durotar, world (1300, -4366)
+    orgrimmarZone.drawnOverZone = nil
+    flyTo(1300, -4366, 1)
+    local under = orgrimmarNeighborSubLevels()
+    orgrimmarZone.drawnOverZone = true
+    walkOverlay.scripts.OnUpdate()
+    local over = orgrimmarNeighborSubLevels()
+    orgrimmarZone.drawnOverZone = drawnOverZone
+    harness.mapID, harness.mapPosition = gameMapID, gameMapPosition
+    check(shownTilesOf(1411) > 0 and under[-1] and not under[1] and over[1] and not over[-1],
+        "neighbors: outside Orgrimmar's gate its picture lies under Durotar's, over it when drawnOverZone")
+end
 flyTo(3137, 2404, 1)
 check(walkView.shown and shownTilesOf(1442) > 0 and shownTilesOf(1440) == 0, "zone by place: past Ashenvale's picture, Stonetalon Mountains drawn")
 flyTo(3344, 2170, 1)

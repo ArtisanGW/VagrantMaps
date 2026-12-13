@@ -609,7 +609,7 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
     for index, spot in ipairs(spots) do
         local pin = pins[index]
         if not pin then
-            pin = parent:CreateTexture(nil, "ARTWORK", nil, 3)
+            pin = parent:CreateTexture(nil, "ARTWORK", nil, 4)
             if mask then pin:AddMaskTexture(mask) end
             pins[index] = pin
         end
@@ -766,7 +766,7 @@ local function ShowZoneTiles(zone, zoneID)
                 index = index + 1
                 local climbTile = climbTiles[index]
                 if not climbTile then
-                    climbTile = canvas:CreateTexture(nil, "ARTWORK", nil, 1)
+                    climbTile = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
                     climbTile:AddMaskTexture(overlay.mask)
                     climbTiles[index] = climbTile
                 end
@@ -827,7 +827,9 @@ local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, p
 end
 
 -- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells
--- (a city's picture is finer than its zone's: Durotar's tiles go on around Orgrimmar's, scaled to its cells).
+-- (a city's picture is finer than its zone's: Durotar's tiles go on around Orgrimmar's, scaled to its cells). An
+-- outdoor city's picture (drawnOverZone: clear outside its walls) goes over the zone's instead, so both sides of
+-- the border show the same land outside the walls and the same city inside.
 -- Used tiles are kept in neighborTiles; the rest are hidden.
 local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     if zone.dungeonFloor then
@@ -854,10 +856,11 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
                         index = index + 1
                         local tile = neighborTiles[index]
                         if not tile then
-                            tile = canvas:CreateTexture(nil, "ARTWORK", nil, -1)
+                            tile = canvas:CreateTexture(nil, "ARTWORK")
                             tile:AddMaskTexture(overlay.mask)
                             neighborTiles[index] = tile
                         end
+                        tile:SetDrawLayer("ARTWORK", neighbor.drawnOverZone and 1 or -1)
                         -- The same file again is not set again (the picture's settings are part of what it shows).
                         local source = mapID .. "_" .. tileRow .. "_" .. tileColumn
                             .. (settings.coloredTrees and "t" or "")
@@ -1020,7 +1023,7 @@ local function Follow(_, elapsed)
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
         if not caveExit then
-            caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
+            caveExit = canvas:CreateTexture(nil, "ARTWORK", nil, 4)
             caveExit:AddMaskTexture(overlay.mask)
             caveExits[index] = caveExit
         end
@@ -1070,7 +1073,7 @@ local function Build()
     grainMinimap = canvas:CreateTexture(nil, "OVERLAY")
     grainMinimap:AddMaskTexture(overlay.mask)
     -- The in-cave or in-building view: over the picture and the climb paths, under the pins.
-    insideMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 2)
+    insideMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
     insideMinimap:AddMaskTexture(overlay.mask)
     insideMinimap.surround = BACKGROUND
     -- Its own frame above the canvas: a child frame draws over its parent's textures.
