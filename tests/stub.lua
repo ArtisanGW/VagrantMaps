@@ -28,6 +28,7 @@ local function newRegion()
         self.masks[#self.masks + 1] = mask
     end
     function region:SetRotation(radians) self.rotation = radians end
+    function region:SetDrawLayer(layer, subLevel) self.layer, self.subLevel = layer, subLevel end
     function region:SetColorTexture(r, g, b, a) self.texture, self.colorTexture = nil, { r, g, b, a } end
     function region:GetTexture() return rawget(self, "texture") end
     function region:GetStringWidth() return #(rawget(self, "text") or "") * 7 end
@@ -385,6 +386,7 @@ end
 function harness.loadZoneMap(childWidth)
     local map = newMap(childWidth)
     local scroll = map.ScrollContainer
+    scroll.width = 686  -- a zone map window about a third of the screen wide
     map.BorderFrame = newFrame("Frame", map)
     map.BorderFrame.strata = "HIGH"
     map.BorderFrame.CloseButton = newFrame("Button", map.BorderFrame)
@@ -401,6 +403,7 @@ end
 -- Loads the world map (M) with a canvas childWidth wide, on the map harness.mapID.
 function harness.loadWorldMap(childWidth)
     local map = newMap(childWidth)
+    map.ScrollContainer.width = UIParent.width  -- the full-screen map
     WorldMapFrame = map
     map.ScrollContainer:OnCanvasSizeChanged()
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_WorldMap) do callback() end

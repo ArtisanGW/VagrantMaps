@@ -11,8 +11,8 @@
 -- feature out. The battlegrounds' zones load only with Battlegrounds on (the setting reloads the packs).
 local _, addon = ...
 
--- The battlegrounds' zone maps: Alterac Valley, Warsong Gulch, Arathi Basin.
-local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true }
+-- The battlegrounds' zone maps: Alterac Valley, Warsong Gulch, Arathi Basin, Darkspear Islands.
+local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true, [2524] = true }
 
 -- The packs' format this code reads (vagrantmaps_packs.FORMAT_VERSION): a pack of another format is skipped.
 -- Format 2: the insides' default looks in Caves, Buildings and Dungeons, the others in the looks packs.
@@ -27,7 +27,8 @@ addon.BUNDLES = {
 }
 
 -- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download (addon.BUNDLES), and the
--- zone field (pathField) or floor field (floorPathField) its pictures path goes in. The Data pack first: the others add to its zones; each looks pack after its default pack.
+-- zone field (pathField) or floor field (floorPathField) its pictures path goes in. The Data pack first: the others
+-- add to its zones; each looks pack after its default pack.
 addon.PACKS = {
     { name = "Data", bundle = "Data", pathField = "tilePath" },
     { name = "Dungeons", bundle = "Data", floorPathField = "tilePrefix" },

@@ -1,10 +1,11 @@
--- The wireframe map (Wireframe map checkbox, off by default): Diablo / Path of Exile style outlines of the
--- walkable ground, the water and the houses, with the same cave, fire and dungeon pins as the
+-- The wireframe map (Wireframe map checkbox, off by default): Diablo style outlines of the walkable
+-- ground, hatching inside what blocks the way and the roads, with the same cave, fire and dungeon pins as the
 -- minimap, drawn over the game world around the player, north up.
--- The outlines are tiles of their own (Zone<uiMapID>_outline_<row>_<column> in the Wireframe pack, Packs.lua;
--- outlineTileSize, outlineTileRows, outlineTileColumns and outlineFlatTiles in the zone's Lua), cut by
--- DevTools terrain_map/export_vagrantmaps.py from walkable_mask.py's zone_<uiMapID>_outline.png at half
--- size. Clicks go through it to the world.
+-- Two layers of tiles of their own (Wireframe pack, Packs.lua; DevTools terrain_map/export_vagrantmaps.py
+-- draws them): the lines (Zone<uiMapID>_outline_<row>_<column>; outlineTileSize, outlineTileRows,
+-- outlineTileColumns, outlineFlatTiles in the zone's Lua), as see-through as Wireframe lines says, over the
+-- walkable ground's fill (Zone<uiMapID>_ground_<row>_<column>; ground*), as see-through as Wireframe ground says
+-- (none by default). Clicks go through it to the world.
 -- A small button on the zone map (Shift+M), left of its close button, switches to it; a Zone map
 -- button above it switches back, and Shift+M opening the zone map closes it too. The button shows
 -- the letter W; a drag moves it anywhere inside the zone map (wireframeMapButtonX, wireframeMapButtonY: its
@@ -29,7 +30,6 @@ local ZOOM_KEYS = {
 BINDING_HEADER_VAGRANTMAPS = "Vagrant Maps"
 BINDING_NAME_VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN = "Wireframe map zoom in"
 BINDING_NAME_VAGRANTMAPS_WIREFRAMEMAP_ZOOMOUT = "Wireframe map zoom out"
-local ALPHA = 0.85
 local BUTTON_SIZE = 22
 local BACK_BUTTON_HEIGHT = 22
 addon.WIREFRAME_MAP_ARROW_SIZE_MIN = 16
@@ -39,25 +39,42 @@ local wireframeMap, zoneMapButton
 
 -- The round view ----------------------------------------------------------
 
-local function ShowOutlineTiles(zone, zoneID)
-    if wireframeMap.zoneID == zoneID then return end
-    wireframeMap.zoneID = zoneID
-    for _, tile in ipairs(wireframeMap.tiles) do tile:Hide() end
+-- The layers, lowest first: name (the tiles' "<name>_" and the zone's <name>Tile* fields) and the setting that
+-- says how see-through it is.
+local LAYERS = {
+    { name = "ground", setting = "wireframeMapGround", sublevel = 0 },
+    { name = "outline", setting = "wireframeMapLines", sublevel = 1 },
+}
+
+local function ShowLayerTiles(layer, zone)
+    for _, tile in ipairs(layer.tiles) do tile:Hide() end
+    local alpha = addon.Settings()[layer.setting]
+    local rows, columns = zone[layer.name .. "TileRows"], zone[layer.name .. "TileColumns"]
+    if alpha <= 0 or not rows then return end
     local index = 0
-    for tileRow = 0, zone.outlineTileRows - 1 do
-        for tileColumn = 0, zone.outlineTileColumns - 1 do
+    for tileRow = 0, rows - 1 do
+        for tileColumn = 0, columns - 1 do
             index = index + 1
-            local tile = wireframeMap.tiles[index]
+            local tile = layer.tiles[index]
             if not tile then
-                tile = wireframeMap.canvas:CreateTexture(nil, "ARTWORK")
+                tile = wireframeMap.canvas:CreateTexture(nil, "ARTWORK", nil, layer.sublevel)
                 tile:AddMaskTexture(wireframeMap.mask)
-                wireframeMap.tiles[index] = tile
+                layer.tiles[index] = tile
             end
-            addon.ShowTile(tile, zone.outlineTilePath .. "outline_", tileRow, tileColumn, zone.outlineFlatTiles)
+            addon.ShowTile(tile, zone.outlineTilePath .. layer.name .. "_", tileRow, tileColumn,
+                zone[layer.name .. "FlatTiles"])
             tile.tileRow, tile.tileColumn = tileRow, tileColumn
+            tile:SetAlpha(alpha)
             tile:Show()
         end
     end
+end
+
+-- A new zone, or the Wireframe lines / ground sliders moved (zoneID nil).
+local function ShowTiles(zone, zoneID)
+    if wireframeMap.zoneID == zoneID then return end
+    wireframeMap.zoneID = zoneID
+    for _, layer in ipairs(LAYERS) do ShowLayerTiles(layer, zone) end
 end
 
 -- Each frame: the outlines around the player. Off our zones (or a zone exported before the
@@ -70,7 +87,7 @@ local function Follow()
         wireframeMap.view:Hide()
         return
     end
-    ShowOutlineTiles(zone, mapID)
+    ShowTiles(zone, mapID)
     wireframeMap.view:Show()
     local pixelsPerCell = wireframeMap:GetWidth() / (addon.Settings().wireframeMapYards / zone.cellSize)
     -- Walking: the player's spot changed since the last frame (GetUnitSpeed is a secret value on forever).
@@ -93,12 +110,14 @@ local function Follow()
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", wireframeMap, "CENTER", -column * pixelsPerCell - panX, row * pixelsPerCell + panY)
     canvas:SetSize(zone.width * pixelsPerCell, zone.height * pixelsPerCell)
-    local tileSize = zone.outlineTileSize * pixelsPerCell
-    for _, tile in ipairs(wireframeMap.tiles) do
-        if tile:IsShown() then
-            tile:ClearAllPoints()
-            tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", tile.tileColumn * tileSize, -tile.tileRow * tileSize)
-            tile:SetSize(tileSize, tileSize)
+    for _, layer in ipairs(LAYERS) do
+        local tileSize = (zone[layer.name .. "TileSize"] or 0) * pixelsPerCell
+        for _, tile in ipairs(layer.tiles) do
+            if tile:IsShown() then
+                tile:ClearAllPoints()
+                tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", tile.tileColumn * tileSize, -tile.tileRow * tileSize)
+                tile:SetSize(tileSize, tileSize)
+            end
         end
     end
     -- The same cave, fire and dungeon pins as the minimap and the zone map, over the outlines.
@@ -124,10 +143,9 @@ local function Build()
         local scale = self:GetEffectiveScale()
         self.panStart = { x = x / scale, y = y / scale, column = self.panColumn, row = self.panRow }
     end)
-    wireframeMap:SetAlpha(ALPHA)
     wireframeMap:SetClipsChildren(true)
     wireframeMap:Hide()
-    wireframeMap.tiles = {}
+    for _, layer in ipairs(LAYERS) do layer.tiles = {} end
     wireframeMap.pins = {}
     wireframeMap.mask = wireframeMap:CreateMaskTexture()
     wireframeMap.mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -176,7 +194,8 @@ end
 function VagrantMaps_ZoomWireframeMap(steps)
     if not (wireframeMap and wireframeMap:IsShown()) then return end
     local settings = addon.Settings()
-    settings.wireframeMapYards = math.max(MIN_YARDS, math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
+    settings.wireframeMapYards = math.max(MIN_YARDS,
+        math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
 end
 
 -- Once: Alt + mouse wheel on the zoom keys, each only if the game has nothing on it and the player
@@ -257,12 +276,13 @@ local function WireframeMapOn()
     return addon.Settings().wireframeMap and addon.HasPack("Wireframe")
 end
 
--- The Wireframe map checkbox and Wireframe map arrow slider, and at login.
+-- The Wireframe map checkbox, its arrow, lines and ground sliders, and at login.
 function addon.RefreshWireframeMap()
     local settings = addon.Settings()
     if zoneMapButton then zoneMapButton:SetShown(WireframeMapOn()) end
     if wireframeMap then
         ApplyArrowSize()
+        wireframeMap.zoneID = nil
         wireframeMap:SetShown(WireframeMapOn() and settings.wireframeMapOpen or false)
     elseif WireframeMapOn() and settings.wireframeMapOpen then
         ShowWireframeMap(true)

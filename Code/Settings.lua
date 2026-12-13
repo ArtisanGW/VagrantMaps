@@ -127,14 +127,17 @@ local function buildMainPage(category, layout)
     local dataState = addon.BundleState("Data")
     if dataState ~= "loaded" then
         local bundle = addon.BUNDLES.Data
-        layout:AddInitializer(CreateSettingsButtonInitializer("Data", dataState == "outdated" and "Update" or "Get the addon",
+        local buttonText = dataState == "outdated" and "Update" or "Get the addon"
+        layout:AddInitializer(CreateSettingsButtonInitializer("Data", buttonText,
             function() addon.ShowBundleLink("Data") end,
-            bundle.title .. "\n\nThe painted maps, the insides and the climb paths. Vagrant Maps draws nothing without it."
+            bundle.title .. "\n\nThe painted maps, the insides and the climb paths."
+                .. " Vagrant Maps draws nothing without it."
                 .. (dataState == "outdated" and "\n\nThe one installed is out of date." or ""), true))
     end
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Show on"))
     addRow(category, { key = "walkMapOnMinimap", label = "Show on minimap",
-        tooltip = "Paints the ground of the minimap in watercolor. Off, the game minimap shows." }, addon.RefreshWalkMap)
+        tooltip = "Paints the ground of the minimap in watercolor. Off, the game minimap shows." },
+        addon.RefreshWalkMap)
     addRow(category, { key = "walkMapOnZoneMap", label = "Show on zone map",
         tooltip = "Paints the zone map (Shift+M) in watercolor, centered on you. Off, the game zone map shows." },
         addon.RefreshWalkMap)
@@ -146,17 +149,21 @@ local function buildMainPage(category, layout)
         tooltip = "Every tree in its own colors (autumn, gold, pine, dead and burnt trees). Off, every tree is green.",
         missingTooltip = "Every tree is green until then." }, addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "buildingInsideLook", label = "Building looks", pack = "BuildingLooks",
-        looks = addon.BUILDING_VIEW_LOOKS, tooltip = "How the minimap paints a building while you are in it:" }, addon.RefreshWalkMap)
+        looks = addon.BUILDING_VIEW_LOOKS, tooltip = "How the minimap paints a building while you are in it:" },
+        addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "caveInsideLook", label = "Cave looks", pack = "CaveLooks",
-        looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" }, addon.RefreshWalkMap)
+        looks = addon.CAVE_VIEW_LOOKS, tooltip = "How the minimap paints a cave while you are in it:" },
+        addon.RefreshWalkMap)
     addExtrasRow(category, layout, { key = "cityLook", label = "City looks", pack = "CityLooks",
-        looks = addon.CITY_LOOKS, tooltip = "How the maps paint Undercity and Ironforge:" }, addon.RefreshWalkMap)
+        looks = addon.CITY_LOOKS, tooltip = "How the maps paint Undercity, Ironforge and Orgrimmar:" },
+        addon.RefreshWalkMap)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Maps"))
     addRow(category, { key = "battlegrounds", label = "Battlegrounds",
         tooltip = "Paints the battleground maps:\n"
             .. "• Warsong Gulch\n"
             .. "• Arathi Basin\n"
             .. "• Alterac Valley\n"
+            .. "• Darkspear Islands\n"
             .. "Off, the game maps show there." }, function()
         addon.LoadPacks()
         refreshEveryMap()
@@ -165,27 +172,33 @@ local function buildMainPage(category, layout)
         tooltip = "Painted fog over the parts of the zone map and world map you have not discovered yet." },
         addon.RefreshWalkMap)
     addRow(category, { key = "cityNames", label = "City names",
-        tooltip = "Writes the quarters' names over Undercity and Ironforge on the zone map." }, addon.RefreshWalkMap)
-    addRow(category, { key = "walkMapGrain", label = "Map grain", tooltip = "How strong the paper grain over the painted map is.",
+        tooltip = "Writes the quarters' names over Undercity, Ironforge and Orgrimmar on the zone map and world map." },
+        addon.RefreshWalkMap)
+    addRow(category, { key = "walkMapGrain", label = "Map grain",
+        tooltip = "How strong the paper grain over the painted map is.",
         minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
         addon.RefreshWalkMap)
     -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
     addDisabledButton(layout, "OpenMap", "Addon not compatible",
-        "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment; the painted map does not show over it yet.")
+        "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment;"
+            .. " the painted map does not show over it yet.")
 end
 
 local function buildInsidesPage(category)
     addRow(category, { key = "tunnelViews", label = "Tunnels",
-        tooltip = "Shows the inside of a city's tunnels while you are in them, though the game counts them as outdoors:\n"
+        tooltip = "Shows the inside of a city's tunnels while you are in them,"
+            .. " though the game counts them as outdoors:\n"
             .. "• The gate of Orgrimmar\n"
             .. "• The Cleft of Shadow" }, addon.RefreshWalkMap)
     addRow(category, { key = "seamlessTransition", label = "Smooth entry",
-        tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside while it fades in. Off, the minimap fades through the inside's color." },
+        tooltip = "Going in or out of a cave or building, the outdoors stays visible around the inside"
+            .. " while it fades in. Off, the minimap fades through the inside's color." },
         addon.RefreshWalkMap)
     addRow(category, { key = "buildingFloors", label = "Building floors",
         tooltip = "Inside a building with floors:\n"
             .. "• Shows the floor of the building you are in\n"
-            .. "• While inside, tracks a far flight master to find the floor; your own tracking comes back when you leave" },
+            .. "• While inside, tracks a far flight master to find the floor;"
+            .. " your own tracking comes back when you leave" },
         addon.RefreshWalkMap)
     addLookRow(category, { key = "zoneMapCaveLook", label = "Zone map cave look", pack = "CaveLooks",
         looks = addon.CAVE_LOOKS, tooltip = "How the zone map shows the cave you are in:",
@@ -193,10 +206,12 @@ local function buildInsidesPage(category)
 end
 
 local function buildPinsPage(category)
-    addRow(category, { key = "dungeonPins", label = "Dungeons and raids", tooltip = "Shows the dungeon and raid entrances." },
+    addRow(category, { key = "dungeonPins", label = "Dungeons and raids",
+        tooltip = "Shows the dungeon and raid entrances." },
         refreshEveryMap)
     addRow(category, { key = "cookingFirePins", label = "Cooking fires",
-        tooltip = "Shows the cooking fires you have stood near, and your own campfire while it burns." }, refreshEveryMap)
+        tooltip = "Shows the cooking fires you have stood near, and your own campfire while it burns." },
+        refreshEveryMap)
     addRow(category, { key = "firePins", label = "Map campfires",
         tooltip = "Shows the campfires, bonfires and cooking spits drawn in the game world. Some are only for show." },
         refreshEveryMap)
@@ -205,7 +220,8 @@ local function buildPinsPage(category)
     addRow(category, { key = "iconStyle", label = "Icons", tooltip = "The cave, dungeon and raid pins:\n"
             .. "• Game, the familiar map icons\n"
             .. "• Painted, caves turned the way they open",
-        minimum = 1, maximum = #addon.PIN_ICONS, step = 1, format = function(value) return addon.PIN_ICONS[value].name end },
+        minimum = 1, maximum = #addon.PIN_ICONS, step = 1,
+        format = function(value) return addon.PIN_ICONS[value].name end },
         refreshEveryMap)
     addRow(category, { key = "climbPaths", label = "Climb paths",
         tooltip = "Thin brown lines, the ways up the mountains you can walk." }, addon.RefreshWalkMap)
@@ -216,7 +232,8 @@ end
 
 local function buildZoneMapPage(category)
     addRow(category, { key = "zoneMapZoomOut", label = "Zoom out",
-        tooltip = "How many times farther out than the minimap the zone map opens, centered on you (Show on zone map on).",
+        tooltip = "How many times farther out than the minimap the zone map opens, centered on you"
+            .. " (Show on zone map on).",
         minimum = addon.ZONE_MAP_ZOOM_OUT_MIN, maximum = addon.ZONE_MAP_ZOOM_OUT_MAX, step = 1,
         format = function(value) return value .. "x" end }, addon.RefreshWalkMap)
     addRow(category, { key = "zoneMapSize", label = "Size",
@@ -225,14 +242,22 @@ local function buildZoneMapPage(category)
         addon.ApplyZoneMapSize)
     local lockSetting = Settings.RegisterProxySetting(category, "VagrantMaps_zoneMapLocked", Settings.VarType.Boolean,
         "Lock", true, addon.IsZoneMapLocked, addon.SetZoneMapLocked)
-    Settings.CreateCheckbox(category, lockSetting, "Off, hold left click on the Zone Map tab and drag to move the zone map.")
+    Settings.CreateCheckbox(category, lockSetting,
+        "Off, hold left click on the Zone Map tab and drag to move the zone map.")
     addRow(category, { key = "wireframeMap", label = "Wireframe map", pack = "Wireframe",
-        tooltip = "A button on the zone map (Shift+M) switches to outlines of the ground you can walk on, over the world around you." },
+        tooltip = "A button on the zone map (Shift+M) switches to outlines of the ground you can walk on,"
+            .. " over the world around you." },
         addon.RefreshWireframeMap)
     addRow(category, { key = "wireframeMapArrowSize", label = "Wireframe arrow", pack = "Wireframe",
         tooltip = "The size of your arrow on the wireframe map (Wireframe map on).",
         minimum = addon.WIREFRAME_MAP_ARROW_SIZE_MIN, maximum = addon.WIREFRAME_MAP_ARROW_SIZE_MAX, step = 4,
         format = function(value) return value .. " px" end }, addon.RefreshWireframeMap)
+    addRow(category, { key = "wireframeMapLines", label = "Wireframe lines", pack = "Wireframe",
+        tooltip = "How strongly the wireframe map draws its lines, hatching and roads (Wireframe map on).",
+        minimum = 0.1, maximum = 1, step = 0.05, format = percent }, addon.RefreshWireframeMap)
+    addRow(category, { key = "wireframeMapGround", label = "Wireframe ground", pack = "Wireframe",
+        tooltip = "How strongly the wireframe map fills the ground you can walk on (Wireframe map on).",
+        minimum = 0, maximum = 1, step = 0.05, format = percent }, addon.RefreshWireframeMap)
 end
 
 function addon.RegisterSettings()
