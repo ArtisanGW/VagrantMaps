@@ -1,5 +1,12 @@
 # Vagrant Maps
 
+## 2.2.1
+
+Every map picture and dungeon floor was drawn again with new, faster tools. They look the same as before; the pictures come in Vagrant Maps Data, Extras and Dungeon Looks 2.2.1.
+
+- Cities that are open air (Orgrimmar, Stormwind, Thunder Bluff, Darnassus) show their one picture in every City look, instead of looking for a picture that does not exist
+- New pictures for the cave, cave exit, dungeon and raid pins
+
 ## 2.2.0
 
 Orgrimmar, Stormwind, Thunder Bluff, Darnassus, Booty Bay and Darkspear Islands come in Vagrant Maps Data 2.2.0 (their other looks in Vagrant Maps Dungeon Looks 2.2.0 on CurseForge, Extras on Wago; trees and wireframe in Extras 2.2.0).

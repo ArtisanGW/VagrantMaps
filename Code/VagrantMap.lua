@@ -443,7 +443,8 @@ local function ChooseCityPicture(zone, column, row)
         end
     end
     local look = ZoneLook(zone, CITY_LOOKS, "cityLook")
-    if level == floors[1] and look.file == "cutaway" then
+    -- (An open air city has only its cutaway picture: every look shows it.)
+    if level == floors[1] and (look.file == "cutaway" or not level.flatTiles[look.file]) then
         zone.cityTilePath, zone.cityFlatTiles = zone.tilePath, zone.flatTiles
     else
         zone.cityTilePath = zone[look.pathField] .. "city" .. level.level .. "_" .. look.file .. "_"

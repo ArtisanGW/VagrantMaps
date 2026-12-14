@@ -1492,12 +1492,12 @@ do
         if info.bundle then table.insert(bundleFolders[info.bundle], info.name) end
     end
     check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
-        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,CityLooks,Trees,Wireframe"
-        and table.concat(bundleFolders.DungeonLooks, ",") == "DungeonLooks"
+        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,Trees,Wireframe"
+        and table.concat(bundleFolders.DungeonLooks, ",") == "CityLooks,DungeonLooks"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
         and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
         and addon.BUNDLES.DungeonLooks.link == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks",
-        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks its own, the rest in Extras, each its link")
+        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks (with CityLooks) its own, the rest in Extras, each its link")
 
     -- Settings pages: four, one set of rows for every map; no Minimap page.
     local function pageLabels(pageName)
