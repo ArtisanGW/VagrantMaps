@@ -56,9 +56,12 @@ local function ShowPinPicture(pin, file, atlas)
     if atlas then
         pin:SetAtlas(atlas)
     else
-        pin:SetTexture(file)
+        pin:SetTexture(file, "CLAMP", "CLAMP", "TRILINEAR")
         pin:SetTexCoord(0, 1, 0, 1)
     end
+    -- Moving pins: no pixel snapping, so they glide instead of jitter.
+    pin:SetSnapToPixelGrid(false)
+    pin:SetTexelSnappingBias(0)
 end
 -- Inside looks, saved by file name (nil: default). default: shown until one is
 -- picked; pack: the pack with its pictures; pathField: the zone or floor field
@@ -999,7 +1002,9 @@ local function Build()
     arrowFrame:SetAllPoints(overlay)
     arrowFrame:SetFrameLevel(canvas:GetFrameLevel() + 1)
     arrow = arrowFrame:CreateTexture(nil, "OVERLAY")
-    arrow:SetTexture(ARROW_TEXTURE)
+    arrow:SetTexture(ARROW_TEXTURE, "CLAMP", "CLAMP", "TRILINEAR")
+    arrow:SetSnapToPixelGrid(false)
+    arrow:SetTexelSnappingBias(0)
     arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
     arrow:SetPoint("CENTER", overlay, "CENTER")
     overlay:SetScript("OnUpdate", Follow)
@@ -1074,9 +1079,13 @@ function zoneMapMixin:OnAdded(map)
     self.dot = self.layer:CreateTexture(nil, "OVERLAY", nil, 1)
     self.dot:SetSize(DUNGEON_DOT_SIZE, DUNGEON_DOT_SIZE)
     self.dot:SetColorTexture(1, 0.82, 0.25)
+    self.dot:SetSnapToPixelGrid(false)
+    self.dot:SetTexelSnappingBias(0)
     local dotMask = self.layer:CreateMaskTexture()
     dotMask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     dotMask:SetAllPoints(self.dot)
+    dotMask:SetSnapToPixelGrid(false)
+    dotMask:SetTexelSnappingBias(0)
     self.dot:AddMaskTexture(dotMask)
     self.watch = CreateFrame("Frame", nil, map)
     self.watch:SetScript("OnUpdate", function() self:WatchDungeon() end)

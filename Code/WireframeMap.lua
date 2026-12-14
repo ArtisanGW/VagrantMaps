@@ -145,7 +145,9 @@ local function Build()
     arrowFrame:SetAllPoints(wireframeMap)
     arrowFrame:SetFrameLevel(wireframeMap.canvas:GetFrameLevel() + 1)
     wireframeMap.arrow = arrowFrame:CreateTexture(nil, "OVERLAY")
-    wireframeMap.arrow:SetTexture(ARROW_TEXTURE)
+    wireframeMap.arrow:SetTexture(ARROW_TEXTURE, "CLAMP", "CLAMP", "TRILINEAR")
+    wireframeMap.arrow:SetSnapToPixelGrid(false)
+    wireframeMap.arrow:SetTexelSnappingBias(0)
     wireframeMap:SetScript("OnUpdate", Follow)
     -- Above the round view (which clips children): below it, the gamepad UI
     -- covers it.
