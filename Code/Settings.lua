@@ -1,12 +1,6 @@
--- The settings (Options > AddOns > Map > Vagrant Maps): checkboxes, sliders and buttons, so the controller can
--- move through them. /vmap and the addon compartment open them.
--- Four pages, one set of settings for every map:
---   Vagrant Maps    which maps show the painted map, the insides' looks, then what every map shares
---   Insides         caves, tunnels and building floors
---   Pins and paths  the pins, icons and climb paths
---   Zone map        its zoom, size and lock, and the wireframe map
--- The rows are made once: which packs are installed only changes on a reload. A row whose pack is missing (Vagrant
--- Maps Extras) shows greyed out, or on the Vagrant Maps page, a "Get the addon" button in its place.
+-- Settings (Options > AddOns > Map > Vagrant Maps; /vmap): plain controls, so
+-- the controller can move through them. Rows are made once (packs: on reload);
+-- a missing pack's row is greyed out, or a "Get the addon" button.
 local _, addon = ...
 
 local function percent(value) return string.format("%d%%", value * 100 + 0.5) end
@@ -16,14 +10,14 @@ local function refreshEveryMap()
     addon.RefreshWireframeMap()
 end
 
--- A pack's missing line for a tooltip: its download is missing or of another format.
+-- A pack's missing line for a tooltip: download missing or another format.
 local function missingPackLine(packName)
     if addon.PackState(packName) == "outdated" then return "Needs the new Vagrant Maps Extras" end
     return "Needs Vagrant Maps Extras"
 end
 
--- The control of a setting: a slider when row.minimum is set, else a checkbox. row.pack: greyed out until that
--- pack is installed, row.missingTooltip under its missing line.
+-- A setting's control: slider if row.minimum, else checkbox. row.pack: greyed
+-- until that pack is installed; row.missingTooltip under its missing line.
 local function addControl(category, setting, row)
     local tooltip = row.tooltip
     local packMissing = row.pack and not addon.HasPack(row.pack)
@@ -43,12 +37,12 @@ local function addControl(category, setting, row)
     return initializer
 end
 
--- A row of one saved setting (VagrantMapsDB[row.key], variable VagrantMaps_<key>).
+-- A row of one saved setting (VagrantMapsDB[row.key], VagrantMaps_<key>).
 local function addRow(category, row, onChange)
     local variableName = "VagrantMaps_" .. row.key
     local default = addon.DEFAULTS[row.key]
     local variableType = type(default) == "boolean" and Settings.VarType.Boolean or Settings.VarType.Number
-    -- A checkbox whose pack is missing shows off and is never set: the saved choice stays for when the pack comes.
+    -- A missing pack's checkbox shows off, never set: the saved choice stays.
     if row.pack and variableType == Settings.VarType.Boolean and not addon.HasPack(row.pack) then
         local setting = Settings.RegisterProxySetting(category, variableName, variableType, row.label, false,
             function() return false end, function() end)
@@ -70,8 +64,8 @@ local function lookIndex(looks, chosenLook)
     end
 end
 
--- A slider over row.looks (VagrantMap.lua), saved as the look's file name in VagrantMapsDB[row.key]. It shows the
--- look in use (addon.ChosenLook): the default one while the chosen one's pack is missing.
+-- A slider over row.looks, saved as the look's file name in VagrantMapsDB.
+-- Shows the look in use (addon.ChosenLook): default while the pack is missing.
 local function addLookRow(category, row, onChange)
     local looks = row.looks
     local function getIndex() return lookIndex(looks, addon.ChosenLook(looks, row.key)) end
@@ -93,9 +87,9 @@ local function addLookRow(category, row, onChange)
     return addControl(category, setting, row)
 end
 
--- A row on the Vagrant Maps page whose pack ships in Vagrant Maps Extras: the row while the pack is installed, else
--- a "Get the addon" button ("Update" for one of another format) under the same label; missingTooltip says what
--- shows until then (for looks, the default one).
+-- A Vagrant Maps page row whose pack ships in Extras: the row when installed,
+-- else "Get the addon" ("Update" if another format) under the same label;
+-- missingTooltip says what shows until then (for looks, the default).
 local function addExtrasRow(category, layout, row, onChange)
     if addon.HasPack(row.pack) then
         if row.looks then return addLookRow(category, row, onChange) end
@@ -178,7 +172,7 @@ local function buildMainPage(category, layout)
         tooltip = "How strong the paper grain over the painted map is.",
         minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
         addon.RefreshVagrantMap)
-    -- OpenMap does not work with the painted map yet: a button that cannot be clicked, its tooltip says why.
+    -- Not OpenMap-compatible yet: a button that can't be clicked says why.
     addDisabledButton(layout, "OpenMap", "Addon not compatible",
         "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment;"
             .. " the painted map does not show over it yet.")

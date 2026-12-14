@@ -9,7 +9,8 @@ end
 harness.load()
 VagrantMapsDB.wireframeMapArrowSize = 40
 
--- A new player's settings: version 2, no look saved (the defaults show), one set of pins for every map.
+-- A new player's settings: current settingsVersion, no look saved (defaults
+-- show), one set of pins for every map.
 check(VagrantMapsDB.settingsVersion == 2 and VagrantMapsDB.maps == nil and VagrantMapsDB.sharedSettings == nil
     and VagrantMapsDB.caveInsideLook == nil and VagrantMapsDB.buildingInsideLook == nil
     and VagrantMapsDB.fogOfWar == true,
@@ -21,7 +22,7 @@ check(addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
     and addon.ChosenLook(addon.CAVE_LOOKS, "zoneMapCaveLook").file == "hill",
     "looks: Rock, Open, Cutaway and the zone map's Hill by default")
 
--- Show on: the minimap, the zone map and the world map, each its own switch, all on by default.
+-- Show on: minimap, zone map and world map, each its own switch, all on.
 local function showPaintedMapOn(minimap, zoneMap, worldMap)
     VagrantMapsDB.vagrantMapOnMinimap, VagrantMapsDB.vagrantMapOnZoneMap, VagrantMapsDB.worldMap = minimap, zoneMap, worldMap
 end
@@ -52,7 +53,7 @@ showPaintedMapOn(false, false, false)
 harness.addon.RefreshVagrantMap()
 check(addon.PaintsAnyMap() == false and shownMinimapChildren() == 0, "show on: every map off, nothing over the minimap")
 
--- On, in The Barrens: the picture over the minimap, the 9x13 tiles from our folder.
+-- On, in The Barrens: the picture over the minimap, 9x13 tiles from our folder.
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 showPaintedMapOn(true, true, true)
 harness.addon.RefreshVagrantMap()
@@ -84,9 +85,9 @@ harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 check(walkView.shown, "Vagrant Map: back on The Barrens, drawn again")
 
--- Between two zones on a flight (Moonglade to Thunder Bluff, TaxiPath 316's own spots): past the Zoram Strand the
--- player leaves every zone map's rectangle and the game names the continent. The zone whose picture lies under
--- them is drawn: the one picked last while it still holds them, else the one they are deepest in.
+-- Between zones on a flight (Moonglade to Thunder Bluff, TaxiPath 316): past
+-- the Zoram Strand the game names the continent. The zone under them is drawn:
+-- the last pick while it still holds them, else the one they are deepest in.
 local function shownTilesOf(zoneID)
     local count = 0
     for _, frame in ipairs(harness.frames) do
@@ -99,7 +100,7 @@ local function shownTilesOf(zoneID)
     end
     return count
 end
--- The tiles of a zone drawn as a neighbor, under the current zone's picture (VagrantMap.lua PlaceNeighbors).
+-- A zone's tiles drawn as a neighbour under the current zone (PlaceNeighbors).
 local function shownNeighborTilesOf(zoneID)
     local count = 0
     for _, frame in ipairs(harness.frames) do
@@ -130,8 +131,8 @@ flyTo(4300, 1231, 1)
 check(shownTilesOf(1440) > 0 and shownTilesOf(1448) == 0, "zone by place: Ashenvale kept while its picture holds the player (Felwood is deeper)")
 check(shownNeighborTilesOf(1448) > 0 and shownNeighborTilesOf(1440) == 0,
     "neighbors: Felwood's tiles lie under Ashenvale's where its picture reaches the minimap, not Ashenvale's own")
--- Just outside Orgrimmar's gate, in Durotar: the city's finer picture goes on around the player, under Durotar's,
--- or over it when it is an outdoor city's (drawnOverZone: clear outside its walls).
+-- Just outside Orgrimmar's gate, in Durotar: the city's finer picture goes on
+-- around the player, under Durotar's, or over it for an outdoor city.
 do
     local function orgrimmarNeighborSubLevels()
         local subLevels = {}
@@ -149,7 +150,8 @@ do
     local orgrimmarZone = harness.addon.vagrantMapZones[1454]
     local drawnOverZone = orgrimmarZone.drawnOverZone
     local gameMapID, gameMapPosition = harness.mapID, harness.mapPosition
-    harness.mapID, harness.mapPosition = 1411, { 0.4546, 0.1442 }  -- Durotar, world (1300, -4366)
+    -- Durotar, world (1300, -4366)
+    harness.mapID, harness.mapPosition = 1411, { 0.4546, 0.1442 }
     orgrimmarZone.drawnOverZone = nil
     flyTo(1300, -4366, 1)
     local under = orgrimmarNeighborSubLevels()
@@ -173,9 +175,9 @@ harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 check(walkView.shown and shownTilesOf(1413) > 0, "zone by place: back on a zone the game names, its picture")
 
--- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
--- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors and
--- with Rotate minimap on too. Off our zones, with the Vagrant Map off and at logout the ground comes back.
+-- Under the game minimap: on our zone the picture lies below it, game ground
+-- is hidden and its arrow shows (its blips on our picture), indoors and rotated
+-- too. Off our zones, with the Vagrant Map off and at logout: ground is back.
 local walkArrow
 for _, frame in ipairs(harness.frames) do
     if frame.parent == walkView then
@@ -188,8 +190,8 @@ local function underGameMinimap()
     return walkOverlay:GetFrameStrata() == "BACKGROUND" and harness.groundDrawn == false and not walkArrow.shown
 end
 check(walkArrow and underGameMinimap(), "under the game minimap: outdoors on our zone, the ground hidden, the game's arrow")
--- Rotate minimap on: the picture turns with the game minimap. Facing west (a quarter turn counterclockwise), a
--- tile due north of the player shows to its right, turned a quarter clockwise.
+-- Rotate minimap: facing west (a quarter turn counterclockwise), a tile due
+-- north of the player shows to its right, turned a quarter clockwise.
 local function insideWalkOverlay(frame)
     while frame do
         if frame == walkOverlay then return true end
@@ -221,7 +223,7 @@ local function tileFromPlayer()
     return ((tileColumn + 0.5) * barrensZone.tileSize - barrensColumn) * pixelsPerCell,
         (barrensRow - (tileRow + 0.5) * barrensZone.tileSize) * pixelsPerCell
 end
--- The stub's overlay has no size (it fills the minimap): give it one, so the picture has a scale.
+-- The stub overlay has no size (fills the minimap): give one, for a scale.
 local overlayWidthBefore = rawget(walkOverlay, "width")
 walkOverlay.width = 140
 harness.cvars.rotateMinimap, harness.facing = "1", math.pi / 2
@@ -258,8 +260,8 @@ VagrantMapsDB.vagrantMapOnMinimap = true
 harness.addon.RefreshVagrantMap()
 check(underGameMinimap(), "under the game minimap: minimap on again, under it")
 
--- The mask follows the minimap's shape (the global GetMinimapShape a minimap reshaper sets): round, square on a
--- square minimap, round again, each picked up on the next frame and set only when the shape changed.
+-- The mask follows GetMinimapShape: round, square, round again, each picked
+-- up on the next frame and set only when the shape changed.
 do
     local walkMask = walkView.textures[1].masks[1]
     local maskSets = 0
@@ -280,8 +282,8 @@ do
     walkOverlay.scripts.OnUpdate()
     check(walkMask.texture == "Interface\\Buttons\\WHITE8X8" and walkMask.wrap[1] == "CLAMP" and walkMask.wrap[2] == "CLAMP"
         and maskSets == 1, "minimap shape: SQUARE, a square mask, clamped (no faded edge), set once")
-    -- A square minimap turned (Rotate minimap) shows its corners in any direction: the neighbors are looked for
-    -- sqrt(2) times as far. North up, as far as on a round one. Ashenvale, Felwood's tiles near.
+    -- A turned square minimap shows corners any way: neighbours sought sqrt(2)
+    -- times as far; north up, as on a round one. Ashenvale, Felwood tiles near.
     local function neighborTilesShown(square, rotate)
         GetMinimapShape = square and function() return "SQUARE" end or nil
         harness.cvars.rotateMinimap, harness.facing = rotate and "1" or "0", rotate and 0.3 or 0
@@ -311,7 +313,7 @@ do
     walkMask.SetTexture = nil
 end
 
--- A flat tile (open sea, empty backdrop) is not shipped: its color is drawn instead of a file.
+-- A flat tile (open sea, empty backdrop) isn't shipped: its colour is drawn.
 local flatZone = setmetatable({ flatTiles = { ["0_0"] = { 0.2, 0.4, 0.6, 1 } } }, { __index = harness.addon.vagrantMapZones[1413] })
 harness.addon.vagrantMapZones[9998] = flatZone
 harness.mapID = 9998
@@ -329,7 +331,7 @@ harness.addon.vagrantMapZones[9998] = nil
 harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 
--- Dungeons and raids: on by default, the painted mark centered on each entrance, a raid's bigger; off hides them.
+-- Dungeons and raids: on by default, marks centered on entrances, raids bigger.
 local shippedDungeons = barrensZone.dungeons
 barrensZone.dungeons = { { row = 100, column = 200, kind = "dungeon" }, { row = 50, column = 60, kind = "raid" } }
 local function shownPins(parent)
@@ -357,8 +359,8 @@ end
 check(VagrantMapsDB.dungeonPins == true, "dungeon pins: on by default")
 walkOverlay.width = 140  -- the minimap: a cell gets a size
 walkOverlay.scripts.OnUpdate()
--- Icons: Game by default, the game's lit arch for a dungeon and the player's faction crest for a raid
--- (their marks as big as the painted ones). Painted for the tests after.
+-- Icons: Game by default, the lit arch for a dungeon, the faction crest for a
+-- raid (as big as the painted marks). Painted for the tests after.
 local gameDungeons, gameRaids = shownAtlas("Delves-Bountiful"), shownAtlas("HordeAssaultsMapBanner")
 check(VagrantMapsDB.iconStyle == 1 and #gameDungeons == 1 and #gameRaids == 1 and #shownPins() == 0
     and math.abs(gameDungeons[1].width / gameRaids[1].width - (92 * 0.64) / (120 * 0.55)) < 1e-9,
@@ -386,7 +388,7 @@ walkOverlay.scripts.OnUpdate()
 check(#shownPins() == 0, "dungeon pins: off, none drawn")
 VagrantMapsDB.dungeonPins = true
 
--- Fires: off by default; on, a fire pin per fire, under the dungeon pins, sized in yards.
+-- Fires: off by default; on, a pin per fire under dungeon pins, sized in yards.
 local function shownFires()
     local fires = {}
     for _, frame in ipairs(harness.frames) do
@@ -413,8 +415,8 @@ walkOverlay.scripts.OnUpdate()
 check(#shownFires() == 0 and #shownPins() == 2, "fires: off again, the dungeon pins stay")
 barrensZone.fires = shippedFires
 
--- Cooking fires: on by default. Standing near one (the game says so) saves the spot once; the player's
--- own campfire shows while it burns and is not saved.
+-- Cooking fires: on by default. Standing near one saves the spot once; the
+-- player's own campfire shows while it burns and is not saved.
 local function cookingFrame()
     for _, frame in ipairs(harness.frames) do
         if frame.events["UNIT_SPELLCAST_SUCCEEDED"] then return frame end
@@ -460,7 +462,7 @@ VagrantMapsDB.cookingFirePins = true
 VagrantMapsDB.cookingFires = nil
 walkOverlay.scripts.OnUpdate()
 
--- Caves: always drawn, turned the way the cave opens, 35 yards wide at the Cave size default (100%).
+-- Caves: always drawn, turned the way they open, 35 yards wide at 100%.
 local function shownCaves()
     local caves = {}
     for _, frame in ipairs(harness.frames) do
@@ -496,10 +498,9 @@ VagrantMapsDB.iconStyle = 2
 barrensZone.caves = shippedCaves
 walkOverlay.scripts.OnUpdate()
 
--- Cave insides: nothing until the player is indoors over a cave's floor; then the minimap fades to the
--- in-cave view (the outdoor picture fades out), and leaving fades it back.
--- The shown pictures of cave 7 in a look, from its pack: Rock from the Caves pack (Data), the others from CaveLooks
--- (Extras).
+-- Cave insides: nothing until indoors over a cave's floor; then the minimap
+-- fades to the in-cave view and back on leaving. Cave 7's pictures per look:
+-- Rock from the Caves pack (Data), the others from CaveLooks (Extras).
 local function shownCaveInsides(look)
     local found = {}
     local folder = look == "rock" and "VagrantMaps_Caves" or "VagrantMaps_CaveLooks"
@@ -574,8 +575,8 @@ check(#caveExits == 2 and caveExits[1].alpha == 1 and math.abs(caveExits[1].rota
     and math.abs(caveExits[2].rotation - math.pi * 1.5) < 1e-9
     and caveExits[2].points[1][5] == -(barrensZone.caveInsides[1].exits[2].row * caveView.width / 256),
     "cave insides: the ways out, the inverted cave pin at each mouth, turned as the cave pin")
--- In a cave, as in a building: under the game minimap (its blips show), and with Rotate minimap on the cave view
--- and the exit pins turn with it. Facing west, a quarter turn clockwise.
+-- In a cave: under the game minimap (its blips show); Rotate minimap turns the
+-- cave view and exit pins. Facing west, a quarter turn clockwise.
 harness.cvars.rotateMinimap, harness.facing = "1", math.pi / 2
 walkOverlay.scripts.OnUpdate(walkOverlay, 0)
 local turnedExits = shownCaveExits()
@@ -610,7 +611,7 @@ VagrantMapsDB.caveInsideLook = "lantern"
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("lantern") == 1 and #shownCaveInsides("rock") == 0,
     "cave insides: the Cave looks slider picks Lantern, from the CaveLooks pack")
--- A looks pack without this zone (the Data pack has it): the default look, no error.
+-- A looks pack without this zone (Data has it): the default look, no error.
 local shippedCaveLooksPath = barrensZone.caveLooksTilePath
 barrensZone.caveLooksTilePath = nil
 walkOverlay.scripts.OnUpdate(walkOverlay, 1)
@@ -636,8 +637,8 @@ walkOverlay.scripts.OnUpdate(walkOverlay, 1)
 check(#shownCaveInsides("rock") == 0 and firstTile().alpha == 1 and #shownCaveExits() == 0,
     "cave insides: out again, the outdoor picture back")
 
--- Two caves, one just under the other, their floor boxes over the player: the one whose way out the
--- player came in through, though the other's middle is nearer; kept while walking on inside it.
+-- Two caves, one just under the other, boxes over the player: the one whose way
+-- out they came in through, though the other is nearer; kept while inside.
 local function shownCaveIndexes()
     local found = {}
     for _, frame in ipairs(harness.frames) do
@@ -679,8 +680,8 @@ barrensZone.caveInsides = shippedCaveInsides
 barrensZone.caveInsides = shippedCaveInsides
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 
--- Building insides: indoors over a building's floor box, the minimap fades to its in-building view, the ground
--- floor while the floor is unknown; the surround color around it.
+-- Building insides: indoors on a floor box, the minimap fades to the view (the
+-- ground floor while unknown), the surround colour around it.
 local function shownBuildingInsides()
     local found = {}
     for _, frame in ipairs(harness.frames) do
@@ -729,7 +730,8 @@ check(shownBuildingInsides()[1] == "building3_ground_open",
 barrensZone.buildingLooksTilePath = shippedBuildingLooksPath
 VagrantMapsDB.buildingInsideLook = "plan"
 stepMinimap(1)
--- Smooth entry: the outdoors and the pins on it stay around the building, the pins under its view go.
+-- Smooth entry: the outdoors and its pins stay around the building; pins under
+-- the view go.
 local shippedBuildingFires = barrensZone.fires
 barrensZone.fires = { { row = playerRow + 2, column = playerColumn + 2 }, { row = playerRow + 30, column = playerColumn } }
 VagrantMapsDB.firePins = true
@@ -748,7 +750,8 @@ VagrantMapsDB.firePins = false
 barrensZone.fires = shippedBuildingFires
 stepMinimap(1)
 
--- A building with floors: Building floors off by default, the ground floor and the player's tracking kept.
+-- A building with floors: Building floors off by default, ground floor shown,
+-- the player's tracking kept.
 local playerWorldX = barrensZone.worldTop - (barrensZone.firstRow + playerRow) * barrensZone.cellSize
 local playerWorldY = barrensZone.worldTop - (barrensZone.firstColumn + playerColumn) * barrensZone.cellSize
 local tower = { index = 4, row = playerRow - 40, column = playerColumn - 40, size = 85.33,
@@ -767,8 +770,8 @@ stepMinimap(1)
 check(VagrantMapsDB.buildingFloors == false and shownBuildingInsides()[1] == "building4_ground_plan"
     and harness.superTrack.questID == 840, "building floors: off by default, the ground floor, nothing tracked")
 
--- On: the first flight master tracked, the beacon see-through; its distance gives the height (21 yards, the
--- answer under it), the highest room under the feet: floor 2.
+-- On: first flight master tracked, beacon see-through; its distance gives the
+-- height (21 yards, the lower answer), highest room under the feet: floor 2.
 VagrantMapsDB.buildingFloors = true
 harness.navigationDistance = nil
 stepMinimap(0.1)
@@ -796,7 +799,7 @@ SuperTrackedFrame:UpdateAlpha()
 check(harness.superTrack.questID == 840 and harness.superTrack.pinType == nil and SuperTrackedFrame.alpha == 1
     and #shownBuildingInsides() == 0, "building floors: leaving, the player's quest tracked again, the beacon back")
 
--- The player tracks something else inside: theirs, nothing given back, the ground floor till they leave.
+-- The player tracks something else inside: kept, ground floor till they leave.
 harness.indoors = true
 stepMinimap(0.1)
 C_SuperTrack.SetSuperTrackedQuestID(77)
@@ -807,9 +810,9 @@ harness.indoors = false
 stepMinimap(1)
 check(harness.superTrack.questID == 77, "building floors: leaving after that, their quest left alone")
 
--- No map asks for the floor any more (the player's spot unknown, the minimap view hidden): the tracking
--- goes back after half a second.
--- The frames that watch for that (FlightFloor.lua, DungeonPosition.lua): no parent, no events, an OnUpdate.
+-- No map asks for the floor any more: the tracking goes back after 0.5 s. The
+-- frames watching (FlightFloor.lua, DungeonPosition.lua): no parent, no events,
+-- an OnUpdate.
 local unaskedWatches = {}
 for _, frame in ipairs(harness.frames) do
     if not rawget(frame, "parent") and not next(frame.events) and frame.scripts.OnUpdate then
@@ -850,7 +853,8 @@ stepMinimap(1)
 barrensZone.buildingInsides = shippedBuildingInsides
 harness.superTrack, harness.navigationDistance = { questID = 0 }, nil
 
--- Climb paths: off by default; on, one faded tile per climbTiles key over the picture tile of that key.
+-- Climb paths: off by default; on, a faded tile per climbTiles key over its
+-- picture tile.
 local function shownClimbTiles()
     local found = {}
     for _, frame in ipairs(harness.frames) do
@@ -879,7 +883,7 @@ harness.addon.RefreshVagrantMap()
 check(#shownClimbTiles() == 0, "climb paths: off again, none drawn")
 barrensZone.climbTiles = shippedClimbTiles
 
--- Colored trees: on by default; the Colored Trees pack's tile in place of the Data pack's where it has one.
+-- Colored trees: on by default; the Colored Trees tile where it has one.
 local function shownPaintedTiles(pack)
     local count = 0
     for _, frame in ipairs(harness.frames) do
@@ -904,7 +908,7 @@ VagrantMapsDB.coloredTrees = true
 barrensZone.treeTiles, barrensZone.treeTilePath = nil, nil
 harness.addon.RefreshVagrantMap()
 
--- Zone map: opens on the player, 3x farther out than the minimap (yards per screen pixel).
+-- Zone map: opens on the player, 3x farther out than the minimap (yards/pixel).
 local zoneMap = harness.loadZoneMap(1002)
 local zoneScroll = zoneMap.ScrollContainer
 local barrens = harness.addon.vagrantMapZones[1413]
@@ -936,7 +940,7 @@ check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
 check(#shownPins(zoneLayer) == 2, "dungeon pins: on the zone map too")
 
--- Cave insides on the zone map: only while inside, in the Zone map cave look slider's look (Hill by default).
+-- Cave insides on the zone map: only inside, in the Zone map cave look (Hill).
 local zoneColumn, zoneRow = harness.addon.PlayerCell(barrensZone, 1413)
 barrensZone.caveInsides = { { index = 7, row = zoneRow - 50, column = zoneColumn - 60, size = 256,
     floorTop = zoneRow - 20, floorLeft = zoneColumn - 20, floorBottom = zoneRow + 20, floorRight = zoneColumn + 20 } }
@@ -1003,8 +1007,8 @@ local plainTiles, maskedTiles = zoneMapTiles()
 check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
     "fog of war: off, the 117 tiles, no fog")
 
--- On: fog over the zone, our picture only under the discovered art. One area 300x200 at (100, 50):
--- two pieces of the game's 256 px tiles, 256x200 and 44x200, in 256x256 and 64x256 files.
+-- On: fog over the zone, our picture only under discovered art. One area
+-- 300x200 at (100, 50): pieces 256x200 and 44x200 in 256x256 and 64x256 files.
 harness.explored = { [1413] = { { offsetX = 100, offsetY = 50, textureWidth = 300, textureHeight = 200, fileDataIDs = { 11, 12 } },
     { offsetX = 600, offsetY = 300, textureWidth = 100, textureHeight = 100, fileDataIDs = { 13 }, isShownByMouseOver = true } } }
 VagrantMapsDB.fogOfWar = true
@@ -1015,8 +1019,8 @@ local explorableMask = fog and rawget(fog, "masks") and fog.masks[1]
 check(fog.shown and explorableMask and explorableMask.texture:find("Fog\\Zone1413_explorable.png", 1, true),
     "fog of war: on, the zone's fog, none where no map can be discovered")
 
--- Battlegrounds: on by default, their zones load (Warsong Gulch here: The Barrens' fields under 1460); off, they
--- don't. A battleground shows no fog: the game's maps have none there (The Barrens marked as one).
+-- Battlegrounds: on by default, their zones load (Warsong Gulch here); off,
+-- they don't. No fog in a battleground: the game's maps have none there.
 do
     -- Later tests hold the loaded zone tables: put them back after.
     local zonesBefore, instancesBefore = addon.vagrantMapZones, addon.dungeonInstances
@@ -1061,8 +1065,8 @@ do
         and secondCoords[2] == 43.5 / 64,
         "fog of war: the game's art pieces as masks, cut to the art in their files; an area shown under the mouse left out")
 end
--- Each copy cut to its piece and two fog mask texels around it (the mask's edge clamped, not faded: no
--- line of fog where two pieces meet, nor where the fog's own edge fades past a piece).
+-- Each copy cut to its piece plus two fog mask texels (mask edge clamped): no
+-- fog line where two pieces meet, nor where the fog's edge fades past a piece.
 do
     local canvasWidth, canvasHeight = zoneMap.canvas:GetSize()
     local marginX, marginY = 2 * canvasWidth / 512, 2 * canvasHeight / 512
@@ -1084,8 +1088,8 @@ check(cut and reachesMargin and maskList[1].wrap[1] == "CLAMP" and maskList[1].w
     "fog of war: each copy cut to its piece and a margin, the piece's mask clamped at its edges")
 end
 
--- Climb paths on the zone map: a tile over every picture tile with a line, under the fog, and a copy over
--- each discovered copy; the opacity slider's alpha.
+-- Climb paths on the zone map: a tile over each picture tile with a line, under
+-- the fog, a copy over each discovered copy; alpha from the opacity slider.
 local function zoneMapClimbTiles()
     local plain, masked = {}, {}
     for _, texture in ipairs(zoneLayer.textures) do
@@ -1124,8 +1128,8 @@ zoneMap.dataProvider.layer.onEvent(zoneMap.dataProvider.layer, "MAP_EXPLORATION_
 plainTiles, maskedTiles = zoneMapTiles()
 check(#plainTiles == 117 and #maskedTiles == 0 and zoneMapFog().shown, "fog of war: nothing discovered, all fog")
 
--- A neighbouring zone's discovered parts show too: its piece at its own (0, 0), on our map where its
--- rectangle starts (halfway across, a fifth down), at the scale of the two rectangles.
+-- A neighbour zone's discovered parts show too: its piece at its own (0, 0) on
+-- our map where its rectangle starts, at the scale of the two rectangles.
 harness.mapInfo = { [1413] = { mapID = 1413, mapType = 3, parentMapID = 1414 }, [1414] = { mapID = 1414, mapType = 2 },
     [1411] = { mapID = 1411, mapType = 3, parentMapID = 1414 } }
 harness.mapRects = { [1413] = { 0.2, 0.6, 0.2, 0.6 }, [1411] = { 0.4, 0.6, 0.28, 0.48 }, [1412] = { 0.7, 0.9, 0.2, 0.6 } }
@@ -1143,7 +1147,7 @@ for _, tile in ipairs(maskedTiles) do
 end
 harness.explored, harness.mapInfo = nil, nil
 
--- At login the map's canvas has no size yet: nothing placed (no texture coordinates from 0 / 0).
+-- At login the canvas has no size: nothing placed (no coordinates from 0 / 0).
 local fogDetail = zoneMap.dataProvider.fogDetail
 fogDetail.texCoord = nil
 zoneMap.canvas.width, zoneMap.canvas.height = 0, 0
@@ -1161,7 +1165,7 @@ check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog 
 VagrantMapsDB.fogOfWar = true
 barrensZone.dungeons = shippedDungeons
 
--- Show on: each switch turns only its own map. The minimap off leaves the zone map.
+-- Show on: each switch turns only its own map. Minimap off leaves the zone map.
 VagrantMapsDB.vagrantMapOnMinimap = false
 harness.addon.RefreshVagrantMap()
 check(not walkOverlay.shown and zoneLayer.shown and harness.groundDrawn == true,
@@ -1169,7 +1173,7 @@ check(not walkOverlay.shown and zoneLayer.shown and harness.groundDrawn == true,
 VagrantMapsDB.vagrantMapOnMinimap = true
 harness.addon.RefreshVagrantMap()
 check(walkOverlay.shown, "show on: minimap back on, drawn again")
--- The zone map off leaves the minimap; the zone map gets the game's own wheel steps back.
+-- Zone map off leaves the minimap; the zone map gets the game wheel steps back.
 VagrantMapsDB.vagrantMapOnZoneMap = false
 harness.addon.RefreshVagrantMap()
 check(walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
@@ -1177,7 +1181,7 @@ check(walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
 VagrantMapsDB.vagrantMapOnZoneMap = true
 harness.addon.RefreshVagrantMap()
 check(zoneLayer.shown and #zoneScroll.zoomLevels > 2, "show on: zone map back on, drawn again with the extra wheel steps")
--- The world map (M) on The Barrens: the whole picture, no following; off, only it goes back to the game's.
+-- World map (M) on The Barrens: the whole picture, no following; off: only it.
 do
     local worldMap = harness.loadWorldMap(1002)
     local worldScroll = worldMap.ScrollContainer
@@ -1197,8 +1201,8 @@ do
     worldMap:Hide()
 end
 
--- Off again: nothing over the minimap or on the zone map, the game's own wheel steps.
--- Map grain: one full-strength texture, its alpha the slider's percent; hidden at 0%.
+-- Off again: nothing on the minimap or the zone map, the game's wheel steps.
+-- Map grain: one full-strength texture, alpha the slider's percent; 0%: hidden.
 local function grainTextures()
     local found = {}
     for _, frame in ipairs(harness.frames) do
@@ -1228,7 +1232,7 @@ harness.addon.RefreshVagrantMap()
 check(not walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
     "show on: every map off, hidden on both maps, the game's own zoom")
 
--- Zone map size: the slider scales the whole zone map; the drag handle does too.
+-- Zone map size: the slider scales the whole zone map; the drag handle too.
 VagrantMapsDB.zoneMapSize = 1.5
 harness.addon.ApplyZoneMapSize()
 check(math.abs(zoneMap.scale - 1.5) < 1e-9, "zone map size: the slider scales the map")
@@ -1237,7 +1241,7 @@ local sizeHandle
 for _, frame in ipairs(harness.frames) do
     if frame.parent == zoneMap and frame.scripts.OnMouseDown and frame.scripts.OnUpdate then sizeHandle = frame end
 end
--- The map's left edge at 100 px, 400 px wide: grabbing its right edge keeps the size.
+-- Map left edge at 100 px, 400 px wide: grabbing the right edge keeps the size.
 zoneMap.left, zoneMap.width, zoneMap.effectiveScale = 100, 400, 1
 VagrantMapsDB.zoneMapSize = 1
 harness.cursorX = 500
@@ -1259,7 +1263,7 @@ harness.cursorX = 300
 sizeHandle.scripts.OnUpdate()
 check(math.abs(VagrantMapsDB.zoneMapSize - 2) < 1e-9, "zone map size: letting go stops resizing")
 
--- Zone map tab: no game drag handler (an error on the map); the lock is the game's own.
+-- Zone map tab: no game drag handler (an error on the map); the game's lock.
 check(#BattlefieldMapTab.dragButtons == 0, "zone map tab: the game's drag (an error on the map) is off")
 BattlefieldMapOptions = { locked = true }
 check(harness.addon.IsZoneMapLocked() == true, "zone map tab: locked, as in the game")
@@ -1286,7 +1290,8 @@ check(wireframeMapButton.shown and buttonPoint == "RIGHT" and buttonRelative == 
 check(buttonLetter.shown and buttonLetter.text == "W" and #wireframeMapButton.textures == 1,
     "wireframe map: the button shows only W on its dark square")
 
--- A drag moves the button inside the zone map; the click that ends it doesn't open the wireframe map.
+-- A drag moves the button inside the zone map; its ending click doesn't open
+-- the wireframe map.
 zoneMap.width, zoneMap.height, zoneMap.left, zoneMap.top = 300, 200, 100, 500
 wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
 wireframeMapButton.scripts.OnDragStart(wireframeMapButton)
@@ -1305,7 +1310,7 @@ local _, _, _, clampedX, clampedY = wireframeMapButton:GetPoint(1)
 check(clampedX == 300 - 22 and clampedY == 0, "wireframe map: dropped outside, the button kept inside the zone map")
 wireframeMapButton.scripts.OnMouseDown(wireframeMapButton)
 
--- A click: the wireframe map instead of the zone map, the outline tiles of The Barrens around the player.
+-- A click: the wireframe map instead of the zone map, Barrens outlines around.
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns = 2048, 5, 7
 barrens.outlineFlatTiles = { ["0_0"] = { 0, 0, 0, 0 } }
 barrens.groundTileSize, barrens.groundTileRows, barrens.groundTileColumns = 4096, 3, 4
@@ -1359,7 +1364,8 @@ local backPoint = wireframeMapFrame.backButton.points[1]
 check(backPoint[1] == "BOTTOM" and backPoint[2] == wireframeMapFrame and backPoint[3] == "TOP",
     "wireframe map: the Zone map button sits on its top edge, clear of the gamepad UI")
 
--- Alt + left drag, standing still: the view moves, the arrow stays on the player; walking recenters.
+-- Alt + left drag standing still: the view moves, the arrow stays; walking
+-- recenters.
 local function canvasTopLeft() return wireframeMapFrame.canvas.points[1][4], wireframeMapFrame.canvas.points[1][5] end
 local function arrowOffset()
     local point = wireframeMapFrame.arrow.points[#wireframeMapFrame.arrow.points]
@@ -1395,7 +1401,8 @@ check(walkingArrowX == 0 and walkingArrowY == 0 and not wireframeMapFrame.mouse,
 harness.altDown, harness.mapPosition = false, standingPosition
 wireframeMapFrame.scripts.OnUpdate()
 
--- Zoom keys: Alt + mouse wheel bound once at login, where free; each step 1.25x, held in 350-2800 yards.
+-- Zoom keys: Alt + wheel bound once at login, where free; 1.25x a step,
+-- 350-2800 yards.
 harness.bindings["ALT-MOUSEWHEELDOWN"] = "SOMETHING_ELSE"
 harness.fire("PLAYER_LOGIN")
 check(harness.bindings["ALT-MOUSEWHEELUP"] == "VAGRANTMAPS_WIREFRAMEMAP_ZOOMIN"
@@ -1416,7 +1423,7 @@ for _ = 1, 20 do VagrantMaps_ZoomWireframeMap(1) end
 check(VagrantMapsDB.wireframeMapYards == 350, "wireframe map: zoom in stops at 350 yards")
 VagrantMapsDB.wireframeMapYards = 1400
 
--- The same pins as the minimap: a cave and a dungeon over the outlines, cut by the round view.
+-- The minimap's pins: a cave and a dungeon over the outlines, cut by the view.
 barrens.caves = { { row = 10, column = 20, angle = 90 } }
 barrens.dungeons = { { row = 30, column = 40, kind = "dungeon" } }
 wireframeMapFrame.scripts.OnUpdate()
@@ -1461,7 +1468,7 @@ check(not wireframeMapButton.shown and not wireframeMapFrame.shown, "wireframe m
 barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, barrens.outlineFlatTiles = nil, nil, nil, nil
 
 
--- Data packs (format 2): each pack's pictures path in a field of its own, the looks packs' too.
+-- Data packs: each pack's pictures path in its own field, looks packs' too.
 do
     local barrensZone = addon.vagrantMapZones[1413]
     local packsLoaded = addon.DATA_FORMAT == 2
@@ -1492,7 +1499,7 @@ do
         and addon.BUNDLES.DungeonLooks.link == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks",
         "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks its own, the rest in Extras, each its link")
 
-    -- Settings pages: four, one set of rows for every map; no Minimap or Wireframe map page.
+    -- Settings pages: four, one set of rows for every map; no Minimap page.
     local function pageLabels(pageName)
         local labels = {}
         for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do labels[#labels + 1] = row.label end
@@ -1525,7 +1532,8 @@ do
     check(not harness.settingsPages.Minimap and not harness.settingsPages["Wireframe map"],
         "settings pages: no Minimap or Wireframe map page")
     local function isGreyed(row) return row.modifyPredicate ~= nil and row.modifyPredicate() == false end
-    -- DungeonLooks is its own download, with no settings row yet: without it Extras counts as installed, no row asks for it.
+    -- DungeonLooks is its own download with no settings row yet: without it
+    -- Extras counts as installed, no row asks for it.
     local withoutDungeonLooks = {}
     for name, pack in pairs(fullPacks) do withoutDungeonLooks[name] = pack end
     withoutDungeonLooks.DungeonLooks = nil
@@ -1558,7 +1566,7 @@ do
     local openMapRow = pageRow("Vagrant Maps", "OpenMap")
     check(openMapRow.kind == "button" and openMapRow.buttonText == "Addon not compatible" and isGreyed(openMapRow),
         "settings pages: OpenMap last, a button that can't be clicked")
-    -- A tooltip's list follows a colon: every colon in a tooltip ends a line followed by bullets.
+    -- A tooltip's list follows a colon: every colon ends a line, then bullets.
     local colonsRight = true
     for _, pageName in ipairs({ "Vagrant Maps", "Insides", "Pins and paths", "Zone map" }) do
         for _, row in ipairs(harness.settingsPages[pageName]:GetInitializers()) do
@@ -1581,8 +1589,8 @@ do
     check(not pageRow("Vagrant Maps", "Dungeon insides") and not pageRow("Vagrant Maps", "Dungeon looks"),
         "settings pages: no Dungeon insides or Dungeon looks row (on hold)")
 
-    -- Without Vagrant Maps Extras: on the Vagrant Maps page a Get the addon button in place of each Extras row; on the
-    -- other pages the rows greyed out. The looks fall back to the defaults, the choice kept.
+    -- Without Extras: a Get the addon button per Extras row on the main page,
+    -- greyed rows elsewhere. Looks fall back to defaults, the choice kept.
     local dataPacks = {}
     for _, name in ipairs({ "Data", "Dungeons", "Caves", "Buildings", "Climb" }) do dataPacks[name] = installedPacks[name] end
     VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = "plan", "lamplit", "washes"
@@ -1627,7 +1635,7 @@ do
         "with Extras again: the chosen looks come back")
     VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = nil, nil, nil
 
-    -- A pack of another format: Update in place of its row; a Data pack's, an Update row at the top.
+    -- A pack of another format: Update in its row's place; Data's: at the top.
     local outdatedPacks = {}
     for name, pack in pairs(installedPacks) do outdatedPacks[name] = pack end
     outdatedPacks.CaveLooks = setmetatable({ formatVersion = addon.DATA_FORMAT - 1 }, { __index = installedPacks.CaveLooks })
@@ -1641,7 +1649,7 @@ do
     check(pageRow("Vagrant Maps", "Cave looks").buttonText == "Update" and dataRow.label == "Data" and dataRow.buttonText == "Update"
         and pageRow("Insides", "Zone map cave look").tooltip:find("Needs the new Vagrant Maps Extras", 1, true),
         "packs: Update for an outdated Extras pack, an Update row for an outdated Data pack")
-    -- A Data-bundle pack missing (Caves): a Get the addon row for Vagrant Maps Data at the top.
+    -- A Data-bundle pack missing (Caves): Get the addon for Data at the top.
     local withoutCaves = {}
     for name, pack in pairs(installedPacks) do withoutCaves[name] = pack end
     withoutCaves.Caves = nil
@@ -1662,7 +1670,7 @@ do
     addon.LoadPacks()
     check(next(addon.vagrantMapZones) == nil, "packs: without the Data pack, no zones")
 
-    -- At login, no zone to paint: one chat line naming the Data download and where its link is.
+    -- At login, no zone to paint: one chat line naming the Data download.
     local function loginLines()
         local lines = {}
         local testPrint = print
@@ -1686,8 +1694,8 @@ do
     check(#loginLines() == 0, "login: every pack installed, no chat line")
 end
 
--- The zone map between two zones on a flight (probe, 2026-12-09): the game keeps the zone left behind while it
--- names the continent, then sets the continent when the zone name changes there. Ours shows the zone by place.
+-- The zone map on a flight between zones: the game keeps the old zone while it
+-- names the continent, then sets the continent. Ours shows the zone by place.
 showPaintedMapOn(true, true, true)
 harness.addon.RefreshVagrantMap()
 local function zoneMapLayer()
@@ -1722,8 +1730,8 @@ zoneMap:SetMapID(1413)
 zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
 check(zoneMap:GetMapID() == 1413 and zoneMapLayer().shown, "zone map by place: a zone the game names, its own map")
 
--- Preload: the files of every zone whose picture holds the player are held by textures nobody sees, so the
--- maps have them loaded when they turn to the next zone (the first time, the game drew nothing until loaded).
+-- Preload: unseen textures hold the files of every zone whose picture holds the
+-- player (the first time, the game drew nothing until loaded).
 local function preloadFrame()
     for _, frame in ipairs(harness.frames) do
         if frame.parent == UIParent and frame.alpha == 0 and frame.scripts.OnUpdate and frame.width == 1 then return frame end
@@ -1773,7 +1781,8 @@ VagrantMapsDB.fogOfWar = false
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 harness.addon.RefreshVagrantMap()
 
--- A passage (Orgrimmar's gate tunnel) shows its view over the floor though the game says outdoors; a cave does not.
+-- A passage (Orgrimmar's gate tunnel) shows its view though the game says
+-- outdoors; a cave does not.
 harness.indoors = false
 VagrantMapsDB.tunnelViews = true
 local passageZone, passageZoneID = harness.addon.CurrentZone()
@@ -1798,7 +1807,7 @@ for _, passage in ipairs({ false, true }) do
         "passage: outdoors to the game, its view " .. (passage and "shows" or "stays off for a cave"))
     if passage then check(#shownCaveExits() == 0, "passage: a tunnel shows no cave exit pin") end
 end
--- A passage the game announces by name shows without the Tunnels setting while that name is the subzone.
+-- A passage named by the subzone text shows without the Tunnels setting.
 VagrantMapsDB.tunnelViews = false
 for _, announced in ipairs({ false, true }) do
     harness.subZone = announced and "Cleft of Shadow" or "Valley of Strength"
@@ -1822,8 +1831,8 @@ end
 harness.subZone = nil
 passageZone.caveInsides = passageShipped
 
--- Dungeon insides, on hold: the Dungeons pack's instances still load, but nothing finds the player's floor. Inside,
--- no floor, no flight master tracked, the game minimap.
+-- Dungeon insides, on hold: Dungeons pack instances still load, but no floor
+-- is found. Inside: no floor, no flight master tracked, the game minimap.
 local ragefire = harness.addon.dungeonInstances[389]
 check(ragefire and ragefire.floors[1].id == 213 and #ragefire.floors[1].boxes > 0
     and ragefire.floors[1].tilePrefix == "Interface\\AddOns\\VagrantMaps_Dungeons\\Media\\Floor213_",
@@ -1850,8 +1859,8 @@ harness.addon.ReleaseTracking(secondHolder)
 check(harness.superTrack.questID == 0 and harness.superTrack.pinType == nil, "tracking hold: released")
 harness.superTrack, harness.navigationDistance = { questID = 0 }, nil
 
--- Settings of Vagrant Maps 1.x (version 1): looks by slider step, Whole map, each map's own pins (VagrantMaps.lua
--- MigrateSettings), moved once to version 2.
+-- Old settings (looks by slider step, Whole map, each map's own pins) move
+-- once to the current settingsVersion (VagrantMaps.lua MigrateSettings).
 do
     local savedSettings = VagrantMapsDB
     local function migrated(oldSettings)
@@ -1873,7 +1882,8 @@ do
     check(settings.buildingInsideLook == nil and settings.dungeonInsideLook == nil and settings.caveInsideLook == "rock"
         and settings.zoneMapCaveLook == "hill" and settings.fogOfWar == true and settings.dungeonPins == true,
         "migration: the old Parchment defaults leave the new defaults in use, Shared on keeps the shared pins")
-    -- Out of range (a hand-edited or broken file): a look step past the list, an icon style past PIN_ICONS.
+    -- Out of range (broken file): a look step past the list, an icon style past
+    -- PIN_ICONS.
     settings = migrated({ caveViewLook = 6, dungeonLook = 9, maps = { minimap = { iconStyle = #harness.addon.PIN_ICONS + 1 } } })
     local drawn = pcall(harness.addon.RefreshVagrantMap)
     check(drawn and settings.caveInsideLook == nil and settings.dungeonInsideLook == nil and settings.iconStyle == 1
@@ -1883,7 +1893,7 @@ do
     settings = migrated(settings)
     check(settings.buildingInsideLook == "washes" and settings.fogOfWar == false and settings.settingsVersion == 2,
         "migration: once only, version 2 settings stay as they are")
-    -- Redraw textures (walkMap) off: every map off, the world map too (in 1.x it needed both).
+    -- Redraw textures (walkMap) off: every map off, the world map too.
     settings = migrated({ walkMap = false, walkMapOnMinimap = true, worldMap = false })
     check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false
         and settings.worldMap == false and harness.addon.PaintsAnyMap() == false,
@@ -1897,7 +1907,7 @@ do
     settings = migrated({ walkMap = true, walkMapOnMinimap = false })
     check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == true
         and settings.worldMap == true, "migration: Redraw textures on, On the minimap off, only the zone map")
-    -- A table already at version 2 that still has walkMap (moved by an earlier 2.0.0 build): moved all the same.
+    -- A table already migrated that still has walkMap: moved all the same.
     settings = migrated({ settingsVersion = 2, walkMap = false, walkMapOnMinimap = true, worldMap = false, fogOfWar = false })
     check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false
         and settings.worldMap == false and settings.fogOfWar == false and settings.settingsVersion == 2,
@@ -1906,7 +1916,7 @@ do
     settings = migrated(settings)
     check(settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == true and settings.worldMap == false,
         "migration: once only, the Show on switches stay as set")
-    -- Earlier releases saved the Vagrant Map keys as walkMap*: moved to the new keys, a new key already set kept.
+    -- Old walkMap* keys move to the new keys; a new key already set is kept.
     settings = migrated({ settingsVersion = 2, walkMapOnMinimap = false, walkMapOnZoneMap = false, walkMapGrain = 70,
         vagrantMapGrain = 20 })
     check(settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false and settings.vagrantMapGrain == 20
@@ -1915,9 +1925,9 @@ do
     VagrantMapsDB = savedSettings
 end
 
--- Underground cities: Undercity's lowest level in the Cutaway look by default; up the lifts (the subzone Ruins of
--- Lordaeron) its ruins level; another City looks pick from City Looks. The zone map writes the quarters' names
--- (City names, on by default), the ruins level only its own; Ironforge's Commons at its hand-set spot.
+-- Underground cities: Undercity's lowest level in Cutaway by default; up the
+-- lifts (Ruins of Lordaeron) its ruins level; City names writes the quarters'
+-- names, the ruins level only its own; Ironforge's Commons at its set spot.
 do
     local function shownFiles(part)
         local count = 0
@@ -1962,7 +1972,8 @@ do
     WorldMapFrame:Hide()
     WorldMapFrame.ScrollContainer.width = UIParent.width / 2
     WorldMapFrame:Show()
-    WorldMapFrame:SetMapID(1455)  -- redrawn (in game: the map's OnCanvasSizeChanged when its window resizes)
+    -- Redrawn (in game: OnCanvasSizeChanged when its window resizes).
+    WorldMapFrame:SetMapID(1455)
     WorldMapFrame:SetMapID(1458)
     check(worldNames["WAR\nQUARTER"].fontSize == 14,
         "cities: in a map window half the screen wide (the Gamepad UI's), the names half as big")

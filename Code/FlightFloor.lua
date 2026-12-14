@@ -1,33 +1,29 @@
--- Building floors (Building floors checkbox, off by default): which floor of a building the player stands on.
--- The game gives addons no height (UnitPosition's z is always 0). It does give the straight distance to what
--- the player tracks (C_Navigation.GetDistance), so inside a building with floors this tracks a flight master
--- of the player's side far above or below (TaxiNodes, chosen offline per building: buildingInsides' nodes;
--- TrackingHold.lua keeps the player's own tracking), and the height follows from that distance and the flat
--- one to the master. Tracking something else while inside is the player's choice: the floor goes back to
--- unknown (the ground floor shows) until they leave and come in again.
+-- Building floors (off by default): addons get no height (UnitPosition z is 0)
+-- but get the distance to the tracked target, so inside we track a far flight
+-- master above or below and solve the height (TrackingHold.lua keeps yours).
 local _, addon = ...
 
--- A floor is the player's when its height is at most this far over their feet (a room's height is the 25th
--- percentile of its floor: steps and raised parts lie above it).
+-- A floor is the player's when at most this far above their feet (a room's
+-- height is its floor's 25th percentile: steps and raised parts lie above it).
 local FEET_YARDS = 2.5
--- The height that fits the building: from this far under its lowest room to this far over its highest.
+-- Height range that fits: this far under the lowest room to over the highest.
 local BELOW_YARDS, ABOVE_YARDS = 8, 20
--- A master the game gives no distance to this many frames running: the next one is tried.
+-- A master with no distance this many frames running: the next is tried.
 local MISSED_FRAMES = 10
--- No map asked for the floor this long (both hidden, or a zone without a Vagrant Map): the tracking goes back.
+-- Unasked this long (maps hidden, or a zone without a Vagrant Map): release.
 local UNASKED_SECONDS = 0.5
 
-local held          -- while tracking a master: { building, nodes, nodeIndex, frames, missed }
-local refused       -- the building the player tracked something else in (or every master failed)
-local lastFloor     -- { building, floor } the floor found last, kept between fixes
-local lastFrame, lastResult  -- when a map last asked (GetTime) and the floor it got
+local held          -- { building, nodes, nodeIndex, frames, missed }
+local refused       -- building given up: tracked something else, or all failed
+local lastFloor     -- { building, floor } found last, kept between fixes
+local lastFrame, lastResult  -- when a map last asked (GetTime), its floor
 
 local function SideNodes(building)
     local faction = UnitFactionGroup("player")
     return building.nodes and building.nodes[faction == "Alliance" and "alliance" or "horde"]
 end
 
--- The tracking holder (TrackingHold.lua): the player tracked something else while inside.
+-- The holder (TrackingHold.lua): told when the player tracks something else.
 local owner = {}
 function owner.OnRefused()
     refused, held = held and held.building, nil
@@ -38,7 +34,7 @@ local function TrackNode(index)
     addon.HoldTracking(owner, held.nodes[index].id)
 end
 
--- Gives the player's tracking back (leaving the building, the setting off, logging out).
+-- Gives tracking back (leaving the building, setting off, logging out).
 local function Release()
     if not held then return end
     held = nil
@@ -46,8 +42,8 @@ local function Release()
 end
 addon.ReleaseFlightFloor = Release
 
--- The player's height (world yards) from the tracked master's distance, or nil: two answers, one above
--- the master and one under it; the one in the building's height range.
+-- Player height (world yards) from the master's distance, or nil: of the two
+-- answers (above or under the master), the one in the building's range.
 local function PlayerHeight(zone, building, column, row)
     local distance = addon.HeldDistance(owner)
     if not distance then return nil end
@@ -66,7 +62,7 @@ local function PlayerHeight(zone, building, column, row)
     end
 end
 
--- The floor of the highest room under the player's feet, or nil when no room's box holds them.
+-- Floor of the highest room under the player's feet; nil outside every box.
 local function FloorAt(building, column, row, height)
     local found
     for _, room in ipairs(building.rooms) do
@@ -119,8 +115,8 @@ local function Update(zone, building, column, row)
     return lastFloor and lastFloor.floor
 end
 
--- The floor to show for the building the player is in (building nil: not in one; returns nil: the ground floor
--- picture), once a frame whichever map asks first (the minimap and the zone map both draw it).
+-- Floor to show for the building the player is in (nil building: none; nil
+-- result: ground floor), worked out once a frame for whichever map asks first.
 function addon.BuildingFloor(zone, building, column, row)
     local now = GetTime()
     if lastFrame ~= now then

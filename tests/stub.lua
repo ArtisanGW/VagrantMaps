@@ -1,6 +1,5 @@
 -- Stand-ins for the game, enough to run the addon outside it: frames that
--- remember what was done to them, the player frame, the player's health,
--- power, money and bags, and values that are secret like the game's.
+-- remember what was done to them, player state, values secret like the game's.
 -- Returns the harness the tests drive. Run from the repo root.
 local harness = { frames = {} }
 
@@ -69,7 +68,7 @@ local function newFrame(frameType, parent)
         self.scripts[scriptName] = handler
         if scriptName == "OnEvent" then self.onEvent = handler end
     end
-    -- Show and Hide run the OnShow and OnHide scripts (and their hooks) when the state changes.
+    -- Show and Hide run OnShow and OnHide (and hooks) when the state changes.
     function frame:Show()
         if not self.shown and self.scripts.OnShow then self.scripts.OnShow(self) end
         self.shown = true
@@ -100,7 +99,7 @@ local function newFrame(frameType, parent)
     function frame:GetFrameLevel() return 2 end
     function frame:IsShown() return self.shown end
     function frame:IsVisible() return self.shown end
-    -- rect: { left, bottom, width, height }, set by a test; nil: not on screen yet.
+    -- rect: { left, bottom, width, height }, set by a test; nil: not on screen.
     function frame:GetRect()
         local rect = rawget(self, "rect")
         if rect then return rect[1], rect[2], rect[3], rect[4] end
@@ -179,8 +178,8 @@ Enum = { PowerType = { Mana = 0, Rage = 1, Energy = 3 }, UIMapType = { Continent
     SuperTrackingMapPinType = { AreaPOI = 0, QuestOffer = 1, TaxiNode = 2, DigSite = 3 },
     Profession = { Cooking = 13 } }
 
--- What the player tracks (harness.superTrack: { questID, pinType, pinID }), each change firing
--- SUPER_TRACKING_CHANGED; harness.navigationDistance: C_Navigation.GetDistance (yards to it).
+-- harness.superTrack: { questID, pinType, pinID }, each change fires
+-- SUPER_TRACKING_CHANGED; harness.navigationDistance: GetDistance in yards.
 harness.superTrack = { questID = 0 }
 local function track(state)
     harness.superTrack = state
@@ -198,7 +197,7 @@ C_SuperTrack = {
     GetSuperTrackedVignette = function() return nil end,
 }
 C_Navigation = { GetDistance = function() return harness.navigationDistance end }
--- harness.instanceID: the dungeon the player is in (GetInstanceInfo's eighth value); nil: not in one.
+-- harness.instanceID: the dungeon (GetInstanceInfo's 8th value); nil: none.
 GetInstanceInfo = function()
     if not harness.instanceID then return "Kalimdor", "none", 0, "", 5, 0, false, 1 end
     return "Ragefire Chasm", "party", 1, "Normal", 5, 0, false, harness.instanceID
@@ -249,7 +248,7 @@ end
 
 SlashCmdList = {}
 
--- The Vagrant Map: the minimap, the player's map position, and the zone map (Shift+M).
+-- The Vagrant Map: minimap, the player's map position, zone map (Shift+M).
 Clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 Lerp = function(startValue, endValue, amount) return startValue + (endValue - startValue) * amount end
 -- harness.indoors: the player is indoors (a cave, a building).
@@ -271,7 +270,7 @@ function MapCanvasDataProviderMixin:RegisterEvent(event)
     self.events[event] = true
 end
 function MapCanvasDataProviderMixin:UnregisterEvent(event) if self.events then self.events[event] = nil end end
--- harness.explored[mapID]: the discovered areas C_MapExplorationInfo gives (the game's format); nil: none.
+-- harness.explored[mapID]: C_MapExplorationInfo's areas (game format); nil.
 C_MapExplorationInfo = { GetExploredMapTextures = function(mapID) return harness.explored and harness.explored[mapID] end }
 local addOnLoadedCallbacks = {}
 C_AddOns = { IsAddOnLoaded = function() return true end, LoadAddOn = function() end }
@@ -283,17 +282,17 @@ Minimap = newFrame("Frame", UIParent)
 Minimap.width, Minimap.height, Minimap.zoom = 140, 140, 0
 function Minimap:GetWidth() return self.width end
 function Minimap:GetZoom() return self.zoom end
--- harness.groundDrawn: whether the game minimap draws its ground (C_Minimap.SetDrawGroundTextures).
+-- harness.groundDrawn: whether the game minimap draws its ground.
 harness.groundDrawn = true
 C_Minimap = {
     GetDrawGroundTextures = function() return harness.groundDrawn end,
     SetDrawGroundTextures = function(drawn) harness.groundDrawn = drawn end,
 }
--- harness.mapID: the map the player is on; harness.mapPosition: { x, y } on it (0-1).
+-- harness.mapID: the player's map; harness.mapPosition: { x, y } on it (0-1).
 C_Map = {
     GetBestMapForUnit = function() return harness.mapID end,
-    -- harness.mapInfo[mapID]: C_Map.GetMapInfo; harness.mapRects[mapID]: { left, right, top, bottom }
-    -- on its continent; harness.mapChildren[mapID]: its child maps. nil: no continent, no neighbours.
+    -- harness.mapInfo[mapID]: GetMapInfo; mapRects[mapID]: { left, right, top,
+    -- bottom } on its continent; mapChildren[mapID]. nil: no continent.
     GetMapInfo = function(mapID) return harness.mapInfo and harness.mapInfo[mapID] end,
     GetMapRectOnMap = function(mapID) return unpack(harness.mapRects[mapID]) end,
     GetMapChildrenInfo = function(mapID) return harness.mapChildren[mapID] end,
@@ -302,7 +301,7 @@ C_Map = {
         if mapID ~= harness.mapID or not harness.mapPosition then return nil end
         return { x = harness.mapPosition[1], y = harness.mapPosition[2] }
     end,
-    -- The world map each zone map lies on (the game's UiMapAssignment MapID): 1 Kalimdor but the listed ones.
+    -- A zone map's world map (UiMapAssignment MapID): 1 Kalimdor unless listed.
     GetWorldPosFromMapPos = function(mapID) return harness.zoneWorldMaps[mapID] or 1 end,
 }
 GameFontNormal = newRegion()
@@ -312,7 +311,7 @@ for _, easternMapID in ipairs({ 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 
     1431, 1432, 1433, 1434, 1435, 1436, 1437, 1453, 1455, 1458, 2548 }) do
     harness.zoneWorldMaps[easternMapID] = 0
 end
--- harness.worldPosition: { x north, y west, z, world map } the player's world position; nil: in a dungeon.
+-- harness.worldPosition: { x north, y west, z, world map }; nil: in a dungeon.
 UnitPosition = function()
     if harness.worldPosition then return unpack(harness.worldPosition) end
 end
@@ -338,7 +337,7 @@ SetBinding = function(key, action) harness.bindings[key] = action end
 GetCurrentBindingSet = function() return 2 end
 SaveBindings = function() harness.bindingSaves = harness.bindingSaves + 1 end
 
--- A map frame (the zone map's or the world map's) with a canvas childWidth wide, two zoom levels of its own.
+-- A map frame (zone or world map), canvas childWidth wide, two zoom levels.
 local function newMap(childWidth)
     local map = newFrame("Frame", UIParent)
     map.canvas = newFrame("Frame", map)
@@ -400,7 +399,7 @@ function harness.loadZoneMap(childWidth)
     return map
 end
 
--- Loads the world map (M) with a canvas childWidth wide, on the map harness.mapID.
+-- Loads the world map (M), canvas childWidth wide, on map harness.mapID.
 function harness.loadWorldMap(childWidth)
     local map = newMap(childWidth)
     map.ScrollContainer.width = UIParent.width  -- the full-screen map
@@ -428,9 +427,8 @@ function harness.drag(frame, point, relativePoint, x, y)
     return box
 end
 
--- The Settings API: every row made in harness.settingsRows, in order ({ kind = "checkbox", "slider", "button" or
--- "header", label, buttonText, onClick, setting, options (a slider's minimum, maximum, step, formatter), tooltip,
--- modifyPredicate }); each page's layout in harness.settingsPages[page name] (its rows: layout:GetInitializers()).
+-- Settings API: rows in harness.settingsRows in order ({ kind, label, setting,
+-- options, tooltip, ... }); each page's layout in harness.settingsPages[name].
 -- A proxy setting keeps its getValue and setValue.
 harness.settingsRows = {}
 harness.settingsPages = {}
@@ -482,12 +480,12 @@ function CreateSettingsButtonInitializer(label, buttonText, onClick, tooltip)
 end
 function CreateSettingsListSectionHeaderInitializer(label) return { kind = "header", label = label } end
 
--- The data packs (Addons/VagrantMapsData, made by DevTools terrain_map): tests/run_both.sh says where.
+-- The data packs (Addons/VagrantMapsData): tests/run_both.sh says where.
 harness.DATA_ROOT = os.getenv("VAGRANT_MAPS_DATA") or "../VagrantMapsData"
 harness.PACKS = { "Data", "Dungeons", "Caves", "Buildings", "Climb", "CaveLooks", "BuildingLooks", "CityLooks", "DungeonLooks",
     "Wireframe" }
 
--- Loads a pack's files in its toc's order, as the game does an addon of its own (packName: "Data", ...).
+-- Loads a pack's files in toc order, as the game does an addon (packName).
 function harness.loadPack(packName)
     local folder = harness.DATA_ROOT .. "/VagrantMaps_" .. packName
     local pack = {}
@@ -497,8 +495,8 @@ function harness.loadPack(packName)
     end
 end
 
--- Loads the addon's files in toc order with one shared addon table, then the packs (packNames: the
--- ones installed, every pack by default), then fires the load events.
+-- Loads the addon's files in toc order with one addon table, then the packs
+-- (packNames: installed ones, all by default), then fires the load events.
 function harness.load(packNames)
     local addon = {}
     for line in io.lines("VagrantMaps.toc") do
@@ -510,7 +508,7 @@ function harness.load(packNames)
     for _, packName in ipairs(packNames or harness.PACKS) do harness.loadPack(packName) end
     harness.fire("PLAYER_LOGIN")
     harness.fire("PLAYER_ENTERING_WORLD")
-    -- The game's on-screen beacon (Blizzard_QuestNavigation): its alpha set each frame by UpdateAlpha.
+    -- The game's on-screen beacon: its alpha set each frame by UpdateAlpha.
     SuperTrackedFrame = newFrame("Frame", UIParent)
     function SuperTrackedFrame:UpdateAlpha() self:SetAlpha(1) end
     for _, callback in ipairs(addOnLoadedCallbacks.Blizzard_QuestNavigation or {}) do callback() end

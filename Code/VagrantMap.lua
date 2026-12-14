@@ -1,80 +1,30 @@
--- The Vagrant Map (Show on minimap, zone map, world map checkboxes): a hand-drawn map of the
--- walkable ground over the game minimap, a picture made offline from the
--- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
--- centered on the player at the minimap's zoom, with a round mask (square on a square minimap: the
--- shape the global GetMinimapShape gives, checked each frame). North stays up,
--- or with Rotate minimap on it turns with the game minimap (the player's facing up).
--- It lies under the game minimap, which stops drawing its own ground and indoor
--- pictures (C_Minimap.SetDrawGroundTextures), so the game's blips (gathering nodes,
--- group members, quest spots, tracked NPCs such as innkeepers, its player arrow)
--- show on the picture, indoors too. On a client without that call it covers the
--- minimap with an own player arrow, blips included.
--- Off our zones it draws nothing and the game minimap shows. Where the game names no zone (between two
--- zones on a flight), the zone whose picture lies under the player is drawn (ZoneByPlace).
--- The game zone map (Shift+M, Blizzard_BattlefieldMap) gets the whole picture
--- too: a layer of its own on the map canvas, below the player and group dots.
--- On our zones it opens on the player, zoomed out a set number of times from
--- the minimap (yards per screen pixel; the Zone map zoom out slider, 2-7x),
--- and pans after the player as they move (a drag looks around until then).
--- Fog of war (Fog of war checkbox on, its default): as on the game map, only
--- the parts the character discovered show the picture; the rest is painted fog,
--- the zone's own and the neighbouring zones' alike. The game says what was
--- discovered (C_MapExplorationInfo, the pieces of art its own maps draw there);
--- each piece masks a copy of the picture over the fog. Where no zone map can
--- ever be discovered (the open sea) there is no fog. The minimap has no fog,
--- as in the game.
--- Dungeon and raid entrances get pins on both maps (Dungeons and raids checkbox): the
--- painted marks, drawn over the picture instead of painted into it. Cooking fires
--- too (Cooking fires checkbox, CookingFires.lua: the ones the player has stood near,
--- and their own campfire while it burns), the campfires, bonfires and cooking spits
--- drawn in the world (Map campfires checkbox, off by default), and cave mouths,
--- each turned the way its cave opens (Cave size slider).
--- Climb paths (Climb paths checkbox): thin brown lines up the mountains, tiles
--- of their own over the picture's, faded by the Paths opacity slider; on
--- the zone map under the fog, like the picture.
--- Caves: inside one (IsIndoors, the player over its floor) the minimap fades to
--- an in-cave view (the game's own indoor picture, painted; nothing above ground
--- shows), and the zone map lays the cave's inside over its picture in the Cave
--- look slider's look (its layout seen from further out). Outside, both maps show
--- only its mouth. The game zooms its minimap in indoors, and ours follows
--- (C_Minimap.GetViewRadius).
--- Buildings the same: inside one the minimap fades to its inside (the game's own
--- indoor picture, painted) and the zone map lays its floor plan over its roof. A
--- building with floors shows the floor the player is on (FlightFloor.lua, Building
--- floors checkbox), the ground floor while that isn't known.
--- Dungeons (on hold: DungeonPosition.lua finds no floor now, the game minimap shows inside): the maps would show
--- the painted floor the player is on, in the Dungeon looks' look, drawn as a zone is. The game
--- gives no facing there: the minimap stays north up with the game's own arrow; the zone map (and the world map,
--- World map on) shows the whole floor with a dot for the player.
+-- Vagrant Map: our painted walkable ground under the game minimap and on the
+-- zone and world maps. SetDrawGroundTextures(false) hides only the game ground:
+-- its blips and arrow still show over our picture, indoors too.
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
--- Clamped, not clamped to black: on an 8x8 texture that fades the edge over half a texel, a sixteenth of the minimap.
+-- CLAMP, not clamp-to-black: on an 8x8 texture that fades the edge over half
+-- a texel, a sixteenth of the minimap.
 local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
 local ARROW_TEXTURE = "Interface\\Minimap\\MinimapArrow"
 local ARROW_SIZE = 24
 local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
--- Paper grain is a tiled texture laid over the map (not baked into the tiles): GRAIN_TEXTURE, built at
--- full strength (DevTools terrain_map/make_grain.py), its alpha set to the Map grain slider's 0-100%.
--- Black with the shade in its alpha, drawn with the normal
--- blend, so it darkens the map under it. Not "MOD": MOD ignores alpha, so the round minimap mask
--- could not cut it and the grain showed square. GRAIN_TILE_PIXELS is how many canvas pixels one
--- grain tile spans (map-fixed).
+-- Paper grain: a tiled black texture (shade in alpha, Map grain slider) over
+-- the map, normal blend. Not MOD: MOD ignores alpha, so the round mask couldn't
+-- cut it. GRAIN_TILE_PIXELS: canvas pixels a grain tile spans (map-fixed).
 local GRAIN_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\grain_shade.png"
 local GRAIN_TILE_PIXELS = 170
--- The painted fog over the undiscovered parts of the zone map (Art/Tools/fog/export_fog.py), bottom to
--- top: the zone's ground colour, blurred to one wash (FOG_FOLDER Zone<id>_color.png, stretched over the
--- map); a watercolour wash (wash.png, stretched over the map's width); smaller washes (detail.png,
--- seamless, FOG_DETAIL_PIXELS canvas pixels a tile, map-fixed). All three are masked by
--- Zone<id>_explorable.png: where any zone map can be discovered (no fog on the open sea).
+-- Fog over undiscovered zone map parts, bottom to top: ground colour wash,
+-- wash.png, detail.png (FOG_DETAIL_PIXELS a tile); all masked by
+-- Zone<id>_explorable.png (where a zone map can be discovered: not open sea).
 local FOG_FOLDER = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
--- Zone<id>_explorable.png's side: stretched over the map, its edge fades over about a texel.
+-- Side of Zone<id>_explorable.png: stretched, its edge fades over a texel.
 local FOG_MASK_TEXELS = 512
--- The pin pictures (DevTools terrain_map/export_vagrantmaps.py): the mark in the middle half of the
--- picture, its shadow around it. PIN_CELLS: the picture's width in cells, twice the mark's.
--- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
--- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_vagrantmaps.py.
+-- Pin pictures: the mark in the middle half, its shadow around it. PIN_CELLS:
+-- picture width in cells (twice the mark). FIRE_PIN_YARDS: fire picture width
+-- in yards, twice the mark height. Fire pins are hand-drawn, not exported.
 local PIN_TEXTURES = {
     dungeon = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\dungeon.png",
     raid = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\raid.png",
@@ -86,15 +36,11 @@ local PIN_TEXTURES = {
 }
 local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
--- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
+-- Cave pin width in yards at 100% (CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The Vagrant Map's cave, dungeon and raid pins (Icons slider): Game, pictures from the game's icon atlas
--- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
--- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
--- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
--- caveScale, entranceScale: the picture's size against the painted pin, so both marks show as big (the
--- atlas cave mark fills two thirds of its picture, the arch four fifths, the crests nearly all; our cave
--- nearly all, our dungeon and raid half).
+-- Pin icons (Icons slider): Game uses the game atlas, Painted ours. caveScale,
+-- entranceScale: atlas picture size vs the painted pin, so both marks look as
+-- big. Fill: atlas cave 2/3, arch 4/5, crests ~all; ours cave ~all, others 1/2.
 local PIN_ICONS = {
     { name = "Game", entranceAtlas = "CaveUnderground-Up", exitAtlas = "CaveUnderground-Down", caveScale = 1.3,
         dungeonAtlas = "Delves-Bountiful",
@@ -105,7 +51,7 @@ local PIN_ICONS = {
 }
 addon.PIN_ICONS = PIN_ICONS
 
--- A pin texture shows a file or one of the game's atlas icons (SetTexture keeps an atlas' coords).
+-- A file or a game atlas icon (SetTexture keeps an atlas' coords: reset them).
 local function ShowPinPicture(pin, file, atlas)
     if atlas then
         pin:SetAtlas(atlas)
@@ -114,15 +60,9 @@ local function ShowPinPicture(pin, file, atlas)
         pin:SetTexCoord(0, 1, 0, 1)
     end
 end
--- The insides' looks, each saved by its file name (settings caveInsideLook, buildingInsideLook, dungeonInsideLook,
--- zoneMapCaveLook; nil: the default). default: the look shown until the player picks one; for the minimap's, the one
--- that ships in its inside's own pack (Caves, Buildings, Dungeons: the Vagrant Maps Data download), the others in
--- its looks pack (Vagrant Maps Extras). pack: the one a look's pictures are in, pathField: the zone's (or dungeon
--- floor's) field that holds its pictures path (Packs.lua).
--- The cave pictures (Zone<uiMapID>_cave<n>_<look>, export_vagrantmaps.py): the minimap's in-cave views,
--- one per Cave looks slider step, and the zone map's, one per Zone map cave look slider step. They fade in and
--- out over CAVE_FADE_SECONDS. rock: the in-cave view's rock color around its picture (the mean at the picture's
--- edge, where it fades out: painted_cave_insides.VIEW_EDGE_FADE).
+-- Inside looks, saved by file name (nil: default). default: shown until one is
+-- picked; pack: the pack with its pictures; pathField: the zone or floor field
+-- with its pictures path. rock: in-cave colour around the view (edge mean).
 local CAVE_VIEW_LOOKS = {
     { file = "rock", name = "Rock", default = true, pack = "Caves", pathField = "caveTilePath",
       rock = { red = 0.36, green = 0.26, blue = 0.16 } },
@@ -139,16 +79,14 @@ addon.CAVE_VIEW_LOOKS = CAVE_VIEW_LOOKS
 local CAVE_LOOKS = {
     { file = "cutaway", name = "Cutaway", pack = "CaveLooks", pathField = "caveLooksTilePath" },
     { file = "depth", name = "Depth", pack = "CaveLooks", pathField = "caveLooksTilePath" },
-    -- Hill: V5 "under the hill", picked 2026-12-05.
+    -- Hill: V5 "under the hill".
     { file = "hill", name = "Hill", default = true, pack = "CaveLooks", pathField = "caveLooksTilePath" },
 }
 addon.CAVE_LOOKS = CAVE_LOOKS
 local CAVE_FADE_SECONDS = 0.4
--- The building pictures (Zone<uiMapID>_building<n>_<floor>_<look>, export_vagrantmaps.py; Fable's looks, picked
--- 2026-12-06; cut to these on 2026-12-07, the others kept on the archive-building-looks branch): the minimap's
--- in-building views (Building looks slider; open, lamplit and washes made 2026-12-10), see-through around the building
--- (painted_building_looks.VIEW_HALO), surround: the color drawn around it (painted_building_looks.SURROUND);
--- and the zone map's, the Cutaway look over the building's roof.
+-- Building pictures: the minimap's in-building views (Building looks slider),
+-- see-through around the building; surround: the colour drawn around it. The
+-- zone map: Cutaway over the roof. Old looks: archive-building-looks branch.
 local BUILDING_VIEW_LOOKS = {
     { file = "open", name = "Open", default = true, pack = "Buildings", pathField = "buildingTilePath",
       surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
@@ -163,9 +101,8 @@ local BUILDING_VIEW_LOOKS = {
 }
 addon.BUILDING_VIEW_LOOKS = BUILDING_VIEW_LOOKS
 local BUILDING_ZONE_MAP_LOOK = { file = "cutaway", pack = "BuildingLooks", pathField = "buildingLooksTilePath" }
--- The dungeon floor pictures (Floor<floorID>_<look>_<row>_<column>, DevTools export_dungeons.py; Fable's looks,
--- 2026-12-09), one per Dungeon looks slider step; surround: the color beyond the walls (painted_dungeons.LOOKS),
--- drawn around the picture and for its flat tiles.
+-- Dungeon floor pictures, one per Dungeon looks step; surround: the colour
+-- beyond the walls, drawn around the picture and for its flat tiles.
 local DUNGEON_LOOKS = {
     { file = "plan", name = "Parchment plan", pack = "DungeonLooks", pathField = "looksTilePrefix",
       surround = { red = 241 / 255, green = 221 / 255, blue = 165 / 255 } },
@@ -179,9 +116,9 @@ local DUNGEON_LOOKS = {
       surround = { red = 58 / 255, green = 48 / 255, blue = 68 / 255 } },
 }
 addon.DUNGEON_LOOKS = DUNGEON_LOOKS
--- The cities' levels (Undercity, Ironforge, Orgrimmar: zone.cityFloors, DevTools city_floors.py) in the dungeon
--- looks, one per City looks step (setting cityLook): cutaway in the Data pack (the zone's own picture), the others
--- in City Looks (Vagrant Maps Extras); surround: the color around the city.
+-- Underground city levels (zone.cityFloors), one per City looks step: cutaway
+-- in the Data pack (the zone's own picture), the others in Vagrant Maps Extras;
+-- surround: the colour around the city.
 local CITY_LOOKS = {}
 for _, look in ipairs(DUNGEON_LOOKS) do
     CITY_LOOKS[#CITY_LOOKS + 1] = { file = look.file, name = look.name, default = look.default,
@@ -189,19 +126,16 @@ for _, look in ipairs(DUNGEON_LOOKS) do
         surround = look.surround }
 end
 addon.CITY_LOOKS = CITY_LOOKS
--- The city names on the zone map (City names): paper with a dark outline and an ink shadow, readable over any
--- part of the picture, a word a line; a surface level's name smaller. The sizes are for the full-screen world map
--- (M); on a smaller map window (the zone map, Shift+M; the Gamepad UI's Map & Quest Log) they shrink with its share
--- of the screen width, so the names keep their room on the picture (Orgrimmar's ran into each other at fixed
--- sizes), down to CITY_NAME_MIN_SIZE.
+-- City names: paper with dark outline and ink shadow, a word a line. Sizes are
+-- for the full-screen world map; smaller map windows shrink them by their share
+-- of screen width (else Orgrimmar's overlapped), down to CITY_NAME_MIN_SIZE.
 local CITY_NAME_SIZES = { 28, 24 }
 local CITY_NAME_MIN_SIZE = 8
 local CITY_NAME_INK = { 83 / 255, 33 / 255, 0 }
 local CITY_NAME_PAPER = { 251 / 255, 240 / 255, 208 / 255 }
 
--- The look a setting (settingKey, a look's file name) shows: the chosen one while its pack is installed, else
--- the default one, else nil (no pack holds a look of it: nothing is drawn). The saved choice is kept, so it comes
--- back once its pack is installed.
+-- The look a setting shows: the chosen one while its pack is installed, else
+-- the default, else nil (draw nothing). The saved choice is kept for later.
 function addon.ChosenLook(looks, settingKey)
     local chosen, default
     for _, look in ipairs(looks) do
@@ -230,12 +164,12 @@ local caveExits = {}
 local climbTiles = {}
 local minimapPins = {}
 local shownZoneID
--- The underground city's level and look the minimap shows (ChooseCityPicture), nil elsewhere.
+-- Underground city level and look the minimap shows (ChooseCityPicture).
 local shownCityKey
--- True while the minimap is square, false while round, nil before the mask has a shape (ApplyMinimapShape).
+-- True: square minimap, false: round, nil: the mask has no shape yet.
 local minimapSquare
 local zoneMapProvider
--- The game's own ground setting, read before we first hide it; nil while the game draws it as it chose.
+-- Game ground setting before we first hid it; nil while the game decides.
 local groundBefore
 local CAN_HIDE_GROUND = C_Minimap ~= nil and C_Minimap.SetDrawGroundTextures ~= nil
     and C_Minimap.GetDrawGroundTextures ~= nil
@@ -244,7 +178,7 @@ local function Zones()
     return addon.vagrantMapZones or {}
 end
 
--- Tile the grain texture over a map canvas at the Map grain slider strength; hidden at 0%.
+-- Tiles the grain over a map canvas at the Map grain strength; hidden at 0%.
 local function ApplyGrain(grain, mapCanvas)
     local strength = addon.Settings().vagrantMapGrain
     grain:SetShown(strength > 0)
@@ -256,7 +190,7 @@ local function ApplyGrain(grain, mapCanvas)
     grain:SetTexCoord(0, repeats, 0, repeats)
 end
 
--- The world map (the game's instance ID: 1 Kalimdor, 0 the Eastern Kingdoms) a zone map lies on, asked once.
+-- Zone map's world map (instance ID: 1 Kalimdor, 0 Eastern Kingdoms), cached.
 local zoneWorldMaps = {}
 local function ZoneWorldMap(mapID)
     if zoneWorldMaps[mapID] == nil then
@@ -266,8 +200,8 @@ local function ZoneWorldMap(mapID)
 end
 addon.ZoneWorldMap = ZoneWorldMap
 
--- The player's world position in yards (x north, y west), from their spot on the zone's map. Where the game
--- gives no spot on that map (a zone picked by place, ZoneByPlace), their own world position on its world map.
+-- Player world position in yards (x north, y west) from their zone map spot;
+-- with no spot there (zone by place), their own position on its world map.
 local function PlayerWorld(zone, mapID)
     if zone.dungeonFloor then return addon.DungeonPlayerWorld() end
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
@@ -281,8 +215,8 @@ local function PlayerWorld(zone, mapID)
         region.maxY - position.x * (region.maxY - region.minY)
 end
 
--- The player's spot on the zone's map (0-1, past it when they are off the map), or nil: the game's, else
--- from their world position (PlayerWorld).
+-- Player spot on the zone map (0-1, beyond when off the map): the game's, else
+-- from their world position (PlayerWorld); or nil.
 local function PlayerOnZoneMap(zone, mapID)
     local position = C_Map.GetPlayerMapPosition(mapID, "player")
     if position then return position.x, position.y end
@@ -301,18 +235,18 @@ local function PlayerCell(zone, mapID)
 end
 
 local function MinimapYards()
-    -- The game's own minimap view radius, when the client has it (forever does),
-    -- matches every zoom level exactly; MINIMAP_YARDS is only the fallback.
+    -- The game's minimap view radius (forever has it) fits every zoom exactly;
+    -- MINIMAP_YARDS is only the fallback.
     local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
     if radius and radius > 0 then return radius * 2 end
     return MINIMAP_YARDS[Minimap:GetZoom()] or MINIMAP_YARDS[0]
 end
 
--- The minimap's width in yards outdoors, kept while the player is outdoors: indoors the game zooms its
--- minimap in, and the cave exit pins keep the size the cave pins have outdoors.
+-- Minimap width in yards outdoors: indoors the game zooms in, and cave exit
+-- pins keep the outdoor cave pin size.
 local outdoorMinimapYards
--- True from a cave fade's start until its zoom has eased back out: the game says outdoors a frame or two
--- before it zooms back out, and its zoomed-in width must not count as the outdoor one.
+-- True from a cave fade's start until its zoom eased back out: the game says
+-- outdoors a frame or two before zooming out; that width isn't the outdoor one.
 local caveZoomSettling = false
 local function OutdoorMinimapYards()
     if outdoorMinimapYards then return outdoorMinimapYards end
@@ -320,9 +254,9 @@ local function OutdoorMinimapYards()
     return MINIMAP_YARDS[tonumber(GetCVar("minimapZoom"))] or MINIMAP_YARDS[0]
 end
 
--- The yards across our minimap: the game's, eased over CAVE_FADE_SECONDS when it changes. The game zooms its
--- minimap in at once going indoors (and out leaving): without the ease, the outdoor picture flashed at the
--- cave's zoom before the cave fade began. Zooming eases the same way.
+-- Yards across our minimap, eased over CAVE_FADE_SECONDS: the game zooms in at
+-- once indoors, so without the ease the outdoor picture flashed at cave zoom.
+-- Zooming eases the same way.
 local minimapZoom = {}
 local function EasedMinimapYards(targetYards, elapsed)
     if not minimapZoom.toYards then
@@ -331,7 +265,7 @@ local function EasedMinimapYards(targetYards, elapsed)
         minimapZoom.fromYards, minimapZoom.toYards, minimapZoom.progress = minimapZoom.shownYards, targetYards, 0
     end
     minimapZoom.progress = math.min(1, minimapZoom.progress + (elapsed or CAVE_FADE_SECONDS) / CAVE_FADE_SECONDS)
-    -- Eased in and out, and even in scale (a ratio a step), so zooming in and out look alike.
+    -- Smoothstep, even in scale (a ratio a step): zoom in and out look alike.
     local eased = minimapZoom.progress * minimapZoom.progress * (3 - 2 * minimapZoom.progress)
     minimapZoom.shownYards = minimapZoom.fromYards * (minimapZoom.toYards / minimapZoom.fromYards) ^ eased
     return minimapZoom.shownYards
@@ -341,17 +275,16 @@ local function MinimapYardsPerScreenPixel()
     return MinimapYards() / (Minimap:GetWidth() * Minimap:GetEffectiveScale())
 end
 
--- How far inside a zone's picture a world position lies: yards to the picture's nearest edge, negative outside.
+-- Yards from a world position to the picture's nearest edge, negative outside.
 local function PictureDepth(zone, worldX, worldY)
     local column = (zone.worldTop - worldY) / zone.cellSize - zone.firstColumn
     local row = (zone.worldTop - worldX) / zone.cellSize - zone.firstRow
     return math.min(column, zone.width - column, row, zone.height - row) * zone.cellSize
 end
 
--- The zone whose picture lies under the player, for where the game names no zone map: a flight between two
--- zones leaves every zone map's rectangle and gets the continent (Moonglade to Thunder Bluff, from the Zoram
--- Strand to Stonetalon Peak). The zone picked last while its picture still holds the player, else the one
--- they are deepest in. Nil in a dungeon (no world position) and where no picture reaches.
+-- Zone whose picture is under the player where the game names no zone (a flight
+-- between zones gets the continent). Keeps the last pick while it still holds
+-- the player, else the deepest. Nil in a dungeon or past every picture.
 local placeZoneID
 local function ZoneByPlace()
     local worldX, worldY, _, worldMap = UnitPosition("player")
@@ -373,7 +306,7 @@ local function ZoneByPlace()
     return foundZone, foundID
 end
 
--- The zone the game names for the player and its uiMapID: the game's map for them or one of its parents.
+-- Zone the game names for the player (its map or a parent), and its uiMapID.
 local function GameZone()
     local mapID = C_Map.GetBestMapForUnit("player")
     while mapID do
@@ -383,17 +316,16 @@ local function GameZone()
     end
 end
 
--- The zone the player is in and its uiMapID: the one the game names, else the zone by place.
+-- The player's zone and uiMapID: the game's, else the zone by place.
 local function CurrentZone()
     local zone, mapID = GameZone()
     if zone then return zone, mapID end
     return ZoneByPlace()
 end
 
--- A tile of one flat color (open sea, empty backdrop) is not shipped: its color is drawn instead.
--- path: the layer's pictures path before the tile's key (zone.tilePath for the painted picture,
--- zone.outlineTilePath .. "outline_" for the wireframe map's outlines, WireframeMap.lua);
--- flatTiles: that layer's flat tiles from the zone's Lua.
+-- A flat-colour tile isn't shipped: its colour is drawn. path: the layer's path
+-- before the tile key (zone.tilePath, or outlineTilePath .. "outline_");
+-- flatTiles: that layer's flat tiles.
 local function ShowTile(tile, path, tileRow, tileColumn, flatTiles)
     local key = tileRow .. "_" .. tileColumn
     local color = flatTiles and flatTiles[key]
@@ -404,8 +336,8 @@ local function ShowTile(tile, path, tileRow, tileColumn, flatTiles)
     end
 end
 
--- A tile of the painted picture: with Colored trees on, the Colored Trees pack's tile where it has one
--- (zone.treeTiles); an underground city's, its level and look's (ChooseCityPicture); else the Data pack's.
+-- A painted tile: Colored Trees pack's when on and it has one (zone.treeTiles),
+-- an underground city's level/look (ChooseCityPicture), else the Data pack's.
 local function ShowPaintedTile(tile, zone, tileRow, tileColumn)
     local key = tileRow .. "_" .. tileColumn
     if zone.treeTiles and zone.treeTiles[key] and addon.Settings().coloredTrees then
@@ -417,8 +349,8 @@ local function ShowPaintedTile(tile, zone, tileRow, tileColumn)
     end
 end
 
--- The cave or building the player went into (by list: "caveInsides", "buildingInsides"): kept while they stay
--- indoors over its floor's box, so one whose box overlaps it (just under or over it) doesn't take its place on the way.
+-- The cave or building entered, per list: kept while indoors over its box, so
+-- an overlapping box (just above or below) does not take over on the way.
 local entered = {}
 
 local function OverFloor(inside, column, row)
@@ -426,8 +358,8 @@ local function OverFloor(inside, column, row)
         and row >= inside.floorTop and row <= inside.floorBottom
 end
 
--- Squared cells from (column, row) to the cave's nearest exit, or to the floor box's middle when it
--- has none listed (buildings).
+-- Squared cells from (column, row) to the cave's nearest exit, or to the box
+-- middle when it lists none (buildings).
 local function InsideDistance(inside, column, row)
     local nearest
     for _, exit in ipairs(inside.exits or {}) do
@@ -438,11 +370,9 @@ local function InsideDistance(inside, column, row)
         + (row - (inside.floorTop + inside.floorBottom) / 2) ^ 2
 end
 
--- The cave or building of the zone's list the player is inside, or nil: indoors, over its floor's box. The
--- one they went into while still over it; else, where boxes overlap, the one whose way out is nearest
--- (the player has just come in through it). A city's roofed passage (inside.passage, Orgrimmar's gate tunnel)
--- counts without indoors when the Tunnels setting is on, or while the game's subzone text is the passage's own
--- (inside.subZone, the Cleft of Shadow): the game calls it outdoors (IsIndoors() is false there).
+-- The inside the player is in (indoors, over its box): the one entered, else
+-- the nearest way out where boxes overlap. A city passage counts outdoors too
+-- (Tunnels on, or its subZone text): the game says IsIndoors() false there.
 local function InsideAt(zone, listName, column, row)
     local list = zone[listName]
     if not (column and list) then
@@ -469,8 +399,8 @@ local function InsideAt(zone, listName, column, row)
     return found
 end
 
--- The look a zone shows (addon.ChosenLook) while the zone has its pictures, else its list's default one (a looks
--- pack without a zone the Data pack has), else nil: no picture.
+-- A zone's look (addon.ChosenLook) while the zone has its pictures, else the
+-- list default (looks pack without this zone in Data), else nil.
 local function ZoneLook(zone, looks, settingKey)
     local look = addon.ChosenLook(looks, settingKey)
     if look and zone[look.pathField] then return look end
@@ -479,11 +409,9 @@ local function ZoneLook(zone, looks, settingKey)
     end
 end
 
--- What the player is inside, its picture's path (from the look's pack: its pathField) in a look (caveLook: one of
--- CAVE_VIEW_LOOKS or CAVE_LOOKS, buildingLook: one of BUILDING_VIEW_LOOKS or BUILDING_ZONE_MAP_LOOK; nil: no picture
--- of that kind; a look's pathField is set on the zone, ZoneLook) and the color around it; nil outside. A cave first,
--- then a building: the floor they stand on (FlightFloor.lua), the ground floor while unknown. Outside a building in an
--- underground city, the city's floor is looked for (zone.cityBuilding, ChooseCityPicture).
+-- What the player is inside, its picture path in a look (caveLook/buildingLook;
+-- nil: no picture of that kind) and surround colour; nil outside. Cave first,
+-- then building floor (FlightFloor.lua); in a city, the city's floor.
 local function InsideOf(zone, column, row, caveLook, buildingLook)
     local cave = InsideAt(zone, "caveInsides", column, row)
     if cave then
@@ -498,11 +426,9 @@ local function InsideOf(zone, column, row, caveLook, buildingLook)
         .. buildingLook.file, buildingLook.surround
 end
 
--- An underground city's picture (zone.cityFloors): the level the player is on in the City looks' look. The level
--- the game's subzone text names (the Ruins of Lordaeron, up the lifts), else the floor they stand on
--- (FlightFloor.lua, Building floors on: zone.cityBuilding), else the lowest; away from the city (column nil) the
--- lowest. Sets the zone's city tile path, flat tiles, surround color and shown level; returns a key of the
--- level and look, so each map redraws when it changes.
+-- An underground city's level picture: the level the subzone text names, else
+-- the floor stood on (FlightFloor.lua), else the lowest. Returns a key of level
+-- and look, so each map redraws when it changes.
 local function ChooseCityPicture(zone, column, row)
     local floors = zone.cityFloors
     local level = floors[1]
@@ -524,10 +450,9 @@ local function ChooseCityPicture(zone, column, row)
     return level.level .. "_" .. look.file
 end
 
--- Lays the picture of what the player is inside (inside: from InsideOf, or nil for none) on a map: the
--- picture's top left at (left, top) px, a cell pixelsPerColumn wide and pixelsPerRow high; file: its picture's
--- path; surround: the color around it (the minimap's background). The texture keeps what it
--- shows and fades to it: leaving fades the last one out.
+-- Lays the inside picture (inside from InsideOf, or nil) on a map, top left at
+-- (left, top) px, a cell pixelsPerColumn x pixelsPerRow. The texture keeps
+-- what it shows and fades to it: leaving fades the last one out.
 local function PlaceInside(texture, inside, file, surround, left, top, pixelsPerColumn, pixelsPerRow, elapsed)
     if inside and (inside ~= texture.inside or file ~= texture.file) then
         texture.inside, texture.file, texture.surround = inside, file, surround
@@ -549,7 +474,7 @@ local function PlaceInside(texture, inside, file, surround, left, top, pixelsPer
     texture:Show()
 end
 
--- Where the picture's top left corner lies on the zone map (0-1), and the size of one cell there.
+-- The picture's top left on the zone map (0-1), and one cell's size there.
 local function PictureOnMap(zone)
     local region = zone.region
     local mapWidthYards, mapHeightYards = region.maxY - region.minY, region.maxX - region.minX
@@ -565,10 +490,9 @@ local function ZoneMapID(zone)
     end
 end
 
--- The zone's pins on a map (caves, Cooking fires, Map campfires, Dungeons and raids): one texture per spot from the
--- pins list (made as needed), centered on its spot: the picture's top left at (left, top) px, a cell
--- pixelsPerColumn wide and pixelsPerRow high (the zone map stretches the picture to its shape). mask:
--- the minimap's round mask, or nil. Caves and fires go first, so a dungeon pin covers them at its door.
+-- The zone's pins on a map: one texture per spot (made as needed), centered on
+-- it; mask: the minimap's round mask, or nil. Caves and fires go first, so a
+-- dungeon pin covers them at its door.
 local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsPerRow, mask)
     if zone.dungeonFloor then
         for _, pin in ipairs(pins) do pin:Hide() end
@@ -615,7 +539,7 @@ local function PlacePins(pins, parent, zone, left, top, pixelsPerColumn, pixelsP
         end
         ShowPinPicture(pin, spot.texture, spot.atlas)
         pin.isCave = spot.isCave
-        -- Where it lies and its own angle (false: it stays upright), for the minimap turning with Rotate minimap.
+        -- Spot and own angle (false: upright), for Rotate minimap.
         pin.spotColumn, pin.spotRow = spot.column, spot.row
         pin.ownAngle = spot.isCave and icons.turned and spot.angle or false
         pin:SetRotation(spot.angle or 0)
@@ -639,12 +563,12 @@ addon.PlacePins = PlacePins
 
 -- Neighbors: the next zone's picture under ours -------------------------------
 
--- A zone's picture can end inside the minimap (Orgrimmar's reaches 50 yards past its map, the minimap 233): the
--- pictures of the other zones lie under it, so the minimap has no empty edge before the game names the next zone.
+-- A zone picture can end inside the minimap (Orgrimmar's 50 yards past its map,
+-- minimap 233): other zones' pictures lie under it, so no empty edge shows.
 local NEIGHBOR_YARDS = MINIMAP_YARDS[0] / 2
 
--- How far the neighbors are looked for: NEIGHBOR_YARDS around the player covers a round minimap and a square one
--- north up; a square one turned (Rotate minimap) reaches its corners, sqrt(2) times as far, in any direction.
+-- Neighbour search radius: NEIGHBOR_YARDS covers a round or north-up square
+-- minimap; a turned square one reaches its corners, sqrt(2) times as far.
 local function NeighborYards(turned)
     if minimapSquare and turned then return NEIGHBOR_YARDS * math.sqrt(2) end
     return NEIGHBOR_YARDS
@@ -652,11 +576,9 @@ end
 
 -- Preload --------------------------------------------------------------------
 
--- The game loads a picture file when a texture is first given it, and draws nothing until then: the first
--- time a zone was entered, both maps showed only their flat background for a frame or more (probe,
--- 2026-12-09: Orgrimmar from Durotar, its 4 tiles shown and none loaded). Near a border the next zone's
--- picture already lies under the player (the pictures reach past their zones), so every zone whose picture
--- holds the player has its files held by textures nobody sees, and they are loaded when the maps turn to it.
+-- The game draws nothing until a texture loads its file (a zone's first entry
+-- showed bare background for a frame or more), so every zone whose picture
+-- holds the player has its files held by unseen textures in advance.
 local PRELOAD_SECONDS = 1
 local preloadFrame
 local preloadTextures = {}
@@ -672,8 +594,8 @@ local function PreloadTexture(index)
     return texture
 end
 
--- Gives the unseen textures the files of every zone whose picture holds the player: its picture tiles, climb
--- path tiles and fog. Only when those zones or the settings that pick the files changed.
+-- Gives unseen textures the files (tiles, climb paths, fog) of every zone whose
+-- picture holds the player; only when those zones or file settings changed.
 local function PreloadZonesAtPlayer()
     local worldX, worldY, _, worldMap = UnitPosition("player")
     if not worldX then return end
@@ -755,7 +677,7 @@ local function ShowZoneTiles(zone, zoneID)
             tile:Show()
         end
     end
-    -- The climb path tiles: only where a line runs, over the picture tile of the same key.
+    -- Climb path tiles: only where a line runs, over the same-key tile.
     for _, climbTile in ipairs(climbTiles) do climbTile:Hide() end
     if not addon.Settings().climbPaths then return end
     index = 0
@@ -790,10 +712,9 @@ local function RestoreGameGround()
     groundBefore = nil
 end
 
--- Under the game minimap (true): the picture draws below it (strata BACKGROUND), the game's ground is hidden and
--- the game's own player arrow shows. Over it (false): as the minimap's child above it, with our arrow, the game's
--- ground back. Probes (2026-12-06): with the ground hidden the game still draws every blip and its border, and
--- indoors its building picture is hidden too.
+-- Under (true): picture below the game minimap, its ground hidden, its arrow
+-- shown; the game still draws blips and border and hides its indoor picture.
+-- Over (false): our picture as its child above it, our arrow, ground back.
 local function SetUnderGameMinimap(under)
     if overlay.underGame == under then return end
     overlay.underGame = under
@@ -808,16 +729,16 @@ local function SetUnderGameMinimap(under)
     arrow:SetShown(not under)
 end
 
--- Rotate minimap on: the game turns its minimap so the player's facing points up, the picture turns the same way
--- (radians, counterclockwise as SetRotation). 0 with it off.
+-- Rotate minimap on: the turn (radians, counterclockwise as SetRotation) that
+-- puts the player's facing up; 0 with it off.
 local function MinimapTurn()
     if GetCVar("rotateMinimap") ~= "1" then return 0 end
     return -(GetPlayerFacing() or 0)
 end
 
--- Frames can't turn, textures can: a texture of the picture, its middle at (column, row) in cells, is placed around
--- the player at the minimap's middle, turned by turn, and its own picture turned by turn + ownAngle (nil: it stays
--- upright, as the game's blips do).
+-- Frames can't turn, textures can: places a texture with its middle at (column,
+-- row) around the player, turned by turn; its picture turned turn + ownAngle
+-- (nil: upright, as the game's blips).
 local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, pixelsPerCell, turn, ownAngle)
     local right, up = (column - playerColumn) * pixelsPerCell, (playerRow - row) * pixelsPerCell
     local cosine, sine = math.cos(turn), math.sin(turn)
@@ -826,11 +747,9 @@ local function TurnAroundPlayer(texture, column, row, playerColumn, playerRow, p
     texture:SetRotation(ownAngle and turn + ownAngle or 0)
 end
 
--- Puts the other zones' picture tiles that reach into the minimap's view under the current zone's, in its cells
--- (a city's picture is finer than its zone's: Durotar's tiles go on around Orgrimmar's, scaled to its cells). An
--- outdoor city's picture (drawnOverZone: clear outside its walls) goes over the zone's instead, so both sides of
--- the border show the same land outside the walls and the same city inside.
--- Used tiles are kept in neighborTiles; the rest are hidden.
+-- Puts other zones' tiles in the minimap view under the current zone's, scaled
+-- to its cells. An outdoor city (drawnOverZone: clear outside its walls) goes
+-- over the zone instead, so both sides of the border match. Rest hidden.
 local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     if zone.dungeonFloor then
         for _, tile in ipairs(neighborTiles) do tile:Hide() end
@@ -861,7 +780,7 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
                             neighborTiles[index] = tile
                         end
                         tile:SetDrawLayer("ARTWORK", neighbor.drawnOverZone and 1 or -1)
-                        -- The same file again is not set again (the picture's settings are part of what it shows).
+                        -- Same key (settings included): file not set again.
                         local source = mapID .. "_" .. tileRow .. "_" .. tileColumn
                             .. (settings.coloredTrees and "t" or "")
                         if tile.source ~= source then
@@ -887,8 +806,8 @@ local function PlaceNeighbors(zone, zoneID, column, row, pixelsPerCell, turn)
     for unused = index + 1, #neighborTiles do neighborTiles[unused]:Hide() end
 end
 
--- Whether the shown inside view (inside: a cave or a building, or nil) covers the cell: a cave view its whole
--- picture, a building view its floors' box (it is see-through around the building).
+-- Whether the inside view covers the cell: a cave view its whole picture, a
+-- building view its floor box (see-through around the building).
 local function InsideCovers(inside, column, row)
     if not inside then return false end
     if inside.exits then
@@ -899,8 +818,8 @@ local function InsideCovers(inside, column, row)
         and row >= inside.floorTop and row <= inside.floorBottom
 end
 
--- The mask follows the minimap's shape: square where the global GetMinimapShape (set by whatever reshapes the
--- minimap) says "SQUARE", round otherwise. Set again only when the shape changed.
+-- Mask follows GetMinimapShape (set by whatever reshapes the minimap): square
+-- on "SQUARE", round otherwise. Set again only when the shape changed.
 local function ApplyMinimapShape()
     local square = GetMinimapShape ~= nil and GetMinimapShape() == "SQUARE"
     if square == minimapSquare then return end
@@ -933,7 +852,7 @@ local function Follow(_, elapsed)
     canvas:ClearAllPoints()
     canvas:SetPoint("TOPLEFT", overlay, "CENTER", -column * pixelsPerCell, row * pixelsPerCell)
     canvas:SetSize(zone.width * pixelsPerCell, zone.height * pixelsPerCell)
-    -- Rotate minimap on: each texture is placed again turned around the player (TurnAroundPlayer).
+    -- Rotate minimap on: each texture is turned around the player.
     local turn = MinimapTurn()
     -- Turned tiles a pixel bigger, so no hairline shows between them.
     local tileSize = zone.tileSize * pixelsPerCell + (turn ~= 0 and 1 or 0)
@@ -975,9 +894,9 @@ local function Follow(_, elapsed)
             end
         end
     end
-    -- In a cave, the fade dips through the cave's rock (in a building, its surround color): what lies above
-    -- ground fades to it in the fade's first half, the inside view fades in from it in the second. Both at once
-    -- showed the view's square.
+    -- In a cave the fade dips through the rock (in a building, its surround):
+    -- outdoors fades out in the first half, the inside in during the second.
+    -- Both at once showed the view's square.
     local inCave = insideMinimap:IsShown() and insideMinimap.fade or 0
     if inCave > 0 then
         caveZoomSettling = true
@@ -986,9 +905,8 @@ local function Follow(_, elapsed)
     end
     if not (IsIndoors() or caveZoomSettling) then outdoorMinimapYards = minimapYards end
     SetUnderGameMinimap(CAN_HIDE_GROUND)
-    -- Smooth entry (seamlessTransition): the outdoors stays under the inside view, which fades in over it (the
-    -- views are see-through at their edges, a building's all around the building, so the outdoors shows around
-    -- them); no dip through the inside's color.
+    -- Smooth entry (seamlessTransition): the inside view fades in over the
+    -- outdoors, which shows around its see-through edges; no colour dip.
     local seamless = addon.Settings().seamlessTransition
     local outdoorFade, caveFade = math.min(1, inCave * 2), math.max(0, inCave * 2 - 1)
     if seamless then outdoorFade, caveFade = 0, inCave end
@@ -996,9 +914,9 @@ local function Follow(_, elapsed)
     for _, tileList in ipairs({ tiles, neighborTiles }) do
         for _, tile in ipairs(tileList) do tile:SetAlpha(1 - outdoorFade) end
     end
-    -- The cave pins turn into the exit pins drawn over them (not through the rock, the pin flashed): kept at the
-    -- exit pins' size, fading out late. The other pins fade with the picture. Smooth entry: only the pins
-    -- the inside view covers do, the ones on the outdoors around it stay as they are.
+    -- Cave pins turn into the exit pins over them: kept at exit pin size,
+    -- fading out late (through the rock they flashed). Others fade with the
+    -- picture; smooth entry: only those the inside view covers.
     local minimapSettings = addon.Settings()
     local icons = PIN_ICONS[minimapSettings.iconStyle]
     local exitPinSize = CAVE_PIN_YARDS * minimapSettings.caveSize * icons.caveScale * overlay:GetWidth()
@@ -1016,9 +934,8 @@ local function Follow(_, elapsed)
     for _, climbTile in ipairs(climbTiles) do
         climbTile:SetAlpha(minimapSettings.climbPathsOpacity * (1 - outdoorFade))
     end
-    -- The ways out: the cave's own pin at each of its mouths, tan and dark swapped, as big on screen as the
-    -- cave pins outdoors (the minimap zooms in indoors).
-    -- A passage (a tunnel) has no cave exit pins: it is a street under a roof.
+    -- Ways out: the cave's pin at each mouth, tan and dark swapped, as big as
+    -- outdoor cave pins (the minimap zooms in indoors). Passages have none.
     local exits = shownInside and not shownInside.passage and shownInside.exits or {}
     for index, caveExitSpot in ipairs(exits) do
         local caveExit = caveExits[index]
@@ -1048,7 +965,8 @@ local function Follow(_, elapsed)
         Lerp(ground.green, around.green, outdoorFade), Lerp(ground.blue, around.blue, outdoorFade))
     ApplyGrain(grainMinimap, canvas)
     local facing = GetPlayerFacing()
-    -- Our arrow shows only where the game's can't (no SetDrawGroundTextures); on a turned map it points up.
+    -- Our arrow shows only where the game's can't (no SetDrawGroundTextures);
+    -- on a turned map it points up.
     if facing then arrow:SetRotation(facing + turn) end
 end
 
@@ -1069,14 +987,14 @@ local function Build()
     view.background:SetColorTexture(BACKGROUND.red, BACKGROUND.green, BACKGROUND.blue)
     view.background:AddMaskTexture(overlay.mask)
     canvas = CreateFrame("Frame", nil, view)
-    -- Grain over the map tiles, inside the minimap's mask, darkening what is under it.
+    -- Grain over the tiles, inside the minimap mask, darkening what is under.
     grainMinimap = canvas:CreateTexture(nil, "OVERLAY")
     grainMinimap:AddMaskTexture(overlay.mask)
-    -- The in-cave or in-building view: over the picture and the climb paths, under the pins.
+    -- In-cave or in-building view: over picture and climb paths, under pins.
     insideMinimap = canvas:CreateTexture(nil, "ARTWORK", nil, 3)
     insideMinimap:AddMaskTexture(overlay.mask)
     insideMinimap.surround = BACKGROUND
-    -- Its own frame above the canvas: a child frame draws over its parent's textures.
+    -- Own frame above the canvas: a child frame draws over parent textures.
     local arrowFrame = CreateFrame("Frame", nil, view)
     arrowFrame:SetAllPoints(overlay)
     arrowFrame:SetFrameLevel(canvas:GetFrameLevel() + 1)
@@ -1097,11 +1015,11 @@ local function ShowOnMinimap()
     end
     if not overlay then Build() end
     overlay:Show()
-    shownZoneID = nil  -- a setting changed: the tiles are shown again (Climb paths, its opacity, Cave look)
+    shownZoneID = nil  -- a setting changed: show the tiles again
     Follow()
 end
 
--- The game's ground setting may be kept past the session: put back at logout (and /reload).
+-- The game ground setting may outlive the session: restored at logout/reload.
 local logoutFrame = CreateFrame("Frame")
 logoutFrame:RegisterEvent("PLAYER_LOGOUT")
 logoutFrame:SetScript("OnEvent", RestoreGameGround)
@@ -1120,16 +1038,17 @@ function zoneMapMixin:OnAdded(map)
     self.layer:SetAllPoints(mapCanvas)
     self.layer:SetFrameLevel(map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_FOG_OF_WAR"))
     self.layer:SetClipsChildren(true)
-    -- Hidden until RefreshAllData finds one of our zones: no following before the map is set.
+    -- Hidden until RefreshAllData finds one of our zones (no map set yet).
     self.layer:Hide()
-    -- Our own frame hears it: the map's provider events write the map's own tables, which would taint it.
+    -- Our own frame hears it: the map's provider events write the map's own
+    -- tables, which would taint it.
     self.layer:SetScript("OnEvent", function() self:RefreshAllData() end)
     if not self.isWorldMap then
         self.layer:SetScript("OnUpdate", function(_, elapsed) self:FollowPlayer(elapsed) end)
     end
     self.background = self.layer:CreateTexture(nil, "BACKGROUND")
     self.background:SetAllPoints(self.layer)
-    -- The fog, over the whole picture (BORDER: above the tiles, below the discovered copies).
+    -- Fog over the picture (BORDER: above tiles, below discovered copies).
     self.explorableMask = self.layer:CreateMaskTexture()
     self.explorableMask:SetAllPoints(self.layer)
     self.fogColor = self.layer:CreateTexture(nil, "BORDER", nil, 0)
@@ -1145,13 +1064,13 @@ function zoneMapMixin:OnAdded(map)
     self.tiles = {}
     self.climbTiles = {}
     self.cityNames = {}
-    -- One per piece of discovered art: its mask, and the copies of our tiles under it.
+    -- One per discovered art piece: its mask, our tile copies under it.
     self.exploredPieces = {}
     self.pins = {}
     self.grain = self.layer:CreateTexture(nil, "OVERLAY")
     self.inside = self.layer:CreateTexture(nil, "ARTWORK", nil, 2)
-    -- In a dungeon: the player's dot (the game draws none there), and a watch that shows the floor once it is known
-    -- and when it changes, whatever map the game set (it has none for the dungeon).
+    -- In a dungeon: the player's dot (the game draws none) and a watch showing
+    -- the floor when known or changed, whatever map the game set (none there).
     self.dot = self.layer:CreateTexture(nil, "OVERLAY", nil, 1)
     self.dot:SetSize(DUNGEON_DOT_SIZE, DUNGEON_DOT_SIZE)
     self.dot:SetColorTexture(1, 0.82, 0.25)
@@ -1174,7 +1093,7 @@ function zoneMapMixin:OnHide()
     self.dungeonMapID = nil
 end
 
--- One of our tiles on the zone map: its file (or flat color) at its place, in canvas pixels.
+-- One of our tiles on the zone map: file (or flat colour) at its place, px.
 local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
     ShowPaintedTile(tile, zone, place.row, place.column)
     tile:ClearAllPoints()
@@ -1183,8 +1102,8 @@ local function PlaceZoneMapTile(tile, zone, place, layer, tileWidth, tileHeight)
     tile:Show()
 end
 
--- A climb path tile on the zone map over the picture tile at place, when a line runs there (Climb paths
--- on); hidden otherwise.
+-- A climb path tile over the picture tile at place where a line runs (Climb
+-- paths on); hidden otherwise.
 local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHeight)
     local settings = addon.Settings()
     local key = place.row .. "_" .. place.column
@@ -1200,15 +1119,15 @@ local function PlaceZoneMapClimbTile(tile, zone, place, layer, tileWidth, tileHe
     tile:Show()
 end
 
--- The smallest file side (a power of two, 16 at least) that holds a piece this many pixels long:
--- the game's art pieces are stored in such files, the rest of the file left empty.
+-- Smallest power-of-two file side (16 at least) holding this many pixels: the
+-- game stores its art pieces in such files, the rest left empty.
 local function FileSide(pixels)
     local side = 16
     while side < pixels do side = side * 2 end
     return side
 end
 
--- The continent a zone map is on (its rectangle there places the neighbours' pieces); nil if none.
+-- The continent a zone map is on (places the neighbours' pieces), or nil.
 local function ContinentOf(mapID)
     local info = C_Map.GetMapInfo(mapID)
     while info and info.mapType ~= Enum.UIMapType.Continent do
@@ -1217,8 +1136,8 @@ local function ContinentOf(mapID)
     return info and info.mapID
 end
 
--- The zone maps whose rectangle overlaps this one's, this one first: each with its rectangle on this
--- map (0-1, may run past it). Their discovered parts are drawn here too.
+-- Zone maps whose rectangle overlaps this one's, this one first, each with its
+-- rectangle on this map (0-1, may run past). Their discovered parts show here.
 local function OverlappingMaps(mapID)
     local found = { { mapID = mapID, left = 0, right = 1, top = 0, bottom = 1 } }
     local continentID = ContinentOf(mapID)
@@ -1239,9 +1158,9 @@ local function OverlappingMaps(mapID)
     return found
 end
 
--- The discovered parts of the map and of its neighbours, as the game's own maps draw them
--- (MapExplorationDataProvider): each explored area is art cut in tiles of the map art layer's tile
--- size; one entry per tile, in this map's canvas pixels. Areas shown only under the mouse are left out.
+-- Discovered parts of the map and its neighbours, as MapExplorationDataProvider
+-- draws them: one entry per art tile, in this map's canvas pixels. Areas shown
+-- only under the mouse are left out.
 local function ExploredPieces(map)
     local pieces = {}
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
@@ -1268,8 +1187,8 @@ local function ExploredPieces(map)
                             pieces[#pieces + 1] = { file = area.fileDataIDs[(row - 1) * columns + column],
                                 left = shiftX + left * scaleX, top = shiftY + top * scaleY,
                                 width = width * scaleX, height = height * scaleY,
-                                -- The mask's texture coords: up to the middle of the art's last pixel, so the
-                                -- empty rest of the file does not fade its edge.
+                                -- Mask coords end mid last art pixel, so
+                                -- the empty file rest won't fade the edge.
                                 maskRight = (width - 0.5) / FileSide(width),
                                 maskBottom = (height - 0.5) / FileSide(height) }
                         end
@@ -1281,7 +1200,7 @@ local function ExploredPieces(map)
     return pieces
 end
 
--- A copy of a tile at place, cut to the part inside a discovered piece's box (its rectangle and margin).
+-- A copy of a tile at place, cut to a discovered piece's box (rect + margin).
 local function CutToPiece(tile, place, box, layer, tileWidth, tileHeight)
     local left = math.max(place.left, box.left)
     local right = math.min(place.left + tileWidth, box.right)
@@ -1294,13 +1213,13 @@ local function CutToPiece(tile, place, box, layer, tileWidth, tileHeight)
         (top - place.top) / tileHeight, (bottom - place.top) / tileHeight)
 end
 
--- Fog of war: for each discovered piece, its art as a mask over copies of the tiles it touches (and of their
--- climb path tiles).
+-- Fog of war: each discovered piece's art masks copies of the tiles it
+-- touches (and their climb path tiles).
 function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
     local index = 0
-    -- Each piece's copies reach two fog mask texels past it, where its mask's clamped edge runs on: the
-    -- fog's soft edge, where a zone's rectangle ends inside the map (Durotar's in Orgrimmar), stays under
-    -- them; and two pieces' copies overlap where they meet.
+    -- Each piece's copies reach two fog mask texels past it (where its clamped
+    -- edge runs on): the fog's soft edge at a zone rectangle's end stays under
+    -- them, and neighbouring pieces' copies overlap.
     local mapWidth, mapHeight = self:GetMap():GetCanvas():GetSize()
     local marginX, marginY = 2 * mapWidth / FOG_MASK_TEXELS, 2 * mapHeight / FOG_MASK_TEXELS
     for _, piece in ipairs(ExploredPieces(self:GetMap())) do
@@ -1313,7 +1232,7 @@ function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
                 touched[#touched + 1] = place
             end
         end
-        -- A piece past the picture (far in a neighbouring zone) has nothing to show.
+        -- A piece past the picture (far in a neighbour zone) shows nothing.
         if #touched > 0 then
             index = index + 1
             local slot = self.exploredPieces[index]
@@ -1321,9 +1240,8 @@ function zoneMapMixin:ShowExplored(zone, places, tileWidth, tileHeight)
                 slot = { mask = self.layer:CreateMaskTexture(), tiles = {}, climbTiles = {} }
                 self.exploredPieces[index] = slot
             end
-            -- The mask covers the piece, clamped (not faded to black) at its edges: an edge that fades leaves
-            -- a line of fog where two pieces meet, several pixels wide on a city map, where the neighbouring
-            -- zones' pieces are drawn big.
+            -- Mask clamped (not faded) at its edges: a fading edge left a
+            -- line of fog where two pieces meet, wide on a city map.
             slot.mask:SetTexture(piece.file, "CLAMP", "CLAMP")
             slot.mask:SetTexCoord(0, piece.maskRight, 0, piece.maskBottom)
             slot.mask:ClearAllPoints()
@@ -1354,8 +1272,8 @@ end
 function zoneMapMixin:RefreshAllData()
     local map = self:GetMap()
     local dungeon, dungeonKey = addon.DungeonZone()
-    -- The dungeon on the map the zone map (or world map) showed when the floor came; another map browsed to shows
-    -- as it is.
+    -- The dungeon on the map shown when the floor came; another map browsed
+    -- to shows as it is.
     if dungeon and self.dungeonMapID and self.dungeonMapID ~= map:GetMapID() then dungeon = nil end
     if dungeon then self.dungeonMapID = map:GetMapID() else self.shownFloor = nil end
     local zone = dungeon or Zones()[map:GetMapID()]
@@ -1371,10 +1289,9 @@ function zoneMapMixin:RefreshAllData()
     for _, pin in ipairs(self.pins) do pin:Hide() end
     for _, label in ipairs(self.cityNames) do label:Hide() end
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
-    -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
-    -- by zero); OnCanvasSizeChanged draws it once it has one.
-    -- (The world map over OpenMap's stitched map is drawn by OpenMapLayer.lua instead; it loads after this file,
-    -- so the first refresh, from this file's main chunk, has no such function yet.)
+    -- No canvas size while the map loads (fog coords would divide by zero):
+    -- OnCanvasSizeChanged draws it. OpenMapLayer.lua draws over OpenMap's
+    -- stitched map; it loads later, so the first refresh lacks it.
     local stitched = addon.OpenMapStitched and addon.OpenMapStitched()
     local shownOnThisMap = (self.isWorldMap and settings.worldMap and not stitched)
         or (not self.isWorldMap and settings.vagrantMapOnZoneMap)
@@ -1402,7 +1319,7 @@ function zoneMapMixin:RefreshAllData()
         local tile = self.tiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 1)
         self.tiles[index] = tile
         PlaceZoneMapTile(tile, zone, place, self.layer, tileWidth, tileHeight)
-        -- Over the picture, under the fog (the discovered copies get their own).
+        -- Over the picture, under the fog (discovered copies have their own).
         local climbTile = self.climbTiles[index] or self.layer:CreateTexture(nil, "BACKGROUND", nil, 2)
         self.climbTiles[index] = climbTile
         PlaceZoneMapClimbTile(climbTile, zone, place, self.layer, tileWidth, tileHeight)
@@ -1430,8 +1347,8 @@ function zoneMapMixin:RefreshAllData()
     self.layer:Show()
 end
 
--- A dungeon floor (DungeonPosition.lua) on the zone map or world map: the whole floor fitted to the map, its
--- surround color around it, no fog (the game keeps none for dungeons) and no pins.
+-- A dungeon floor on the zone or world map: whole floor fitted, surround colour
+-- around, no fog (the game keeps none for dungeons) and no pins.
 function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
     local scale = math.min(mapWidth / zone.width, mapHeight / zone.height)
     local left, top = (mapWidth - zone.width * scale) / 2, (mapHeight - zone.height * scale) / 2
@@ -1452,9 +1369,9 @@ function zoneMapMixin:ShowDungeon(zone, mapWidth, mapHeight)
     local surround = zone.surround
     self.background:SetColorTexture(surround.red, surround.green, surround.blue)
     self.dungeon = { zone = zone, left = left, top = top, scale = scale }
-    -- A new floor shows whole: the map may still be zoomed in where the player was outside. After self.dungeon
-    -- is set: the zone map's ResetZoom hook (ApplyDefaultZoom) would zoom in on the player outside again. Not the
-    -- world map's: its zoom written from our code would taint it (see AddZoomLevels).
+    -- A new floor shows whole. After self.dungeon is set, else ResetZoom's hook
+    -- zooms in on the player outside again. Not on the world map: zoom written
+    -- by our code taints it (see AddZoomLevels).
     if self.shownFloor ~= zone.dungeonFloor and not self.isWorldMap then
         self:GetMap().ScrollContainer:ResetZoom()
         self.shownFloor = zone.dungeonFloor
@@ -1475,7 +1392,7 @@ function zoneMapMixin:PlaceDungeonPlayer()
         -(shown.top + row * shown.scale))
 end
 
--- Each frame the zone map shows: the dungeon floor comes, changes or goes as the player's floor does.
+-- Each zone map frame: the dungeon floor follows the player's floor.
 function zoneMapMixin:WatchDungeon()
     local _, key = addon.DungeonZone()
     if key ~= self.dungeonKey then self:RefreshAllData() end
@@ -1488,7 +1405,7 @@ local function ZoneMapYardsPerScreenPixel(scroll, zone, scale)
     return zoneWidthYards / (scroll.Child:GetWidth() * scale * scroll:GetEffectiveScale())
 end
 
--- Centers the zone map on the player, zoomed out zoneMapZoomOut times from the minimap.
+-- Centers the zone map on the player, zoneMapZoomOut times out from minimap.
 function zoneMapMixin:ApplyDefaultZoom()
     local settings = addon.Settings()
     local map = self:GetMap()
@@ -1507,7 +1424,7 @@ function zoneMapMixin:ApplyDefaultZoom()
     self.followedX, self.followedY = playerX, playerY
 end
 
--- The cave or building the player is inside, on the zone map too: its layout seen from further out.
+-- The inside the player is in, on the zone map too, seen from further out.
 function zoneMapMixin:PlaceInside(elapsed)
     local map = self:GetMap()
     local zone = Zones()[map:GetMapID()]
@@ -1515,15 +1432,15 @@ function zoneMapMixin:PlaceInside(elapsed)
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     local left, top, cellWidth, cellHeight = PictureOnMap(zone)
     local column, row = PlayerCell(zone, map:GetMapID())
-    -- Without Vagrant Maps Extras (or its pictures of this zone) no zone map look: no picture.
+    -- No zone map look without Vagrant Maps Extras (or this zone in it).
     local buildingLook = zone[BUILDING_ZONE_MAP_LOOK.pathField] and BUILDING_ZONE_MAP_LOOK or nil
     local inside, file = InsideOf(zone, column, row, ZoneLook(zone, CAVE_LOOKS, "zoneMapCaveLook"), buildingLook)
     PlaceInside(self.inside, inside, file, nil, left * mapWidth, top * mapHeight,
         cellWidth * mapWidth, cellHeight * mapHeight, elapsed)
 end
 
--- Each frame the layer shows: the cave or building inside follows the player in and out, and when the player
--- moved, the map's own smooth pan goes to them. Standing still leaves the map where a drag put it.
+-- Each frame: the inside follows the player in and out; once the player moves,
+-- the map pans to them. Standing still leaves it where a drag put it.
 function zoneMapMixin:FollowPlayer(elapsed)
     if self.dungeon then return end
     self:ShowZoneByPlace()
@@ -1542,10 +1459,9 @@ function zoneMapMixin:FollowPlayer(elapsed)
         Clamp(playerY, scroll.scrollYExtentsMin, scroll.scrollYExtentsMax))
 end
 
--- Where the game names no zone for the player (ZoneByPlace: between two zones on a flight), the zone map
--- shows the zone whose picture lies under them, as the minimap does. The game sets its zone map only when
--- the player's zone name changes, to the continent when it names no zone then (probe, 2026-12-09: Kalimdor
--- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
+-- Where the game names no zone (a flight between zones), show the zone under
+-- the player as the minimap does. The game sets its map only on a zone name
+-- change (to the continent if none) and keeps the old zone until then.
 function zoneMapMixin:ShowZoneByPlace()
     local map = self:GetMap()
     if self.isWorldMap or not addon.Settings().vagrantMapOnZoneMap or GameZone() then return end
@@ -1553,9 +1469,8 @@ function zoneMapMixin:ShowZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
 
--- The names of an underground city's parts over its picture (City names; zone.cityNames): those of the level
--- shown, a surface level's (one the subzone text picks) its own, the city's levels the quarters'. Kept at their
--- size on screen whatever the zoom.
+-- An underground city's part names (City names; zone.cityNames) for the level
+-- shown, a surface level its own. Same size on screen at any zoom.
 function zoneMapMixin:ShowCityNames(zone)
     if not (zone.cityNames and zone.cityLevel and addon.Settings().cityNames) then return end
     local surfaceLevel = zone.cityLevel.subZone and zone.cityLevel.level
@@ -1609,17 +1524,15 @@ function zoneMapMixin:OnGlobalAlphaChanged()
     self.layer:SetAlpha(self:GetMap():GetGlobalAlpha())
 end
 
--- Two maps carry it, each with its own copy (made once the mixin's methods are all defined): the zone map
--- (Shift+M) follows the player; the world map (M) shows the whole picture of the zone it is on, as the game set it
--- (worldMapProvider, isWorldMap).
+-- Two copies of the mixin (made once all methods exist): the zone map (Shift+M)
+-- follows the player; the world map (M) shows the whole zone the game set.
 zoneMapProvider = CreateFromMixins(zoneMapMixin)
 local worldMapProvider = CreateFromMixins(zoneMapMixin)
 worldMapProvider.isWorldMap = true
 
--- Post-hook on the zone map's own zoom levels: more wheel steps on our zones. Not on the world map (M): the
--- levels are tables our code makes, and the game's own world map code reads them while it opens, closes and
--- moves the controller focus; that taints it, and closing it then blocks SetPreferredGamepadInteractTarget
--- (taint log, 2026-12-12). The world map keeps the game's zoom steps.
+-- Post-hook on the zone map's zoom levels: more wheel steps on our zones. Not
+-- the world map: our tables there taint its code, and closing it then blocks
+-- SetPreferredGamepadInteractTarget (taint log). It keeps the game's steps.
 local function AddZoomLevels(scroll)
     if not (Zones()[scroll.mapID] and addon.Settings().vagrantMapOnZoneMap) then return end
     local levels = scroll.zoomLevels
@@ -1630,14 +1543,15 @@ local function AddZoomLevels(scroll)
     end
 end
 
--- The zone map loads when first opened (or at login when its setting keeps it open).
+-- The zone map loads on first open (or at login if its setting keeps it open).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     BattlefieldMapFrame:AddDataProvider(zoneMapProvider)
     local scroll = BattlefieldMapFrame.ScrollContainer
     hooksecurefunc(scroll, "CreateZoomLevels", AddZoomLevels)
     -- A new map or frame size puts it back to the whole zone: ours instead.
     hooksecurefunc(scroll, "ResetZoom", function() zoneMapProvider:ApplyDefaultZoom() end)
-    -- After the game set its map (a map of ours keeps our layer's own check running; the continent hides it).
+    -- After the game sets its map (our maps keep the layer's own check running;
+    -- the continent hides it).
     hooksecurefunc(BattlefieldMapFrame, "SetMapID", function() zoneMapProvider:ShowZoneByPlace() end)
     if scroll.zoomLevels then AddZoomLevels(scroll) end
     -- Loaded and shown already: draw and zoom now.
@@ -1647,22 +1561,21 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     end
 end)
 
--- The world map (M): loads on demand too; its fog works as the zone map's, its zoom levels stay the game's.
+-- The world map (M) loads on demand too; fog as the zone map, game zoom steps.
 EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
     WorldMapFrame:AddDataProvider(worldMapProvider)
     if WorldMapFrame:GetMapID() then worldMapProvider:RefreshAllData() end
 end)
 
--- The Show on, Battlegrounds, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave
--- look and Climb paths settings and the Zone map zoom out slider, and at login (the zone map may be open from before
--- the player's position was known).
+-- On changes to the Show on, Fog of war, pins, Cave size, cave look, Climb
+-- paths and zoom out settings, and at login (zone map may be open early).
 function addon.RefreshVagrantMap()
     if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
     ShowPreload()
     ShowOnMinimap()
     if zoneMapProvider:GetMap() then
         local scroll = zoneMapProvider:GetMap().ScrollContainer
-        -- Its zoom levels are made per map: made again so the extra steps come or go.
+        -- Zoom levels are made per map: made again so extra steps come or go.
         if scroll.mapID then scroll:OnCanvasSizeChanged() end
         zoneMapProvider:RefreshAllData()
         zoneMapProvider:ApplyDefaultZoom()

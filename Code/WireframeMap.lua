@@ -1,25 +1,12 @@
--- The wireframe map (Wireframe map checkbox, off by default): Diablo style outlines of the walkable
--- ground, hatching inside what blocks the way and the roads, with the same cave, fire and dungeon pins as the
--- minimap, drawn over the game world around the player, north up.
--- Two layers of tiles of their own (Wireframe pack, Packs.lua; DevTools terrain_map/export_vagrantmaps.py
--- draws them): the lines (Zone<uiMapID>_outline_<row>_<column>; outlineTileSize, outlineTileRows,
--- outlineTileColumns, outlineFlatTiles in the zone's Lua), as see-through as Wireframe lines says, over the
--- walkable ground's fill (Zone<uiMapID>_ground_<row>_<column>; ground*), as see-through as Wireframe ground says
--- (none by default). Clicks go through it to the world.
--- A small button on the zone map (Shift+M), left of its close button, switches to it; a Zone map
--- button above it switches back, and Shift+M opening the zone map closes it too. The button shows
--- the letter W; a drag moves it anywhere inside the zone map (wireframeMapButtonX, wireframeMapButtonY: its
--- top left from the map's top left).
--- Zoom: the Wireframe map zoom in / out keys (Key Bindings > AddOns > Vagrant Maps), Alt + mouse wheel by
--- default (bound once at login, only where the game left those keys free). Standing still, Alt +
--- left drag moves around the zone; walking brings it back on you. Only while Alt is held does the
--- wireframe map take the mouse, so plain clicks still reach the world under it.
+-- Wireframe map (off by default): Diablo-style outlines of walkable ground with
+-- the minimap's pins, drawn over the world around the player, north up. Clicks
+-- pass through; only with Alt held does it take the mouse (Alt+wheel zooms).
 local _, addon = ...
 
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW_TEXTURE = "Interface\\Minimap\\MinimapArrow"
--- A circle this share of the screen height, wireframeMapYards across (1400 by default: 3x the minimap's
--- farthest view), a little see-through. Each zoom step shows ZOOM_STEP times less or more.
+-- A circle this share of screen height, wireframeMapYards across (default 1400,
+-- 3x the minimap's farthest), a little see-through. ZOOM_STEP: ratio per step.
 local SCREEN_SHARE = 0.6
 local ZOOM_STEP = 1.25
 local MIN_YARDS, MAX_YARDS = 350, 2800
@@ -39,8 +26,8 @@ local wireframeMap, zoneMapButton
 
 -- The round view ----------------------------------------------------------
 
--- The layers, lowest first: name (the tiles' "<name>_" and the zone's <name>Tile* fields) and the setting that
--- says how see-through it is.
+-- Layers, lowest first: name (tiles' "<name>_", zone's <name>Tile* fields)
+-- and the setting for how see-through it is.
 local LAYERS = {
     { name = "ground", setting = "wireframeMapGround", sublevel = 0 },
     { name = "outline", setting = "wireframeMapLines", sublevel = 1 },
@@ -77,8 +64,8 @@ local function ShowTiles(zone, zoneID)
     for _, layer in ipairs(LAYERS) do ShowLayerTiles(layer, zone) end
 end
 
--- Each frame: the outlines around the player. Off our zones (or a zone exported before the
--- outlines were) nothing is drawn; the frame stays shown and notices when we are back.
+-- Each frame: outlines around the player. Off our zones (or without outlines)
+-- nothing is drawn; the frame stays shown to notice when we are back.
 local function Follow()
     local zone, mapID = addon.CurrentZone()
     local column, row
@@ -90,7 +77,7 @@ local function Follow()
     ShowTiles(zone, mapID)
     wireframeMap.view:Show()
     local pixelsPerCell = wireframeMap:GetWidth() / (addon.Settings().wireframeMapYards / zone.cellSize)
-    -- Walking: the player's spot changed since the last frame (GetUnitSpeed is a secret value on forever).
+    -- Moved since last frame (GetUnitSpeed is a secret value on forever).
     local moving = column ~= wireframeMap.lastColumn or row ~= wireframeMap.lastRow
     wireframeMap.lastColumn, wireframeMap.lastRow = column, row
     if moving then wireframeMap.panColumn, wireframeMap.panRow, wireframeMap.panStart = 0, 0, nil end
@@ -120,7 +107,7 @@ local function Follow()
             end
         end
     end
-    -- The same cave, fire and dungeon pins as the minimap and the zone map, over the outlines.
+    -- The same pins as the minimap and the zone map, over the outlines.
     addon.PlacePins(wireframeMap.pins, canvas, zone, 0, 0, pixelsPerCell, pixelsPerCell, wireframeMap.mask)
     wireframeMap.arrow:SetPoint("CENTER", wireframeMap, "CENTER", -panX, panY)
     local facing = GetPlayerFacing()
@@ -153,14 +140,15 @@ local function Build()
     wireframeMap.view = CreateFrame("Frame", nil, wireframeMap)
     wireframeMap.view:SetAllPoints(wireframeMap)
     wireframeMap.canvas = CreateFrame("Frame", nil, wireframeMap.view)
-    -- Its own frame above the canvas: a child frame draws over its parent's textures.
+    -- Own frame above the canvas: a child frame draws over parent textures.
     local arrowFrame = CreateFrame("Frame", nil, wireframeMap.view)
     arrowFrame:SetAllPoints(wireframeMap)
     arrowFrame:SetFrameLevel(wireframeMap.canvas:GetFrameLevel() + 1)
     wireframeMap.arrow = arrowFrame:CreateTexture(nil, "OVERLAY")
     wireframeMap.arrow:SetTexture(ARROW_TEXTURE)
     wireframeMap:SetScript("OnUpdate", Follow)
-    -- Outside the round view (it clips its children), right above it: under it, the gamepad UI covers it.
+    -- Above the round view (which clips children): below it, the gamepad UI
+    -- covers it.
     local backButton = CreateFrame("Button", nil, UIParent, "UIPanelButtonTemplate")
     backButton:SetText("Zone map")
     backButton:SetSize(backButton:GetFontString():GetStringWidth() + 24, BACK_BUTTON_HEIGHT)
@@ -178,8 +166,8 @@ local function ApplyArrowSize()
     wireframeMap.arrow:SetSize(size, size)
 end
 
--- Shows the wireframe map instead of the zone map (true), or the zone map instead of it (false).
--- Remembered, so a /reload brings the wireframe map back.
+-- Wireframe map instead of the zone map (true) or back (false). Remembered
+-- across /reload.
 function ShowWireframeMap(show)
     local settings = addon.Settings()
     settings.wireframeMapOpen = show or nil
@@ -190,7 +178,7 @@ function ShowWireframeMap(show)
     if show == zoneMapShown then BattlefieldMap_ToggleUI() end
 end
 
--- The Wireframe map zoom keys (Bindings.xml): +1 a step in, -1 a step out, while it is open.
+-- Wireframe zoom keys (Bindings.xml): +1 a step in, -1 out, while open.
 function VagrantMaps_ZoomWireframeMap(steps)
     if not (wireframeMap and wireframeMap:IsShown()) then return end
     local settings = addon.Settings()
@@ -198,8 +186,8 @@ function VagrantMaps_ZoomWireframeMap(steps)
         math.min(MAX_YARDS, settings.wireframeMapYards / ZOOM_STEP ^ steps))
 end
 
--- Once: Alt + mouse wheel on the zoom keys, each only if the game has nothing on it and the player
--- has no key on that zoom yet. Rebinding or clearing them in Key Bindings stays.
+-- Once: Alt + mouse wheel on the zoom keys, each only if the game has nothing
+-- on it and no key is set yet. Player rebinds or clears in Key Bindings stay.
 local function BindDefaultZoomKeys()
     local settings = addon.Settings()
     if settings.wireframeMapZoomKeysBound or InCombatLockdown() then return end
@@ -215,7 +203,7 @@ loginFrame:SetScript("OnEvent", BindDefaultZoomKeys)
 
 -- The button on the zone map ----------------------------------------------
 
--- Left of the close button until first dragged; then where it was dropped, kept inside the map.
+-- Left of the close button until dragged; then where dropped, inside the map.
 local function PlaceZoneMapButton()
     local settings = addon.Settings()
     zoneMapButton:ClearAllPoints()
@@ -228,7 +216,7 @@ local function PlaceZoneMapButton()
     zoneMapButton:SetPoint("TOPLEFT", BattlefieldMapFrame, "TOPLEFT", x, y)
 end
 
--- A small square like the game's own: a gold W on dark, the square highlight, and the pressed
+-- A small square like the game's: gold W on dark, square highlight, pressed
 -- look. Above the map's border (its close button's level).
 local function BuildZoneMapButton()
     local closeButton = BattlefieldMapFrame.BorderFrame.CloseButton
@@ -276,7 +264,7 @@ local function WireframeMapOn()
     return addon.Settings().wireframeMap and addon.HasPack("Wireframe")
 end
 
--- The Wireframe map checkbox, its arrow, lines and ground sliders, and at login.
+-- The Wireframe map checkbox, arrow, lines and ground sliders, and at login.
 function addon.RefreshWireframeMap()
     local settings = addon.Settings()
     if zoneMapButton then zoneMapButton:SetShown(WireframeMapOn()) end
@@ -289,11 +277,11 @@ function addon.RefreshWireframeMap()
     end
 end
 
--- The zone map loads when first opened (or at login when its setting keeps it open).
+-- The zone map loads on first open (or at login if its setting keeps it open).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     BuildZoneMapButton()
     zoneMapButton:SetShown(WireframeMapOn())
-    -- Shift+M (or the game's own toggle) opens the zone map: the wireframe map gives way.
+    -- The zone map opening (Shift+M or the game's toggle) closes the wireframe.
     BattlefieldMapFrame:HookScript("OnShow", function()
         if wireframeMap and wireframeMap:IsShown() then
             addon.Settings().wireframeMapOpen = nil

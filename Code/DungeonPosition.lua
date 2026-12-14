@@ -1,18 +1,16 @@
--- Dungeon insides (on hold, no checkbox): the Dungeons pack's floors stay, painted in the Dungeon looks, but nothing
--- finds the floor the player is on. The game gives addons no position inside an instance (UnitPosition is nil,
--- there is no instance map); the flight master tracking that found it in early 2.0.0 builds is gone. So
--- addon.DungeonZone gives nil and the game's own minimap shows inside. Kept for when a way to place the player
--- comes: the pack's instance lookup, the floor whose boxes hold a spot, and a floor as a Vagrant Map zone in a look.
+-- Dungeon insides (on hold): addons get no position in an instance (no
+-- UnitPosition, no map), so DungeonZone returns nil and the game minimap shows.
+-- Kept for a future way to place the player: instance lookup, floor boxes.
 local _, addon = ...
 
--- Yards around a part's box that still count as in it (the player stands on its floor, a little over it).
+-- Yards around a part's box still inside it (standing a little over its floor).
 local BOX_MARGIN, BOX_MARGIN_UP = 2, 4
--- The floor shown keeps the player this far outside its boxes before another takes its place.
+-- The shown floor stays until the player is this far outside its boxes.
 local KEEP_YARDS = 6
-local state = {}     -- this instance: { floor, fix = { x, y, z } } once the player's spot is known
+local state = {}     -- { floor, fix = { x, y, z } } once the spot is known
 
 -- The Dungeons pack's instance the player is in, or nil.
-local function CurrentInstance() -- luacheck: ignore 211 (kept while on hold, see the top of the file)
+local function CurrentInstance() -- luacheck: ignore 211 (on hold)
     local _, instanceType, _, _, _, _, _, instanceID = GetInstanceInfo()
     if instanceType == "none" or not addon.dungeonInstances then return nil end
     local instance = addon.dungeonInstances[instanceID]
@@ -33,9 +31,9 @@ local function FloorDistance(floor, x, y, z)
     return nearest
 end
 
--- The floor of the smallest box holding the spot; else the nearest. The floor shown stays while the spot is
--- within KEEP_YARDS of it.
-local function FloorAt(instance, x, y, z) -- luacheck: ignore 211 (kept while on hold, see the top of the file)
+-- Floor of the smallest box holding the spot, else the nearest. The shown
+-- floor stays while the spot is within KEEP_YARDS of it.
+local function FloorAt(instance, x, y, z) -- luacheck: ignore 211 (on hold)
     if state.floor and FloorDistance(state.floor, x, y, z) <= KEEP_YARDS then return state.floor end
     local found, foundVolume, nearest, nearestDistance
     for _, floor in ipairs(instance.floors) do
@@ -52,9 +50,8 @@ local function FloorAt(instance, x, y, z) -- luacheck: ignore 211 (kept while on
     return found or nearest
 end
 
--- The floor in a look as a Vagrant Map zone (VagrantMap.lua draws it as it draws a zone): its look's tiles (from the
--- look's pack: the floor's tilePrefix or looksTilePrefix, Packs.lua), flat tiles in the look's surround color, the
--- surround color around it.
+-- A floor in a look as a Vagrant Map zone (drawn as a zone): the look's tiles
+-- (tilePrefix or looksTilePrefix, Packs.lua), flat tiles and surround colour.
 local zones = {}
 local function FloorZone(floor, look)
     local key = floor.id .. "_" .. look.file
@@ -76,8 +73,8 @@ local function FloorZone(floor, look)
     return zone
 end
 
--- The dungeon floor the player is on as a Vagrant Map zone in the Dungeon looks setting's look, and its key (as a
--- zone's uiMapID for VagrantMap.lua's checks), or nil: nothing finds that floor now.
+-- The player's dungeon floor as a zone in the Dungeon looks' look, and its key
+-- (a uiMapID stand-in), or nil: nothing finds that floor now.
 function addon.DungeonZone()
     if not (state.floor and state.fix) then return nil end
     local look = addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook")

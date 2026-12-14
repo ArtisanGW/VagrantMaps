@@ -1,33 +1,27 @@
--- The painted map over OpenMap's stitched world map (OpenMap, a map addon: its public OpenMapAPI, docs/api.md
--- there). A layer on the world map's canvas, above OpenMap's art, holds the picture tiles of the zones in view,
--- each placed by its corners in world yards (OpenMapAPI.CanvasFromWorldPos), so the same tiles serve as on our own
--- maps. Shown with the Show on world map setting (worldMap), once the view is zoomed in far enough for the
--- picture's detail to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API
--- version 2.
--- Each picture reaches past its zone's map (400 yards; a city's ends at its map), so the pictures of neighbours
--- overlap: each fades out over that ramp (four masks per zone, RAMP_PATH), and the smaller picture is drawn over the
--- larger. Climb paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn
--- here.
+-- The painted map over OpenMap's stitched world map (OpenMapAPI), placed by
+-- world yards, shown once zoomed in enough. Neighbour pictures overlap and fade
+-- over their ramp (4 masks); the smaller is drawn over. No fog, caves or pins.
 local _, addon = ...
 
 local MIN_API_VERSION = 2
--- Every picture fades out over at least this many yards at its edge (a city's picture ends at its map: no fade
--- otherwise). Not more: a longer one on a city (Ironforge, 660 yards across) puts all four edges on one tile.
+-- Each picture fades over at least this many yards (a city's ends at its map).
+-- Not more: on a city (Ironforge, 660 yards) all four edges hit one tile.
 local MIN_RAMP_YARDS = 200
 local MAX_MASKS = 3  -- the game's limit of mask textures on one texture
--- Zoom of the OpenMap view (1: the whole world fits): the picture fades in from FADE_START_ZOOM to FADE_END_ZOOM.
+-- OpenMap zoom (1: whole world): the picture fades in from START to END.
 local FADE_START_ZOOM, FADE_END_ZOOM = 6, 10
 
--- One ramp file per edge, alpha 0 at the picture's edge to 1 inside: the game ignores a mask's texture
--- coordinates (no turning or repeating it by SetTexCoord), so each edge needs its own file.
+-- One ramp file per edge: the game ignores a mask's texture coordinates (no
+-- turning or repeating via SetTexCoord), so each edge needs its own file.
 local RAMP_PATH = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\ramp_"
--- The draw layers the zones' pictures take, lowest first, 16 sublevels each: the game draws textures of one layer and
--- sublevel in no set order, so each zone in view gets its own two (picture, then climb paths), the larger zone lower.
+-- Draw layers, lowest first, 16 sublevels each: one layer and sublevel draw in
+-- no set order, so each zone gets its own two (picture, climb paths), larger
+-- zone lower.
 local DRAW_LAYERS = { "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY" }
 
 local layer
-local zoneMasks = {}  -- zone map ID -> { left, right, top, bottom } mask textures
-local textures = {}      -- shown textures, reused: { picture tile, climb tile } pairs by index
+local zoneMasks = {}  -- map ID -> { left, right, top, bottom } mask textures
+local textures = {}      -- reused { picture tile, climb tile } pairs by index
 local used = 0
 
 local function OpenMap()
@@ -35,7 +29,7 @@ local function OpenMap()
     if api and api.major == 1 and api.version >= MIN_API_VERSION then return api end
 end
 
--- Whether OpenMap's stitched map is the world map now (VagrantMap.lua's own world map stands aside then).
+-- Whether OpenMap's stitched map is the world map (ours stands aside then).
 function addon.OpenMapStitched()
     local api = OpenMap()
     return api ~= nil and api.IsStitched() == true
@@ -51,13 +45,13 @@ local function Layer()
     return layer
 end
 
--- A draw slot's layer and sublevel (slot 0: the lowest); past the last, the last.
+-- A draw slot's layer and sublevel (slot 0: lowest); past the last, the last.
 local function DrawLayer(slot)
     slot = math.min(slot, #DRAW_LAYERS * 16 - 1)
     return DRAW_LAYERS[math.floor(slot / 16) + 1], slot % 16 - 8
 end
 
--- The texture at index (kind 0: the picture tile, 1: the climb tile), in draw slot (DrawLayer).
+-- Texture at index (kind 0: picture tile, 1: climb tile) in draw slot.
 local function Texture(index, kind, slot)
     local list = textures[index]
     if not list then
@@ -73,8 +67,8 @@ local function Texture(index, kind, slot)
     return texture
 end
 
--- The zone's picture on the canvas: its top left corner and size per cell, in canvas fractions (0-1, past it where
--- the view shows more); nil where OpenMap has no place for it.
+-- The picture's top left and cell size on the canvas (0-1, past it where the
+-- view shows more); nil where OpenMap has no place for it.
 local function PictureOnCanvas(api, zone, continent)
     local top = zone.worldTop
     local x1, y1 = top - zone.firstRow * zone.cellSize, top - zone.firstColumn * zone.cellSize
@@ -85,8 +79,8 @@ local function PictureOnCanvas(api, zone, continent)
     return left, upper, (right - left) / zone.width, (lower - upper) / zone.height
 end
 
--- How long the fade at each side of the zone's picture is, in cells: how far the picture reaches past its map, at
--- least MIN_RAMP_YARDS (north is the top of the picture).
+-- Fade length per picture side in cells: how far it reaches past its map, at
+-- least MIN_RAMP_YARDS (north is the picture top).
 local function Ramps(zone)
     local region, top, size = zone.region, zone.worldTop, zone.cellSize
     local x1, y1 = top - zone.firstRow * size, top - zone.firstColumn * size
@@ -98,8 +92,8 @@ local function Ramps(zone)
     }
 end
 
--- The four edge masks of a zone's picture, each a ramp from 0 at the picture's edge to 1 where its map starts,
--- then 1: past its own rectangle a mask goes on with its file's edge pixel (CLAMP).
+-- A zone picture's four edge masks: 0 at the picture edge to 1 where its map
+-- starts, then 1 (CLAMP repeats the edge pixel past its rectangle).
 local function MasksOf(mapID)
     local masks = zoneMasks[mapID]
     if not masks then
@@ -113,8 +107,8 @@ local function MasksOf(mapID)
     return masks
 end
 
--- Puts each mask over its ramp: a strip along its edge of the zone's picture, ramp cells deep (x, y: the picture's
--- top left on the layer, width, height in pixels; cellWidth, cellHeight: a cell in pixels).
+-- Puts each mask on a strip along its edge, ramp cells deep (x, y: picture
+-- top left on the layer; sizes in pixels).
 local function PlaceMasks(masks, ramp, x, y, width, height, cellWidth, cellHeight)
     local left, right = ramp.left * cellWidth, ramp.right * cellWidth
     local top, bottom = ramp.top * cellHeight, ramp.bottom * cellHeight
@@ -149,7 +143,7 @@ local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
     }
     if tile.maskOwner ~= masks then ClearMasks(tile) end
     tile.maskOwner, tile.masks = masks, tile.masks or {}
-    -- A tile reaching all four edges of a small picture gives up the last one (MAX_MASKS).
+    -- A tile on all four edges of a small picture drops the last (MAX_MASKS).
     local count = 0
     for _, edge in ipairs({ "left", "top", "right", "bottom" }) do
         if wanted[edge] then
@@ -157,7 +151,8 @@ local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
             if count > MAX_MASKS then wanted[edge] = false end
         end
     end
-    -- Removed first: the one that goes must be off before the one that comes is on, or the tile holds 4 for a moment.
+    -- Removed first: the leaving mask must be off before the new one is on, or
+    -- the tile holds 4 for a moment.
     for edge, mask in pairs(masks) do
         if tile.masks[mask] and not wanted[edge] then
             tile:RemoveMaskTexture(mask)
@@ -172,7 +167,7 @@ local function MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
     end
 end
 
--- The zones, the largest picture first: a smaller one (a city) is drawn over the one it lies in.
+-- Zones, largest picture first: a smaller one (a city) draws over its host.
 local function ZonesBySize()
     local list = {}
     for mapID, zone in pairs(addon.vagrantMapZones or {}) do list[#list + 1] = { mapID = mapID, zone = zone } end
@@ -213,7 +208,7 @@ function addon.RefreshOpenMapLayer()
         Hide()
         return
     end
-    -- The scroll area in the layer's own pixels (from its left and top), for leaving out the tiles nobody sees.
+    -- The scroll area in layer pixels, to skip tiles nobody sees.
     local scrollScale, layerScale = scroll:GetEffectiveScale(), layer:GetEffectiveScale()
     local layerLeft, layerTop = layer:GetLeft() * layerScale, layer:GetTop() * layerScale
     local viewLeft = (scrollLeft * scrollScale - layerLeft) / layerScale
@@ -226,7 +221,8 @@ function addon.RefreshOpenMapLayer()
     local climb = addon.Settings().climbPaths
     local climbOpacity = addon.Settings().climbPathsOpacity
     local index = 0
-    local zonesShown = 0  -- the zones with a tile in view so far: each the next draw slots (DrawLayer)
+    -- Zones with a tile in view so far: each takes the next draw slots.
+    local zonesShown = 0
     for _, entry in ipairs(ZonesBySize()) do
         local mapID, zone = entry.mapID, entry.zone
         local slot
@@ -287,7 +283,7 @@ function addon.RefreshOpenMapLayer()
     layer:Show()
 end
 
--- OpenMap's view moved or its map switched; Show on world map or the zone data changed (RefreshVagrantMap).
+-- OpenMap view moved or map switched; world map setting or zone data changed.
 local function Register()
     local api = OpenMap()
     if not api then return end

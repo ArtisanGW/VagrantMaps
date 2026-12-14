@@ -1,9 +1,6 @@
--- Holding the player's tracking for a flight master: the game gives addons no height, but it does give the
--- straight distance to what the player tracks (C_Navigation.GetDistance). Building floors (FlightFloor.lua) track
--- masters (TaxiNodes) for it.
--- The player's own tracked quest or pin is kept and given back on release; the game's on-screen beacon is hidden
--- meanwhile. Tracking something else while held is the player's choice: the holder is told (owner.OnRefused)
--- and nothing is given back.
+-- Holds the player's tracking on a flight master: addons get no height, but get
+-- the distance to the tracked target (FlightFloor.lua). The player's own comes
+-- back on release; retracking while held is their choice (owner.OnRefused).
 local _, addon = ...
 
 local held  -- { owner, nodeID, saved }
@@ -32,7 +29,7 @@ local function Restore(saved)
     end
 end
 
--- Tracks the flight master nodeID for owner, keeping the player's own tracking the first time.
+-- Tracks master nodeID for owner, saving the player's own tracking first time.
 function addon.HoldTracking(owner, nodeID)
     if not held then held = { saved = SavedTracking() } end
     held.owner, held.nodeID = owner, nodeID
@@ -53,8 +50,8 @@ local function TrackingHeldNode()
     return pinType == Enum.SuperTrackingMapPinType.TaxiNode and pinID == held.nodeID
 end
 
--- The straight distance in yards to owner's held master, or nil (another holder took the tracking since, none
--- given, or a secret value).
+-- Straight distance in yards to owner's held master, or nil (taken by another
+-- holder, none given, or a secret value).
 function addon.HeldDistance(owner)
     if not (held and held.owner == owner and TrackingHeldNode()) then return nil end
     local distance = C_Navigation.GetDistance()
@@ -77,8 +74,8 @@ events:SetScript("OnEvent", function(_, event)
     end
 end)
 
--- The beacon on the screen would point at the master: see-through while one is held (a post-hook on the
--- game's own alpha update, which runs each frame).
+-- The on-screen beacon would point at the master: see-through while held
+-- (a post-hook on the game's own alpha update, run each frame).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_QuestNavigation", function()
     hooksecurefunc(SuperTrackedFrame, "UpdateAlpha", function(frame)
         if held then frame:SetAlpha(0) end

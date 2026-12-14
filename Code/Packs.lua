@@ -1,25 +1,18 @@
--- The map's pictures and zone data come in packs, each an addon folder of its own (VagrantMaps_Data,
--- VagrantMaps_Caves, ...; made by DevTools terrain_map/vagrantmaps_packs.py), so an update to this addon's
--- code doesn't mean downloading the pictures again. Each pack's Pack.lua registers it in the global
--- VagrantMapsPacks: { formatVersion, mediaPath, zones = { [uiMapID] = the zone's fields this pack owns } }.
--- At login (VagrantMaps.lua) the Data pack makes each zone of addon.vagrantMapZones and the others add their
--- fields to it, with each pack's pictures path in the zone field the pack names (pathField): its Media
--- folder plus "Zone<uiMapID>_". A looks pack (CaveLooks, BuildingLooks) owns no fields: its empty zones only get
--- that path. The Dungeons pack holds no zones: its dungeons (pack.dungeons, by the instance ID GetInstanceInfo
--- gives) go to addon.dungeonInstances; each floor gets a pictures path per pack (floorPathField: the pack's Media
--- folder plus "Floor<floorID>_"), the Dungeons pack's and the DungeonLooks pack's. A missing pack only leaves its
--- feature out. The battlegrounds' zones load only with Battlegrounds on (the setting reloads the packs).
+-- Pictures and zone data ship in packs (addons of their own), so code updates
+-- need no re-download. Each Pack.lua registers in VagrantMapsPacks; at login,
+-- Data pack makes the zones, the others add fields. A missing pack: no feature.
 local _, addon = ...
 
--- The battlegrounds' zone maps: Alterac Valley, Warsong Gulch, Arathi Basin, Darkspear Islands.
+-- Battleground zone maps: Alterac Valley, Warsong, Arathi, Darkspear Islands.
 local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true, [2524] = true }
 
--- The packs' format this code reads (vagrantmaps_packs.FORMAT_VERSION): a pack of another format is skipped.
--- Format 2: the insides' default looks in Caves, Buildings and Dungeons, the others in the looks packs.
+-- Pack format this code reads (vagrantmaps_packs.FORMAT_VERSION); others are
+-- skipped. This format: default inside looks in Caves, Buildings and Dungeons,
+-- the others in the looks packs.
 addon.DATA_FORMAT = 2
 
--- The downloads the packs come in, each a CurseForge project: Data (needed), Extras and DungeonLooks (optional;
--- DungeonLooks also holds the city looks: Extras is near the CurseForge size limit).
+-- The downloads, each a CurseForge project: Data (needed), Extras, DungeonLooks
+-- (optional; DungeonLooks holds city looks: Extras is near the size limit).
 addon.BUNDLES = {
     Data = { title = "Vagrant Maps Data", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data" },
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
@@ -27,9 +20,9 @@ addon.BUNDLES = {
         link = "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks" },
 }
 
--- Each pack: its name in VagrantMapsPacks (its folder: VagrantMaps_<name>), its download (addon.BUNDLES), and the
--- zone field (pathField) or floor field (floorPathField) its pictures path goes in. The Data pack first: the others
--- add to its zones; each looks pack after its default pack.
+-- Each pack: its VagrantMapsPacks name (folder VagrantMaps_<name>), download,
+-- and the zone (pathField) or floor (floorPathField) field of its pictures
+-- path. Data first (the others add to its zones); looks packs after defaults.
 addon.PACKS = {
     { name = "Data", bundle = "Data", pathField = "tilePath" },
     { name = "Dungeons", bundle = "Data", floorPathField = "tilePrefix" },
@@ -39,13 +32,13 @@ addon.PACKS = {
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
     { name = "CityLooks", bundle = "DungeonLooks", pathField = "cityLooksTilePath" },
-    -- Its own download, not part of Extras: Extras counts as installed without it.
+    -- Own download, not in Extras: Extras counts as installed without it.
     { name = "DungeonLooks", bundle = "DungeonLooks", floorPathField = "looksTilePrefix" },
     { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },
     { name = "Wireframe", bundle = "Extras", pathField = "outlineTilePath" },
 }
 
--- Each pack's state, by name: "loaded", "outdated" (another format) or nil (not installed).
+-- Each pack's state: "loaded", "outdated" (another format) or nil (missing).
 local packStates = {}
 
 function addon.LoadPacks()
@@ -63,7 +56,7 @@ function addon.LoadPacks()
             for mapID, fields in pairs(pack.zones) do
                 local zone = zones[mapID]
                 if info.name == "Data" and (showBattlegrounds or not BATTLEGROUND_MAPS[mapID]) then
-                    -- A battleground keeps no fog of war: the game's own maps have none there.
+                    -- No fog: the game's maps have none there.
                     zone = { battleground = BATTLEGROUND_MAPS[mapID] }
                     zones[mapID] = zone
                 end
@@ -94,7 +87,8 @@ function addon.PackState(name)
     return packStates[name]
 end
 
--- A download's state: "loaded" with all its packs loaded, "outdated" with one of another format, else nil.
+-- A download's state: "loaded" (all packs), "outdated" (one of another
+-- format), else nil.
 function addon.BundleState(bundleName)
     local state = "loaded"
     for _, info in ipairs(addon.PACKS) do
@@ -106,7 +100,7 @@ function addon.BundleState(bundleName)
     return state
 end
 
--- The download's link to copy, and a Reload for once it is installed (Popup.lua).
+-- The download's link to copy, and a Reload for once installed (Popup.lua).
 function addon.ShowBundleLink(bundleName)
     local bundle = addon.BUNDLES[bundleName]
     local verb = addon.BundleState(bundleName) == "outdated" and "update" or "get"

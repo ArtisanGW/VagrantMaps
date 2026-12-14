@@ -1,14 +1,13 @@
--- Cooking fires on the Vagrant Map (Cooking fires checkbox): the ones the player has stood near, learned as
--- they play (the game says when a cooking fire is in range; where the fires are is only known to the
--- server), and the player's own campfire while it burns. Saved per zone in world yards
--- (VagrantMapsDB.cookingFires[uiMapID]), so a new render of the zone keeps them.
+-- Cooking fires the player stood near (the game says when one is in range; only
+-- the server knows where), and their own campfire while it burns. Saved by zone
+-- in world yards (VagrantMapsDB.cookingFires), surviving zone re-renders.
 local _, addon = ...
 
 -- How often the game is asked whether a cooking fire is in range.
 local CHECK_SECONDS = 1
--- A fire found this close to a saved one is the same fire (the game's range is about 10 yards).
+-- A fire this close to a saved one is the same fire (game range ~10 yards).
 local SAME_FIRE_YARDS = 12
--- The player's own campfire spells (Basic Campfire) and how long their fire burns, in seconds.
+-- The player's campfire spells (Basic Campfire) and their burn time, seconds.
 local CAMPFIRE_SECONDS = { [818] = 600, [1307227] = 900 }
 
 local ownCampfire -- { mapID, x, y, ends }
@@ -31,8 +30,8 @@ local function OwnCampfireBurning()
     return ownCampfire
 end
 
--- Saves the spot the player stands on as a cooking fire, unless one is saved there already or it is
--- their own campfire.
+-- Saves the player's spot as a cooking fire, unless one is saved there or it
+-- is their own campfire.
 local function LearnFire()
     local zone, mapID = addon.CurrentZone()
     if not zone then return end
@@ -60,8 +59,8 @@ local function OnCast(spellID)
     addon.RefreshVagrantMap()
 end
 
--- The zone's cooking fires as pin spots ({ row, column, kind }): kind "cookingFire" for the saved
--- ones, "campfire" for the player's own.
+-- The zone's fires as pin spots ({ row, column, kind }): "cookingFire" saved,
+-- "campfire" the player's own.
 function addon.CookingFireSpots(zone, mapID)
     local spots = {}
     local function Add(x, y, kind)

@@ -1,8 +1,6 @@
--- The zone map size (the Zone map size slider, and a drag handle on the map's
--- bottom right corner): scales the game zone map (Shift+M, Blizzard_BattlefieldMap)
--- as a whole with SetScale, cosmetic and reversible. The frame's own placement
--- and the Vagrant Map layer scale with it. Both the slider and the handle write
--- settings.zoneMapSize, a scale in the Zone map size slider's range.
+-- Zone map size (slider and a corner drag handle): SetScale on the whole game
+-- zone map, cosmetic and reversible; its placement and our layer scale along.
+-- Both write settings.zoneMapSize.
 local _, addon = ...
 
 local GRABBER = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
@@ -20,10 +18,9 @@ function addon.ApplyZoneMapSize()
     BattlefieldMapFrame:SetScale(ClampedSize(addon.Settings().zoneMapSize))
 end
 
--- The handle keeps the map's left edge still and grows or shrinks the map so its
--- right edge follows the cursor: the new width over the start width is the new
--- scale over the start scale. GetCursorPosition and GetLeft * GetEffectiveScale
--- are both in screen pixels, so they compare directly.
+-- The handle keeps the left edge still; the right edge follows the cursor: new
+-- width / start width = new scale / start scale. GetCursorPosition and
+-- GetLeft * GetEffectiveScale are both screen pixels.
 local function BuildHandle()
     local handle = CreateFrame("Button", nil, BattlefieldMapFrame)
     handle:SetSize(HANDLE_SIZE, HANDLE_SIZE)
@@ -49,7 +46,7 @@ local function BuildHandle()
     handle:SetScript("OnMouseUp", function() startWidthPixels = nil end)
 end
 
--- The zone map loads when first opened (or at login when kept open from before).
+-- The zone map loads on first open (or at login when kept open from before).
 EventUtil.ContinueOnAddOnLoaded("Blizzard_BattlefieldMap", function()
     BuildHandle()
     addon.ApplyZoneMapSize()

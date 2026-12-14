@@ -1,48 +1,13 @@
--- A popup that looks like the game's own: its dialog border (DialogBorderTemplate,
--- forever branch Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml:69, the frame
--- of the game's popups), its fonts and buttons. A message, an optional line to copy
--- (a web link: the game can't open one, so it's shown selected for Ctrl+C), and up
--- to three buttons; one can be Reload, a secure /reload button (addon code can't
--- call ReloadUI() on this client), with something to do just before it reloads.
--- With editText in place of copyText the line is one to type in (at most maxLetters letters), and
--- each button's onClick gets what was typed.
---   addon.Popup.Show({ text = "...", copyText = "https://...",
---       buttons = { { text = "Reload", reload = true, beforeReload = function() end },
---                   { text = "Close" } } })
--- A button without onClick closes the popup.
---
--- On the controller UI, while it's open, the controller's bottom face button (A)
--- clicks the first button and the right one (B) the last, through the popup's own
--- override bindings (GAMEPAD_FACE_BOTTOM/RIGHT, Shared/GamepadConstants.lua:7-8,
--- forever branch), cleared when it closes: the game's controller navigation
--- doesn't reach it (kept apart on purpose), and a real button press is what lets
--- the secure Reload work. Each of the two buttons then shows the controller
--- button's icon at its left, as the game marks its own buttons in controller mode
--- (GamepadMode.AddGamepadIconToButton, FrameReformUtility.lua:25): the active
--- controller's atlas from InputIconTextureSetUtility (InputIconTexture.lua:565).
--- Without one, a hint line says which does what instead. It's our own frame, not the game's
--- StaticPopup (shared windows the controller steers: our code in them breaks its
--- navigation). Holding a secure button, it can't be shown or hidden in a fight
--- (the game protects a frame with a secure child, API ScriptRegion:IsProtected):
--- asked for in one, it opens once the fight is over; closed in one, it closes then.
---
--- A and B are let go at once, also in a fight, where addon code can't clear
--- bindings (ClearOverrideBindings is blocked): the popup is a secure handler
--- header (SecureHandlerBaseTemplate), and each plain button's click first runs
--- owner:ClearBindings() in the game's restricted environment
--- (SecureHandlerWrapScript, SecureHandlers.lua:602; HANDLE:ClearBindings,
--- RestrictedFrames.lua:537, forever branch). That only runs for a protected
--- button clicked by the player (mouse or bound key), so the plain buttons are
--- protected too (SecureFrameTemplate). Else A, often Jump, would click Reload
--- until the fight ends. Escape or Popup.Hide() in a fight is addon code: the
--- popup, A and B stay until the fight ends.
+-- Our own game-style popup: a message, an optional line to copy (the game can't
+-- open links) or type, up to three buttons; Reload is a secure /reload button
+-- (ReloadUI is blocked here). Not StaticPopup: our code breaks its gamepad nav.
 local _, addon = ...
 
 local Popup = { WIDTH = 440, BUTTON_WIDTH = 170, BUTTON_HEIGHT = 24, BUTTONS = 3, HINT_HEIGHT = 18 }
 addon.Popup = Popup
 
 local frame                 -- the popup, built on first use
-local waitingForCombatEnd   -- a frame that closes or shows the popup once the fight is over
+local waitingForCombatEnd   -- closes or shows the popup after the fight
 local hideAfterCombat       -- closed in a fight: it hides when the fight ends
 local pendingOptions        -- the options of a popup asked for in a fight
 
@@ -71,7 +36,7 @@ end
 -- Closes the popup, or in a fight once it's over.
 local function hidePopup()
     if not frame then return end
-    frame.editBox:ClearFocus()   -- the keys go back to the game now, also in a fight
+    frame.editBox:ClearFocus()   -- keys back to the game now, in a fight too
     if InCombatLockdown() then
         hideAfterCombat = true
         waitForCombatEnd()
@@ -86,7 +51,7 @@ local function buildPopup()
     frame:SetToplevel(true)
     frame:EnableMouse(true)
     frame:SetWidth(Popup.WIDTH)
-    frame:SetPoint("TOP", UIParent, "TOP", 0, -135)   -- where the game's popups open
+    frame:SetPoint("TOP", UIParent, "TOP", 0, -135)   -- as game popups
     frame.Border = CreateFrame("Frame", nil, frame, "DialogBorderTemplate")
     frame.Border:SetAllPoints()
 
@@ -100,8 +65,9 @@ local function buildPopup()
     frame.editBox:SetAutoFocus(false)
     frame.editBox:SetScript("OnEscapePressed", hidePopup)
 
-    -- Plain buttons (protected, to let A and B go in a fight), and one secure
-    -- Reload (created now, out of combat).
+    -- Protected plain buttons: the wrapped ClearBindings below runs only for a
+    -- protected button the player clicks (ClearOverrideBindings is blocked in a
+    -- fight). Reload is secure, created now, out of combat.
     frame.buttons = {}
     for index = 1, Popup.BUTTONS do
         local button = CreateFrame("Button", "VagrantMapsPopupButton" .. index, frame,
@@ -189,8 +155,9 @@ local function setButtonIcon(button, key)
     return atlas ~= nil
 end
 
--- A clicks the first button, B the last, while the popup is open. Returns the
--- hint line's height (0 when the buttons show their icons).
+-- A clicks the first button, B the last, while the popup is open (override
+-- bindings: controller navigation doesn't reach it). Returns the hint line's
+-- height (0 when the buttons show their icons).
 local function takeControllerButtons(firstButton, lastButton)
     frame.hint:SetText("")
     for _, button in ipairs(frame.buttons) do setButtonIcon(button, nil) end
@@ -213,7 +180,7 @@ end
 
 local function layoutPopup(options)
     frame.text:SetText(options.text or "")
-    -- Centered as the game's popups are; a list ("•" lines) reads better left-aligned.
+    -- Centered like game popups; a list ("•" lines) reads better left-aligned.
     frame.text:SetJustifyH((options.text or ""):find("•", 1, true) and "LEFT" or "CENTER")
     local height = 20 + (frame.text:GetStringHeight() or 40) + 16
     local lineText = options.copyText or options.editText
@@ -239,7 +206,7 @@ local function layoutPopup(options)
         button:SetText(buttonOptions.text)
         shownButtons[#shownButtons + 1] = button
     end
-    -- The buttons in a centered row at the bottom, as the game's popups have them.
+    -- The buttons in a centered row at the bottom, as in game popups.
     local gap = 10
     local rowWidth = #shownButtons * Popup.BUTTON_WIDTH + (#shownButtons - 1) * gap
     for _, button in ipairs(shownButtons) do
@@ -256,7 +223,7 @@ end
 
 function Popup.Show(options)
     if InCombatLockdown() then
-        -- A frame holding a secure button can't be shown in combat: after the fight.
+        -- A frame holding a secure button can't show in combat: after it.
         pendingOptions = options
         waitForCombatEnd()
         return false
