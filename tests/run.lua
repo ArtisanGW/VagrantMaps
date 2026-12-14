@@ -23,7 +23,7 @@ check(addon.ChosenLook(addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock"
 
 -- Show on: the minimap, the zone map and the world map, each its own switch, all on by default.
 local function showPaintedMapOn(minimap, zoneMap, worldMap)
-    VagrantMapsDB.walkMapOnMinimap, VagrantMapsDB.walkMapOnZoneMap, VagrantMapsDB.worldMap = minimap, zoneMap, worldMap
+    VagrantMapsDB.vagrantMapOnMinimap, VagrantMapsDB.vagrantMapOnZoneMap, VagrantMapsDB.worldMap = minimap, zoneMap, worldMap
 end
 local function minimapChildren()
     local children = {}
@@ -39,7 +39,7 @@ local function shownMinimapChildren()
     end
     return shown
 end
-check(VagrantMapsDB.walkMapOnMinimap == true and VagrantMapsDB.walkMapOnZoneMap == true and VagrantMapsDB.worldMap == true
+check(VagrantMapsDB.vagrantMapOnMinimap == true and VagrantMapsDB.vagrantMapOnZoneMap == true and VagrantMapsDB.worldMap == true
     and VagrantMapsDB.walkMap == nil and VagrantMapsDB.zoneMapZoomOut == 3,
     "show on: the minimap, the zone map and the world map by default, zone map 3x")
 check(addon.PaintsAnyMap() == true, "show on: every map on, a map painted")
@@ -49,13 +49,13 @@ for _, switches in ipairs({ { true, false, false }, { false, true, false }, { fa
         or "the world map") .. ", a map painted")
 end
 showPaintedMapOn(false, false, false)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(addon.PaintsAnyMap() == false and shownMinimapChildren() == 0, "show on: every map off, nothing over the minimap")
 
 -- On, in The Barrens: the picture over the minimap, the 9x13 tiles from our folder.
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
 showPaintedMapOn(true, true, true)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local walkOverlay = minimapChildren()[1]
 local walkView
 for _, frame in ipairs(harness.frames) do
@@ -73,16 +73,16 @@ for _, frame in ipairs(harness.frames) do
     end
 end
 local barrensFlat = 0
-for _ in pairs(harness.addon.walkMapZones[1413].flatTiles) do barrensFlat = barrensFlat + 1 end
-check(walkOverlay and walkOverlay.shown and walkView and walkView.shown, "walk map: on The Barrens, shown over the minimap")
+for _ in pairs(harness.addon.vagrantMapZones[1413].flatTiles) do barrensFlat = barrensFlat + 1 end
+check(walkOverlay and walkOverlay.shown and walkView and walkView.shown, "Vagrant Map: on The Barrens, shown over the minimap")
 check(walkTiles + barrensFlat == 117 and walkColors >= barrensFlat,
-    "walk map: 117 tiles (9x13), from the Data pack or drawn as their flat color")
+    "Vagrant Map: 117 tiles (9x13), from the Data pack or drawn as their flat color")
 harness.mapID = 9999  -- a map we have no walk picture for
 walkOverlay.scripts.OnUpdate()
-check(not walkView.shown, "walk map: off our zones, nothing drawn")
+check(not walkView.shown, "Vagrant Map: off our zones, nothing drawn")
 harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
-check(walkView.shown, "walk map: back on The Barrens, drawn again")
+check(walkView.shown, "Vagrant Map: back on The Barrens, drawn again")
 
 -- Between two zones on a flight (Moonglade to Thunder Bluff, TaxiPath 316's own spots): past the Zoram Strand the
 -- player leaves every zone map's rectangle and the game names the continent. The zone whose picture lies under
@@ -99,7 +99,7 @@ local function shownTilesOf(zoneID)
     end
     return count
 end
--- The tiles of a zone drawn as a neighbor, under the current zone's picture (WalkMap.lua PlaceNeighbors).
+-- The tiles of a zone drawn as a neighbor, under the current zone's picture (VagrantMap.lua PlaceNeighbors).
 local function shownNeighborTilesOf(zoneID)
     local count = 0
     for _, frame in ipairs(harness.frames) do
@@ -121,7 +121,7 @@ harness.mapID = 1414  -- Kalimdor: no walk picture
 flyTo(3419, 1919, 1)
 check(walkView.shown and shownTilesOf(1440) > 0 and shownTilesOf(1442) == 0 and shownTilesOf(1420) == 0,
     "zone by place: the continent off the Zoram Strand, Ashenvale drawn (not Tirisfal Glades: the same yards on another world map)")
-local ashenvaleZone = harness.addon.walkMapZones[1440]
+local ashenvaleZone = harness.addon.vagrantMapZones[1440]
 local gapColumn, gapRow = harness.addon.PlayerCell(ashenvaleZone, 1440)
 check(math.abs(gapColumn - ((ashenvaleZone.worldTop - 1919) / ashenvaleZone.cellSize - ashenvaleZone.firstColumn)) < 0.001
     and math.abs(gapRow - ((ashenvaleZone.worldTop - 3419) / ashenvaleZone.cellSize - ashenvaleZone.firstRow)) < 0.001,
@@ -146,7 +146,7 @@ do
         end
         return subLevels
     end
-    local orgrimmarZone = harness.addon.walkMapZones[1454]
+    local orgrimmarZone = harness.addon.vagrantMapZones[1454]
     local drawnOverZone = orgrimmarZone.drawnOverZone
     local gameMapID, gameMapPosition = harness.mapID, harness.mapPosition
     harness.mapID, harness.mapPosition = 1411, { 0.4546, 0.1442 }  -- Durotar, world (1300, -4366)
@@ -175,7 +175,7 @@ check(walkView.shown and shownTilesOf(1413) > 0, "zone by place: back on a zone 
 
 -- Under the game minimap: outdoors on our zone the picture lies below the minimap (strata BACKGROUND), the game
 -- stops drawing its ground and its own arrow shows in place of ours, so its blips show on the picture, indoors and
--- with Rotate minimap on too. Off our zones, with the walk map off and at logout the ground comes back.
+-- with Rotate minimap on too. Off our zones, with the Vagrant Map off and at logout the ground comes back.
 local walkArrow
 for _, frame in ipairs(harness.frames) do
     if frame.parent == walkView then
@@ -210,7 +210,7 @@ local function minimapTileAt(tileRow, tileColumn)
         end
     end
 end
-local barrensZone = harness.addon.walkMapZones[1413]
+local barrensZone = harness.addon.vagrantMapZones[1413]
 local barrensColumn, barrensRow = harness.addon.PlayerCell(barrensZone, 1413)
 local tileRow = math.floor(barrensRow / barrensZone.tileSize) - 1
 local tileColumn = math.floor(barrensColumn / barrensZone.tileSize)
@@ -251,11 +251,11 @@ walkOverlay.scripts.OnUpdate()
 harness.fire("PLAYER_LOGOUT")
 check(harness.groundDrawn == true, "under the game minimap: the ground put back at logout")
 walkOverlay.scripts.OnUpdate()
-VagrantMapsDB.walkMapOnMinimap = false
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnMinimap = false
+harness.addon.RefreshVagrantMap()
 check(harness.groundDrawn == true and not walkOverlay.shown, "under the game minimap: minimap off, the ground back")
-VagrantMapsDB.walkMapOnMinimap = true
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnMinimap = true
+harness.addon.RefreshVagrantMap()
 check(underGameMinimap(), "under the game minimap: minimap on again, under it")
 
 -- The mask follows the minimap's shape (the global GetMinimapShape a minimap reshaper sets): round, square on a
@@ -312,8 +312,8 @@ do
 end
 
 -- A flat tile (open sea, empty backdrop) is not shipped: its color is drawn instead of a file.
-local flatZone = setmetatable({ flatTiles = { ["0_0"] = { 0.2, 0.4, 0.6, 1 } } }, { __index = harness.addon.walkMapZones[1413] })
-harness.addon.walkMapZones[9998] = flatZone
+local flatZone = setmetatable({ flatTiles = { ["0_0"] = { 0.2, 0.4, 0.6, 1 } } }, { __index = harness.addon.vagrantMapZones[1413] })
+harness.addon.vagrantMapZones[9998] = flatZone
 harness.mapID = 9998
 walkOverlay.scripts.OnUpdate()
 local flatColors, flatFiles = 0, 0
@@ -324,8 +324,8 @@ for _, frame in ipairs(harness.frames) do
         if texture.shown and not rawget(texture, "source") and file and file:find("VagrantMaps_Data\\Media\\Zone1413_", 1, true) then flatFiles = flatFiles + 1 end
     end
 end
-check(flatColors == 1 and flatFiles == 116, "walk map: a flat tile is drawn as its color, the other 116 from files")
-harness.addon.walkMapZones[9998] = nil
+check(flatColors == 1 and flatFiles == 116, "Vagrant Map: a flat tile is drawn as its color, the other 116 from files")
+harness.addon.vagrantMapZones[9998] = nil
 harness.mapID = 1413
 walkOverlay.scripts.OnUpdate()
 
@@ -338,7 +338,7 @@ local function shownPins(parent)
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
             if texture.shown and (parent == nil or frame == parent) and file
-                and (file:find("WalkMap\\dungeon.png", 1, true) or file:find("WalkMap\\raid.png", 1, true)) then
+                and (file:find("VagrantMap\\dungeon.png", 1, true) or file:find("VagrantMap\\raid.png", 1, true)) then
                 pins[#pins + 1] = texture
             end
         end
@@ -392,7 +392,7 @@ local function shownFires()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and (file:find("WalkMap\\cooking_fire.png", 1, true) or file:find("WalkMap\\campfire.png", 1, true)) then
+            if texture.shown and file and (file:find("VagrantMap\\cooking_fire.png", 1, true) or file:find("VagrantMap\\campfire.png", 1, true)) then
                 fires[#fires + 1] = texture
             end
         end
@@ -466,7 +466,7 @@ local function shownCaves()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\cave.png", 1, true) then caves[#caves + 1] = texture end
+            if texture.shown and file and file:find("VagrantMap\\cave.png", 1, true) then caves[#caves + 1] = texture end
         end
     end
     return caves
@@ -522,7 +522,7 @@ local function shownCaveExits()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and file and file:find("WalkMap\\cave_exit.png", 1, true) then found[#found + 1] = texture end
+            if texture.shown and file and file:find("VagrantMap\\cave_exit.png", 1, true) then found[#found + 1] = texture end
         end
     end
     return found
@@ -555,7 +555,7 @@ local function shownCavePin()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if texture.shown and texture.isCave and file and file:find("WalkMap\\cave.png", 1, true) then return texture end
+            if texture.shown and texture.isCave and file and file:find("VagrantMap\\cave.png", 1, true) then return texture end
         end
     end
 end
@@ -865,17 +865,17 @@ local shippedClimbTiles = barrensZone.climbTiles
 barrensZone.climbTiles = { ["1_2"] = true, ["3_4"] = true }
 check(VagrantMapsDB.climbPaths == false and #shownClimbTiles() == 0, "climb paths: off by default, none drawn")
 VagrantMapsDB.climbPaths = true
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local climbShown = shownClimbTiles()
 check(#climbShown == 2 and climbShown[1].alpha == 0.45, "climb paths: on, a tile per key at 45% opacity")
 local tileSize = climbShown[1].width
 check(tileSize > 0 and climbShown[1].points[1][4] == 2 * tileSize and climbShown[1].points[1][5] == -tileSize,
     "climb paths: over the picture tile of the same key")
 VagrantMapsDB.climbPathsOpacity = 1
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(shownClimbTiles()[1].alpha == 1, "climb paths: the opacity slider fades them")
 VagrantMapsDB.climbPaths, VagrantMapsDB.climbPathsOpacity = false, 0.45
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(#shownClimbTiles() == 0, "climb paths: off again, none drawn")
 barrensZone.climbTiles = shippedClimbTiles
 
@@ -893,21 +893,21 @@ end
 local dataTileCount = shownPaintedTiles("VagrantMaps_Data")
 barrensZone.treeTilePath = "Interface\\AddOns\\VagrantMaps_Trees\\Media\\Zone1413_"
 barrensZone.treeTiles = { ["1_2"] = true, ["3_4"] = true }
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(VagrantMapsDB.coloredTrees == true and shownPaintedTiles("VagrantMaps_Trees") == 2
     and shownPaintedTiles("VagrantMaps_Data") == dataTileCount - 2, "colored trees: on by default, 2 tiles from the pack")
 VagrantMapsDB.coloredTrees = false
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(shownPaintedTiles("VagrantMaps_Trees") == 0 and shownPaintedTiles("VagrantMaps_Data") == dataTileCount,
     "colored trees: off, every tile from the Data pack")
 VagrantMapsDB.coloredTrees = true
 barrensZone.treeTiles, barrensZone.treeTilePath = nil, nil
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 
 -- Zone map: opens on the player, 3x farther out than the minimap (yards per screen pixel).
 local zoneMap = harness.loadZoneMap(1002)
 local zoneScroll = zoneMap.ScrollContainer
-local barrens = harness.addon.walkMapZones[1413]
+local barrens = harness.addon.vagrantMapZones[1413]
 local function zoneMapZoomOut()
     local zoneYardsPerPixel = (barrens.region.maxY - barrens.region.minY) / (zoneScroll.Child.width * zoneScroll.scale)
     return zoneYardsPerPixel / (466.67 / Minimap.width)
@@ -931,7 +931,7 @@ check(zoneScroll.panTarget[1] == 0.3, "zone map: standing still, a drag stays")
 
 -- The slider: 5x.
 VagrantMapsDB.zoneMapZoomOut = 5
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(math.abs(zoneMapZoomOut() - 5) < 1e-6, "zone map: the slider sets 5x")
 
 check(#shownPins(zoneLayer) == 2, "dungeon pins: on the zone map too")
@@ -946,7 +946,7 @@ harness.indoors = true
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("hill") == 1, "cave insides: zone map, inside, the Hill look")
 VagrantMapsDB.zoneMapCaveLook = "cutaway"
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 zoneLayer.scripts.OnUpdate(zoneLayer, 1)
 check(#shownCaveInsides("cutaway") == 1 and #shownCaveInsides("hill") == 0, "cave insides: zone map, the Cutaway look")
 VagrantMapsDB.zoneMapCaveLook = nil
@@ -958,7 +958,7 @@ check(#shownCaveInsides("cutaway") == 0 and #shownCaveInsides("hill") == 0,
 barrensZone.caveLooksTilePath = shippedCaveLooksPath
 harness.indoors = false
 barrensZone.caveInsides = shippedCaveInsides
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 
 -- The building the player is inside: its floor plan on the zone map.
 barrensZone.buildingInsides = { { index = 3, row = zoneRow - 40, column = zoneColumn - 40, size = 85.33,
@@ -976,7 +976,7 @@ check(#shownBuildingInsides() == 0, "building insides: zone map, the BuildingLoo
 barrensZone.buildingLooksTilePath = shippedBuildingLooksPath
 harness.indoors = false
 barrensZone.buildingInsides = shippedBuildingInsides
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 
 -- Fog of war: on by default. Off: every tile on the zone map, no fog.
 local function zoneMapTiles()
@@ -993,12 +993,12 @@ end
 local function zoneMapFog()
     for _, texture in ipairs(zoneLayer.textures) do
         local file = rawget(texture, "texture")
-        if file and file:find("WalkMap\\Fog\\Zone1413_color.png", 1, true) then return texture end
+        if file and file:find("VagrantMap\\Fog\\Zone1413_color.png", 1, true) then return texture end
     end
 end
 check(VagrantMapsDB.fogOfWar == true, "fog of war: on by default")
 VagrantMapsDB.fogOfWar = false
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local plainTiles, maskedTiles = zoneMapTiles()
 check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
     "fog of war: off, the 117 tiles, no fog")
@@ -1008,7 +1008,7 @@ check( #plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown,
 harness.explored = { [1413] = { { offsetX = 100, offsetY = 50, textureWidth = 300, textureHeight = 200, fileDataIDs = { 11, 12 } },
     { offsetX = 600, offsetY = 300, textureWidth = 100, textureHeight = 100, fileDataIDs = { 13 }, isShownByMouseOver = true } } }
 VagrantMapsDB.fogOfWar = true
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 plainTiles, maskedTiles = zoneMapTiles()
 local fog = zoneMapFog()
 local explorableMask = fog and rawget(fog, "masks") and fog.masks[1]
@@ -1019,23 +1019,23 @@ check(fog.shown and explorableMask and explorableMask.texture:find("Fog\\Zone141
 -- don't. A battleground shows no fog: the game's maps have none there (The Barrens marked as one).
 do
     -- Later tests hold the loaded zone tables: put them back after.
-    local zonesBefore, instancesBefore = addon.walkMapZones, addon.dungeonInstances
+    local zonesBefore, instancesBefore = addon.vagrantMapZones, addon.dungeonInstances
     local dataZones = VagrantMapsPacks.Data.zones
     dataZones[1460] = dataZones[1413]
     addon.LoadPacks()
-    check(VagrantMapsDB.battlegrounds == true and addon.walkMapZones[1460] and addon.walkMapZones[1460].battleground
-        and not addon.walkMapZones[1413].battleground, "battlegrounds: on by default, Warsong Gulch loaded as one")
+    check(VagrantMapsDB.battlegrounds == true and addon.vagrantMapZones[1460] and addon.vagrantMapZones[1460].battleground
+        and not addon.vagrantMapZones[1413].battleground, "battlegrounds: on by default, Warsong Gulch loaded as one")
     VagrantMapsDB.battlegrounds = false
     addon.LoadPacks()
-    check(addon.walkMapZones[1460] == nil and addon.walkMapZones[1413], "battlegrounds: off, Warsong Gulch not loaded")
+    check(addon.vagrantMapZones[1460] == nil and addon.vagrantMapZones[1413], "battlegrounds: off, Warsong Gulch not loaded")
     VagrantMapsDB.battlegrounds = true
     dataZones[1460] = nil
-    addon.walkMapZones, addon.dungeonInstances = zonesBefore, instancesBefore
+    addon.vagrantMapZones, addon.dungeonInstances = zonesBefore, instancesBefore
     zonesBefore[1413].battleground = true
-    harness.addon.RefreshWalkMap()
+    harness.addon.RefreshVagrantMap()
     check(not zoneMapFog().shown, "battlegrounds: no fog of war on their maps")
     zonesBefore[1413].battleground = nil
-    harness.addon.RefreshWalkMap()
+    harness.addon.RefreshVagrantMap()
 end
 local masks, touching = {}, true
 for _, tile in ipairs(maskedTiles) do
@@ -1101,11 +1101,11 @@ barrensZone.climbTiles = {}
 for tileRow = 0, barrensZone.tileRows - 1 do
     for tileColumn = 0, barrensZone.tileColumns - 1 do barrensZone.climbTiles[tileRow .. "_" .. tileColumn] = true end
 end
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local plainClimb, maskedClimb = zoneMapClimbTiles()
 check(#plainClimb == 0 and #maskedClimb == 0, "climb paths: zone map, off, none drawn")
 VagrantMapsDB.climbPaths = true
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 plainClimb, maskedClimb = zoneMapClimbTiles()
 local fogLayer = rawget(zoneMapFog(), "layer")
 check(#plainClimb == 117 and #maskedClimb == #maskedTiles and plainClimb[1].alpha == 0.45
@@ -1113,7 +1113,7 @@ check(#plainClimb == 117 and #maskedClimb == #maskedTiles and plainClimb[1].alph
     "climb paths: zone map, on, under the fog with the picture, copies over each discovered copy")
 VagrantMapsDB.climbPaths = false
 barrensZone.climbTiles = shippedZoneClimbTiles
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 
 -- A new area discovered while the map is open: drawn at once.
 zoneMap.dataProvider:OnShow()
@@ -1147,35 +1147,35 @@ harness.explored, harness.mapInfo = nil, nil
 local fogDetail = zoneMap.dataProvider.fogDetail
 fogDetail.texCoord = nil
 zoneMap.canvas.width, zoneMap.canvas.height = 0, 0
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(rawget(fogDetail, "texCoord") == nil, "fog of war: a canvas with no size yet, nothing placed")
 zoneMap.canvas.width, zoneMap.canvas.height = 1002, 668
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local coordinates = rawget(fogDetail, "texCoord")
 check(coordinates and coordinates[2] == coordinates[2] and math.abs(coordinates[2] - 1002 / 590) < 1e-6,
     "fog of war: sized, the fog's washes placed")
 VagrantMapsDB.fogOfWar = false
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 plainTiles, maskedTiles = zoneMapTiles()
 check(#plainTiles == 117 and #maskedTiles == 0 and not zoneMapFog().shown, "fog of war: off again, the whole picture")
 VagrantMapsDB.fogOfWar = true
 barrensZone.dungeons = shippedDungeons
 
 -- Show on: each switch turns only its own map. The minimap off leaves the zone map.
-VagrantMapsDB.walkMapOnMinimap = false
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnMinimap = false
+harness.addon.RefreshVagrantMap()
 check(not walkOverlay.shown and zoneLayer.shown and harness.groundDrawn == true,
     "show on: minimap off, the game minimap shows, the zone map stays")
-VagrantMapsDB.walkMapOnMinimap = true
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnMinimap = true
+harness.addon.RefreshVagrantMap()
 check(walkOverlay.shown, "show on: minimap back on, drawn again")
 -- The zone map off leaves the minimap; the zone map gets the game's own wheel steps back.
-VagrantMapsDB.walkMapOnZoneMap = false
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnZoneMap = false
+harness.addon.RefreshVagrantMap()
 check(walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
     "show on: zone map off, the game zone map and its own zoom, the minimap stays")
-VagrantMapsDB.walkMapOnZoneMap = true
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapOnZoneMap = true
+harness.addon.RefreshVagrantMap()
 check(zoneLayer.shown and #zoneScroll.zoomLevels > 2, "show on: zone map back on, drawn again with the extra wheel steps")
 -- The world map (M) on The Barrens: the whole picture, no following; off, only it goes back to the game's.
 do
@@ -1188,11 +1188,11 @@ do
     check(worldLayer and worldLayer.shown and not worldLayer.scripts.OnUpdate and #worldScroll.zoomLevels == 2,
         "show on: the world map painted, the game's own wheel steps (ours would taint it)")
     VagrantMapsDB.worldMap = false
-    harness.addon.RefreshWalkMap()
+    harness.addon.RefreshVagrantMap()
     check(not worldLayer.shown and #worldScroll.zoomLevels == 2 and walkOverlay.shown and zoneLayer.shown,
         "show on: world map off, the game world map, the minimap and the zone map stay")
     VagrantMapsDB.worldMap = true
-    harness.addon.RefreshWalkMap()
+    harness.addon.RefreshVagrantMap()
     check(worldLayer.shown, "show on: world map back on, drawn again")
     worldMap:Hide()
 end
@@ -1204,27 +1204,27 @@ local function grainTextures()
     for _, frame in ipairs(harness.frames) do
         for _, texture in ipairs(frame.textures) do
             local file = rawget(texture, "texture")
-            if file and file:find("WalkMap\\grain_shade.png", 1, true) then found[#found + 1] = texture end
+            if file and file:find("VagrantMap\\grain_shade.png", 1, true) then found[#found + 1] = texture end
         end
     end
     return found
 end
-check(VagrantMapsDB.walkMapGrain == 45 and #grainTextures() > 0 and grainTextures()[1].alpha == 0.45,
+check(VagrantMapsDB.vagrantMapGrain == 45 and #grainTextures() > 0 and grainTextures()[1].alpha == 0.45,
     "map grain: 45% by default, the grain at alpha 0.45")
-VagrantMapsDB.walkMapGrain = 0
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapGrain = 0
+harness.addon.RefreshVagrantMap()
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 local grainHidden = true
 for _, grain in ipairs(grainTextures()) do grainHidden = grainHidden and not grain.shown end
 check(grainHidden, "map grain: 0%, no grain")
-VagrantMapsDB.walkMapGrain = 100
-harness.addon.RefreshWalkMap()
+VagrantMapsDB.vagrantMapGrain = 100
+harness.addon.RefreshVagrantMap()
 walkOverlay.scripts.OnUpdate(walkOverlay, 0.1)
 check(grainTextures()[1].shown and grainTextures()[1].alpha == 1, "map grain: 100%, full strength")
-VagrantMapsDB.walkMapGrain = 45
+VagrantMapsDB.vagrantMapGrain = 45
 
 showPaintedMapOn(false, false, false)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(not walkOverlay.shown and not zoneLayer.shown and #zoneScroll.zoomLevels == 2,
     "show on: every map off, hidden on both maps, the game's own zoom")
 
@@ -1423,7 +1423,7 @@ wireframeMapFrame.scripts.OnUpdate()
 local wireframePins = {}
 for _, texture in ipairs(wireframeMapFrame.canvas.textures) do
     local file = rawget(texture, "texture")
-    if texture.shown and file and (file:find("WalkMap\\cave.png", 1, true) or file:find("WalkMap\\dungeon.png", 1, true)) then
+    if texture.shown and file and (file:find("VagrantMap\\cave.png", 1, true) or file:find("VagrantMap\\dungeon.png", 1, true)) then
         wireframePins[#wireframePins + 1] = texture
     end
 end
@@ -1463,7 +1463,7 @@ barrens.outlineTileSize, barrens.outlineTileRows, barrens.outlineTileColumns, ba
 
 -- Data packs (format 2): each pack's pictures path in a field of its own, the looks packs' too.
 do
-    local barrensZone = addon.walkMapZones[1413]
+    local barrensZone = addon.vagrantMapZones[1413]
     local packsLoaded = addon.DATA_FORMAT == 2
     for _, packName in ipairs(harness.PACKS) do packsLoaded = packsLoaded and addon.HasPack(packName) end
     check(packsLoaded, "packs: format 2, every pack of VagrantMapsData loaded")
@@ -1633,7 +1633,7 @@ do
     outdatedPacks.CaveLooks = setmetatable({ formatVersion = addon.DATA_FORMAT - 1 }, { __index = installedPacks.CaveLooks })
     outdatedPacks.Climb = setmetatable({ formatVersion = addon.DATA_FORMAT - 1 }, { __index = installedPacks.Climb })
     registerSettingsAgain(outdatedPacks)
-    local partialZone = addon.walkMapZones[1413]
+    local partialZone = addon.vagrantMapZones[1413]
     local dataRow = harness.settingsPages["Vagrant Maps"]:GetInitializers()[1]
     check(partialZone.region and not partialZone.caveLooksTilePath and not partialZone.climbTiles
         and addon.PackState("CaveLooks") == "outdated" and addon.BundleState("Data") == "outdated",
@@ -1655,12 +1655,12 @@ do
     for name, pack in pairs(installedPacks) do oldPacks[name] = setmetatable({ formatVersion = 1 }, { __index = pack }) end
     VagrantMapsPacks = oldPacks
     addon.LoadPacks()
-    check(addon.PackState("Data") == "outdated" and next(addon.walkMapZones) == nil, "packs: format 1 packs are outdated")
+    check(addon.PackState("Data") == "outdated" and next(addon.vagrantMapZones) == nil, "packs: format 1 packs are outdated")
 
     -- No Data pack: no zones at all (the other packs only add to its zones).
     VagrantMapsPacks = { Caves = installedPacks.Caves }
     addon.LoadPacks()
-    check(next(addon.walkMapZones) == nil, "packs: without the Data pack, no zones")
+    check(next(addon.vagrantMapZones) == nil, "packs: without the Data pack, no zones")
 
     -- At login, no zone to paint: one chat line naming the Data download and where its link is.
     local function loginLines()
@@ -1689,7 +1689,7 @@ end
 -- The zone map between two zones on a flight (probe, 2026-12-09): the game keeps the zone left behind while it
 -- names the continent, then sets the continent when the zone name changes there. Ours shows the zone by place.
 showPaintedMapOn(true, true, true)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 local function zoneMapLayer()
     for _, frame in ipairs(harness.frames) do
         if frame.parent == zoneMap.canvas and frame.scripts.OnUpdate then return frame end
@@ -1699,7 +1699,7 @@ harness.mapID, harness.mapPosition = 1440, { 0.9, 0.5 }
 zoneMap:SetMapID(1440)
 harness.mapID, harness.worldPosition = 1414, { 3419, 1919, 0, 1 }
 zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
-local ashenvaleRegion = harness.addon.walkMapZones[1440].region
+local ashenvaleRegion = harness.addon.vagrantMapZones[1440].region
 check(zoneMap:GetMapID() == 1440 and zoneMapLayer().shown
     and math.abs(zoneMap.ScrollContainer.panTarget[2] - (ashenvaleRegion.maxX - 3419) / (ashenvaleRegion.maxX - ashenvaleRegion.minX)) < 1e-9,
     "zone map by place: off the Zoram Strand, Ashenvale stays and follows the player's world position")
@@ -1712,11 +1712,11 @@ harness.worldPosition = { 3344, 2170, 0, 1 }
 zoneMap:SetMapID(1414)
 check(zoneMap:GetMapID() == 1414 and not zoneMapLayer().shown, "zone map by place: no picture under the player, the game's map stays")
 harness.worldPosition = { 3137, 2404, 0, 1 }
-VagrantMapsDB.walkMapOnZoneMap = false
+VagrantMapsDB.vagrantMapOnZoneMap = false
 zoneMap:SetMapID(1440)
 zoneMap:SetMapID(1414)
 check(zoneMap:GetMapID() == 1414, "zone map by place: zone map off, the game's map stays")
-VagrantMapsDB.walkMapOnZoneMap = true
+VagrantMapsDB.vagrantMapOnZoneMap = true
 harness.mapID, harness.mapPosition, harness.worldPosition = 1413, { 0.5, 0.5 }, nil
 zoneMap:SetMapID(1413)
 zoneMapLayer().scripts.OnUpdate(zoneMapLayer(), 1)
@@ -1738,13 +1738,13 @@ local function preloadedFiles(pattern)
     return count
 end
 local function tilesWithFile(zoneID)
-    local zone, flat = harness.addon.walkMapZones[zoneID], 0
+    local zone, flat = harness.addon.vagrantMapZones[zoneID], 0
     for _ in pairs(zone.flatTiles or {}) do flat = flat + 1 end
     return zone.tileRows * zone.tileColumns - flat
 end
 showPaintedMapOn(true, true, true)
 VagrantMapsDB.fogOfWar, VagrantMapsDB.coloredTrees = false, false
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 harness.mapID, harness.mapPosition, harness.worldPosition = 1442, { 0.3, 0.1 }, { 2728, 1917, 0, 1 }
 preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
 check(preloadFrame().shown and preloadedFiles("Media\\Zone1442_") >= tilesWithFile(1442)
@@ -1752,7 +1752,7 @@ check(preloadFrame().shown and preloadedFiles("Media\\Zone1442_") >= tilesWithFi
     "preload: at Stonetalon Peak, the tiles of Stonetalon Mountains and Ashenvale (its picture holds the player), not The Barrens")
 check(preloadedFiles("_explorable.png") == 0, "preload: Fog of war off, no fog files")
 VagrantMapsDB.fogOfWar = true
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 preloadFrame().scripts.OnUpdate(preloadFrame(), 1)
 check(preloadedFiles("Zone1440_explorable.png") == 1 and preloadedFiles("Zone1442_color.png") == 1, "preload: Fog of war on, each zone fog files too")
 harness.worldPosition = { 2000, 2800, 0, 1 }
@@ -1763,15 +1763,15 @@ check(preloadedFiles("VagrantMaps_Data\\Media\\Zone1440_") == 0 and preloadedFil
     "preload: west in Stonetalon Mountains, Ashenvale let go")
 harness.worldPosition = nil
 showPaintedMapOn(false, false, true)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(preloadFrame().shown, "preload: only the world map on, still preloaded")
 showPaintedMapOn(false, false, false)
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 check(not preloadFrame().shown, "preload: every map off, nothing preloaded any more")
 showPaintedMapOn(true, true, true)
 VagrantMapsDB.fogOfWar = false
 harness.mapID, harness.mapPosition = 1413, { 0.5, 0.5 }
-harness.addon.RefreshWalkMap()
+harness.addon.RefreshVagrantMap()
 
 -- A passage (Orgrimmar's gate tunnel) shows its view over the floor though the game says outdoors; a cave does not.
 harness.indoors = false
@@ -1864,7 +1864,7 @@ do
     check(settings.settingsVersion == 2 and settings.caveInsideLook == "lantern" and settings.buildingInsideLook == "timber"
         and settings.dungeonInsideLook == "lamplit" and settings.zoneMapCaveLook == "cutaway" and settings.fogOfWar == false,
         "migration: the looks by name, Whole map on is Fog of war off")
-    check(settings.dungeonPins == false and settings.walkMapGrain == 70 and settings.maps == nil
+    check(settings.dungeonPins == false and settings.vagrantMapGrain == 70 and settings.maps == nil
         and settings.sharedSettings == nil and settings.caveViewLook == nil and settings.buildingViewLook == nil
         and settings.dungeonLook == nil and settings.caveLook == nil and settings.wholeMap == nil,
         "migration: Shared off, the minimap's own pins for every map, the old keys gone")
@@ -1875,7 +1875,7 @@ do
         "migration: the old Parchment defaults leave the new defaults in use, Shared on keeps the shared pins")
     -- Out of range (a hand-edited or broken file): a look step past the list, an icon style past PIN_ICONS.
     settings = migrated({ caveViewLook = 6, dungeonLook = 9, maps = { minimap = { iconStyle = #harness.addon.PIN_ICONS + 1 } } })
-    local drawn = pcall(harness.addon.RefreshWalkMap)
+    local drawn = pcall(harness.addon.RefreshVagrantMap)
     check(drawn and settings.caveInsideLook == nil and settings.dungeonInsideLook == nil and settings.iconStyle == 1
         and harness.addon.ChosenLook(harness.addon.CAVE_VIEW_LOOKS, "caveInsideLook").file == "rock",
         "migration: an old look step or icon style out of range, the defaults, no error")
@@ -1885,27 +1885,33 @@ do
         "migration: once only, version 2 settings stay as they are")
     -- Redraw textures (walkMap) off: every map off, the world map too (in 1.x it needed both).
     settings = migrated({ walkMap = false, walkMapOnMinimap = true, worldMap = false })
-    check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
+    check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false
         and settings.worldMap == false and harness.addon.PaintsAnyMap() == false,
         "migration: Redraw textures off, the minimap, zone map and world map off")
     settings = migrated({ walkMap = false, walkMapOnMinimap = false, worldMap = true })
-    check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
+    check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false
         and settings.worldMap == false, "migration: Redraw textures off, World map on, the world map off")
     settings = migrated({ walkMap = true, walkMapOnMinimap = true, worldMap = false })
-    check(settings.walkMap == nil and settings.walkMapOnMinimap == true and settings.walkMapOnZoneMap == true
+    check(settings.walkMap == nil and settings.vagrantMapOnMinimap == true and settings.vagrantMapOnZoneMap == true
         and settings.worldMap == false, "migration: Redraw textures on, the minimap and zone map on, World map off stays off")
     settings = migrated({ walkMap = true, walkMapOnMinimap = false })
-    check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == true
+    check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == true
         and settings.worldMap == true, "migration: Redraw textures on, On the minimap off, only the zone map")
     -- A table already at version 2 that still has walkMap (moved by an earlier 2.0.0 build): moved all the same.
     settings = migrated({ settingsVersion = 2, walkMap = false, walkMapOnMinimap = true, worldMap = false, fogOfWar = false })
-    check(settings.walkMap == nil and settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == false
+    check(settings.walkMap == nil and settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false
         and settings.worldMap == false and settings.fogOfWar == false and settings.settingsVersion == 2,
         "migration: version 2 with Redraw textures, moved too, the rest kept")
-    settings.walkMapOnZoneMap = true
+    settings.vagrantMapOnZoneMap = true
     settings = migrated(settings)
-    check(settings.walkMapOnMinimap == false and settings.walkMapOnZoneMap == true and settings.worldMap == false,
+    check(settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == true and settings.worldMap == false,
         "migration: once only, the Show on switches stay as set")
+    -- Earlier releases saved the Vagrant Map keys as walkMap*: moved to the new keys, a new key already set kept.
+    settings = migrated({ settingsVersion = 2, walkMapOnMinimap = false, walkMapOnZoneMap = false, walkMapGrain = 70,
+        vagrantMapGrain = 20 })
+    check(settings.vagrantMapOnMinimap == false and settings.vagrantMapOnZoneMap == false and settings.vagrantMapGrain == 20
+        and settings.walkMapOnMinimap == nil and settings.walkMapOnZoneMap == nil and settings.walkMapGrain == nil,
+        "migration: the walkMap keys moved to the Vagrant Map keys, the old keys gone, a set new key kept")
     VagrantMapsDB = savedSettings
 end
 
@@ -1973,7 +1979,7 @@ do
     stepMinimap(1)
     check(shownFiles("VagrantMaps_CityLooks\\Media\\Zone1458_cityruins_plan_") > 0, "cities: Parchment plan picked, from City Looks")
     VagrantMapsDB.cityNames = false
-    harness.addon.RefreshWalkMap()
+    harness.addon.RefreshVagrantMap()
     check(next(shownNames()) == nil, "cities: City names off, no names")
     VagrantMapsDB.cityNames, VagrantMapsDB.cityLook, harness.subZone = true, nil, nil
     harness.mapID, harness.mapPosition, harness.worldPosition = 1455, { 0.5, 0.5 }, { -4900, -960, 0, 0 }

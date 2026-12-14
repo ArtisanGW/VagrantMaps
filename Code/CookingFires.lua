@@ -1,4 +1,4 @@
--- Cooking fires on the walk map (Cooking fires checkbox): the ones the player has stood near, learned as
+-- Cooking fires on the Vagrant Map (Cooking fires checkbox): the ones the player has stood near, learned as
 -- they play (the game says when a cooking fire is in range; where the fires are is only known to the
 -- server), and the player's own campfire while it burns. Saved per zone in world yards
 -- (VagrantMapsDB.cookingFires[uiMapID]), so a new render of the zone keeps them.
@@ -26,7 +26,7 @@ end
 local function OwnCampfireBurning()
     if ownCampfire and GetTime() >= ownCampfire.ends then
         ownCampfire = nil
-        addon.RefreshWalkMap()
+        addon.RefreshVagrantMap()
     end
     return ownCampfire
 end
@@ -47,7 +47,7 @@ local function LearnFire()
         if Distance(x, y, fire.x, fire.y) < SAME_FIRE_YARDS then return end
     end
     table.insert(saved[mapID], { x = x, y = y })
-    addon.RefreshWalkMap()
+    addon.RefreshVagrantMap()
 end
 
 local function OnCast(spellID)
@@ -57,7 +57,7 @@ local function OnCast(spellID)
     local x, y = addon.PlayerWorld(zone, mapID)
     if not x then return end
     ownCampfire = { mapID = mapID, x = x, y = y, ends = GetTime() + CAMPFIRE_SECONDS[spellID] }
-    addon.RefreshWalkMap()
+    addon.RefreshVagrantMap()
 end
 
 -- The zone's cooking fires as pin spots ({ row, column, kind }): kind "cookingFire" for the saved

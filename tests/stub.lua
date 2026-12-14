@@ -249,7 +249,7 @@ end
 
 SlashCmdList = {}
 
--- The walk map: the minimap, the player's map position, and the zone map (Shift+M).
+-- The Vagrant Map: the minimap, the player's map position, and the zone map (Shift+M).
 Clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 Lerp = function(startValue, endValue, amount) return startValue + (endValue - startValue) * amount end
 -- harness.indoors: the player is indoors (a cave, a building).

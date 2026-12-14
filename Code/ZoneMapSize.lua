@@ -1,7 +1,7 @@
 -- The zone map size (the Zone map size slider, and a drag handle on the map's
 -- bottom right corner): scales the game zone map (Shift+M, Blizzard_BattlefieldMap)
 -- as a whole with SetScale, cosmetic and reversible. The frame's own placement
--- and the walk map layer scale with it. Both the slider and the handle write
+-- and the Vagrant Map layer scale with it. Both the slider and the handle write
 -- settings.zoneMapSize, a scale in the Zone map size slider's range.
 local _, addon = ...
 

@@ -85,6 +85,8 @@ name, Whole map as Fog of war (its opposite), and each map's own pins, icons and
 ones with Shared settings on). The old default building and dungeon look (Parchment) moves to the new defaults.
 Redraw map (`walkMap`) off turns Show on minimap, Show on zone map and Show on world map off; on, the zone map shows,
 the minimap follows On the minimap and the world map follows World map.
+Settings saved under `walkMapOnMinimap`, `walkMapOnZoneMap` and `walkMapGrain` move to their `vagrantMap` keys
+on the next login.
 
 ## Where the pictures come from
 

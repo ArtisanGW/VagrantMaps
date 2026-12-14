@@ -17,7 +17,7 @@ Code/Popup.lua
 Code/TrackingHold.lua
 Code/FlightFloor.lua
 Code/DungeonPosition.lua
-Code/WalkMap.lua
+Code/VagrantMap.lua
 Code/OpenMapLayer.lua
 Code/CookingFires.lua
 Code/WireframeMap.lua

@@ -1,4 +1,4 @@
--- The walk map (Show on minimap, zone map, world map checkboxes): a hand-drawn map of the
+-- The Vagrant Map (Show on minimap, zone map, world map checkboxes): a hand-drawn map of the
 -- walkable ground over the game minimap, a picture made offline from the
 -- terrain (DevTools terrain_map, shipped in the data packs: Packs.lua),
 -- centered on the player at the minimap's zoom, with a round mask (square on a square minimap: the
@@ -60,14 +60,14 @@ local BACKGROUND = { red = 0.16, green = 0.20, blue = 0.19 }
 -- blend, so it darkens the map under it. Not "MOD": MOD ignores alpha, so the round minimap mask
 -- could not cut it and the grain showed square. GRAIN_TILE_PIXELS is how many canvas pixels one
 -- grain tile spans (map-fixed).
-local GRAIN_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\grain_shade.png"
+local GRAIN_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\grain_shade.png"
 local GRAIN_TILE_PIXELS = 170
 -- The painted fog over the undiscovered parts of the zone map (Art/Tools/fog/export_fog.py), bottom to
 -- top: the zone's ground colour, blurred to one wash (FOG_FOLDER Zone<id>_color.png, stretched over the
 -- map); a watercolour wash (wash.png, stretched over the map's width); smaller washes (detail.png,
 -- seamless, FOG_DETAIL_PIXELS canvas pixels a tile, map-fixed). All three are masked by
 -- Zone<id>_explorable.png: where any zone map can be discovered (no fog on the open sea).
-local FOG_FOLDER = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\Fog\\"
+local FOG_FOLDER = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\Fog\\"
 local FOG_DETAIL_PIXELS = 590
 -- Zone<id>_explorable.png's side: stretched over the map, its edge fades over about a texel.
 local FOG_MASK_TEXELS = 512
@@ -76,19 +76,19 @@ local FOG_MASK_TEXELS = 512
 -- FIRE_PIN_YARDS: the fire pictures' width in yards, twice the mark's height. The campfire and cooking
 -- fire pins are drawn by hand (Art/Renders/2026-12-06-fire-pins), not by export_vagrantmaps.py.
 local PIN_TEXTURES = {
-    dungeon = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\dungeon.png",
-    raid = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\raid.png",
-    fire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\campfire.png",
-    cookingFire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cooking_fire.png",
-    campfire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\campfire.png",
-    cave = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cave.png",
-    caveExit = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\cave_exit.png",
+    dungeon = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\dungeon.png",
+    raid = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\raid.png",
+    fire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\campfire.png",
+    cookingFire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\cooking_fire.png",
+    campfire = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\campfire.png",
+    cave = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\cave.png",
+    caveExit = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\cave_exit.png",
 }
 local PIN_CELLS = { dungeon = 92, raid = 120 }
 local FIRE_PIN_YARDS = 32
 -- The cave pin's width in yards at 100% (painted_caves.CAVE_SIZE 42 px at 5 px a 4.17-yard cell).
 local CAVE_PIN_YARDS = 35
--- The walk map's cave, dungeon and raid pins (Icons slider): Game, pictures from the game's icon atlas
+-- The Vagrant Map's cave, dungeon and raid pins (Icons slider): Game, pictures from the game's icon atlas
 -- (caves: an arrow up into the hill at an entrance, down at the way out, upright; dungeons: the lit stone
 -- arch; raids: the player's faction crest on crossed swords, a neutral player the shield on crossed
 -- spears), or Painted, ours, the caves turned the way each opens. The game's own maps are left alone.
@@ -241,12 +241,12 @@ local CAN_HIDE_GROUND = C_Minimap ~= nil and C_Minimap.SetDrawGroundTextures ~= 
     and C_Minimap.GetDrawGroundTextures ~= nil
 
 local function Zones()
-    return addon.walkMapZones or {}
+    return addon.vagrantMapZones or {}
 end
 
 -- Tile the grain texture over a map canvas at the Map grain slider strength; hidden at 0%.
 local function ApplyGrain(grain, mapCanvas)
-    local strength = addon.Settings().walkMapGrain
+    local strength = addon.Settings().vagrantMapGrain
     grain:SetShown(strength > 0)
     if strength == 0 then return end
     if not grain:GetTexture() then grain:SetTexture(GRAIN_TEXTURE, "REPEAT", "REPEAT") end
@@ -715,7 +715,7 @@ local function PreloadZonesAtPlayer()
     for unused = index + 1, #preloadTextures do preloadTextures[unused]:SetTexture(nil) end
 end
 
--- With the walk map on, once every PRELOAD_SECONDS.
+-- With the Vagrant Map on, once every PRELOAD_SECONDS.
 local function ShowPreload()
     if not preloadFrame then
         preloadFrame = CreateFrame("Frame", nil, UIParent)
@@ -1088,7 +1088,7 @@ local function Build()
 end
 
 local function ShowOnMinimap()
-    if not addon.Settings().walkMapOnMinimap then
+    if not addon.Settings().vagrantMapOnMinimap then
         if overlay then
             SetUnderGameMinimap(false)
             overlay:Hide()
@@ -1377,7 +1377,7 @@ function zoneMapMixin:RefreshAllData()
     -- so the first refresh, from this file's main chunk, has no such function yet.)
     local stitched = addon.OpenMapStitched and addon.OpenMapStitched()
     local shownOnThisMap = (self.isWorldMap and settings.worldMap and not stitched)
-        or (not self.isWorldMap and settings.walkMapOnZoneMap)
+        or (not self.isWorldMap and settings.vagrantMapOnZoneMap)
     if not (shownOnThisMap and zone and mapWidth > 0) then
         self.layer:Hide()
         return
@@ -1494,7 +1494,9 @@ function zoneMapMixin:ApplyDefaultZoom()
     local map = self:GetMap()
     local mapID = map:GetMapID()
     local zone = Zones()[mapID]
-    if self.isWorldMap or self.dungeon or not (settings.walkMapOnZoneMap and zone and map:IsVisible()) then return end
+    if self.isWorldMap or self.dungeon or not (settings.vagrantMapOnZoneMap and zone and map:IsVisible()) then
+        return
+    end
     local playerX, playerY = PlayerOnZoneMap(zone, mapID)
     if not playerX then return end
     local scroll = map.ScrollContainer
@@ -1546,7 +1548,7 @@ end
 -- on the way from the Veiled Sea to Stonetalon Peak), and keeps the zone left behind until then.
 function zoneMapMixin:ShowZoneByPlace()
     local map = self:GetMap()
-    if self.isWorldMap or not addon.Settings().walkMapOnZoneMap or GameZone() then return end
+    if self.isWorldMap or not addon.Settings().vagrantMapOnZoneMap or GameZone() then return end
     local _, zoneID = ZoneByPlace()
     if zoneID and map:GetMapID() ~= zoneID then map:SetMapID(zoneID) end
 end
@@ -1619,7 +1621,7 @@ worldMapProvider.isWorldMap = true
 -- moves the controller focus; that taints it, and closing it then blocks SetPreferredGamepadInteractTarget
 -- (taint log, 2026-12-12). The world map keeps the game's zoom steps.
 local function AddZoomLevels(scroll)
-    if not (Zones()[scroll.mapID] and addon.Settings().walkMapOnZoneMap) then return end
+    if not (Zones()[scroll.mapID] and addon.Settings().vagrantMapOnZoneMap) then return end
     local levels = scroll.zoomLevels
     local layerIndex, maxScale = levels[#levels].layerIndex, levels[1].scale * ZONE_MAP_MAX_ZOOM
     while levels[#levels].scale < maxScale do
@@ -1654,7 +1656,7 @@ end)
 -- The Show on, Battlegrounds, Fog of war, Dungeons and raids, Cooking fires, Map campfires, Cave size, Zone map cave
 -- look and Climb paths settings and the Zone map zoom out slider, and at login (the zone map may be open from before
 -- the player's position was known).
-function addon.RefreshWalkMap()
+function addon.RefreshVagrantMap()
     if not addon.PaintsAnyMap() then addon.ReleaseFlightFloor() end
     ShowPreload()
     ShowOnMinimap()

@@ -20,7 +20,7 @@ local FADE_START_ZOOM, FADE_END_ZOOM = 6, 10
 
 -- One ramp file per edge, alpha 0 at the picture's edge to 1 inside: the game ignores a mask's texture
 -- coordinates (no turning or repeating it by SetTexCoord), so each edge needs its own file.
-local RAMP_PATH = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\ramp_"
+local RAMP_PATH = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\VagrantMap\\ramp_"
 -- The draw layers the zones' pictures take, lowest first, 16 sublevels each: the game draws textures of one layer and
 -- sublevel in no set order, so each zone in view gets its own two (picture, then climb paths), the larger zone lower.
 local DRAW_LAYERS = { "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY" }
@@ -35,7 +35,7 @@ local function OpenMap()
     if api and api.major == 1 and api.version >= MIN_API_VERSION then return api end
 end
 
--- Whether OpenMap's stitched map is the world map now (WalkMap.lua's own world map stands aside then).
+-- Whether OpenMap's stitched map is the world map now (VagrantMap.lua's own world map stands aside then).
 function addon.OpenMapStitched()
     local api = OpenMap()
     return api ~= nil and api.IsStitched() == true
@@ -175,7 +175,7 @@ end
 -- The zones, the largest picture first: a smaller one (a city) is drawn over the one it lies in.
 local function ZonesBySize()
     local list = {}
-    for mapID, zone in pairs(addon.walkMapZones or {}) do list[#list + 1] = { mapID = mapID, zone = zone } end
+    for mapID, zone in pairs(addon.vagrantMapZones or {}) do list[#list + 1] = { mapID = mapID, zone = zone } end
     table.sort(list, function(a, b)
         local sizeA, sizeB = a.zone.width * a.zone.height, b.zone.width * b.zone.height
         if sizeA ~= sizeB then return sizeA > sizeB end
@@ -287,12 +287,12 @@ function addon.RefreshOpenMapLayer()
     layer:Show()
 end
 
--- OpenMap's view moved or its map switched; Show on world map or the zone data changed (RefreshWalkMap).
+-- OpenMap's view moved or its map switched; Show on world map or the zone data changed (RefreshVagrantMap).
 local function Register()
     local api = OpenMap()
     if not api then return end
     api.RegisterCallback(addon, "OpenMap_ViewChanged", addon.RefreshOpenMapLayer)
-    api.RegisterCallback(addon, "OpenMap_StitchedChanged", addon.RefreshWalkMap)
+    api.RegisterCallback(addon, "OpenMap_StitchedChanged", addon.RefreshVagrantMap)
     api.RegisterMenuToggle("VagrantMaps", {
         id = "paintedGround",
         label = "Painted ground",
@@ -301,7 +301,7 @@ local function Register()
         get = function() return addon.Settings().worldMap end,
         set = function(on)
             addon.Settings().worldMap = on
-            addon.RefreshWalkMap()
+            addon.RefreshVagrantMap()
         end,
     })
 end

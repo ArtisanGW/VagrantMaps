@@ -14,7 +14,7 @@ local FEET_YARDS = 2.5
 local BELOW_YARDS, ABOVE_YARDS = 8, 20
 -- A master the game gives no distance to this many frames running: the next one is tried.
 local MISSED_FRAMES = 10
--- No map asked for the floor this long (both hidden, or a zone without a walk map): the tracking goes back.
+-- No map asked for the floor this long (both hidden, or a zone without a Vagrant Map): the tracking goes back.
 local UNASKED_SECONDS = 0.5
 
 local held          -- while tracking a master: { building, nodes, nodeIndex, frames, missed }

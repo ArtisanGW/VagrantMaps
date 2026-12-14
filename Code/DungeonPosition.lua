@@ -2,7 +2,7 @@
 -- finds the floor the player is on. The game gives addons no position inside an instance (UnitPosition is nil,
 -- there is no instance map); the flight master tracking that found it in early 2.0.0 builds is gone. So
 -- addon.DungeonZone gives nil and the game's own minimap shows inside. Kept for when a way to place the player
--- comes: the pack's instance lookup, the floor whose boxes hold a spot, and a floor as a walk map zone in a look.
+-- comes: the pack's instance lookup, the floor whose boxes hold a spot, and a floor as a Vagrant Map zone in a look.
 local _, addon = ...
 
 -- Yards around a part's box that still count as in it (the player stands on its floor, a little over it).
@@ -52,7 +52,7 @@ local function FloorAt(instance, x, y, z) -- luacheck: ignore 211 (kept while on
     return found or nearest
 end
 
--- The floor in a look as a walk map zone (WalkMap.lua draws it as it draws a zone): its look's tiles (from the
+-- The floor in a look as a Vagrant Map zone (VagrantMap.lua draws it as it draws a zone): its look's tiles (from the
 -- look's pack: the floor's tilePrefix or looksTilePrefix, Packs.lua), flat tiles in the look's surround color, the
 -- surround color around it.
 local zones = {}
@@ -76,8 +76,8 @@ local function FloorZone(floor, look)
     return zone
 end
 
--- The dungeon floor the player is on as a walk map zone in the Dungeon looks setting's look, and its key (as a
--- zone's uiMapID for WalkMap.lua's checks), or nil: nothing finds that floor now.
+-- The dungeon floor the player is on as a Vagrant Map zone in the Dungeon looks setting's look, and its key (as a
+-- zone's uiMapID for VagrantMap.lua's checks), or nil: nothing finds that floor now.
 function addon.DungeonZone()
     if not (state.floor and state.fix) then return nil end
     local look = addon.ChosenLook(addon.DUNGEON_LOOKS, "dungeonInsideLook")

@@ -2,7 +2,7 @@
 -- VagrantMaps_Caves, ...; made by DevTools terrain_map/vagrantmaps_packs.py), so an update to this addon's
 -- code doesn't mean downloading the pictures again. Each pack's Pack.lua registers it in the global
 -- VagrantMapsPacks: { formatVersion, mediaPath, zones = { [uiMapID] = the zone's fields this pack owns } }.
--- At login (VagrantMaps.lua) the Data pack makes each zone of addon.walkMapZones and the others add their
+-- At login (VagrantMaps.lua) the Data pack makes each zone of addon.vagrantMapZones and the others add their
 -- fields to it, with each pack's pictures path in the zone field the pack names (pathField): its Media
 -- folder plus "Zone<uiMapID>_". A looks pack (CaveLooks, BuildingLooks) owns no fields: its empty zones only get
 -- that path. The Dungeons pack holds no zones: its dungeons (pack.dungeons, by the instance ID GetInstanceInfo
@@ -82,7 +82,7 @@ function addon.LoadPacks()
             end
         end
     end
-    addon.walkMapZones = zones
+    addon.vagrantMapZones = zones
     addon.dungeonInstances = instances
 end
 
