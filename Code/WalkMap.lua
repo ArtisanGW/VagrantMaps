@@ -1373,7 +1373,10 @@ function zoneMapMixin:RefreshAllData()
     local mapWidth, mapHeight = map:GetCanvas():GetSize()
     -- The canvas has no size yet while the game loads the map (the fog's texture coords would divide
     -- by zero); OnCanvasSizeChanged draws it once it has one.
-    local shownOnThisMap = (self.isWorldMap and settings.worldMap)
+    -- (The world map over OpenMap's stitched map is drawn by OpenMapLayer.lua instead; it loads after this file,
+    -- so the first refresh, from this file's main chunk, has no such function yet.)
+    local stitched = addon.OpenMapStitched and addon.OpenMapStitched()
+    local shownOnThisMap = (self.isWorldMap and settings.worldMap and not stitched)
         or (not self.isWorldMap and settings.walkMapOnZoneMap)
     if not (shownOnThisMap and zone and mapWidth > 0) then
         self.layer:Hide()

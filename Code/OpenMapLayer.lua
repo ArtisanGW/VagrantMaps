@@ -4,20 +4,26 @@
 -- maps. Shown with the Show on world map setting (worldMap), once the view is zoomed in far enough for the
 -- picture's detail to show; flat sea tiles are left out, OpenMap's own sea shows there. Needs OpenMap's API
 -- version 2.
--- Each picture reaches past its zone's map (400 yards, a city's 50), so the pictures of neighbours overlap: each fades
--- out over that ramp (four masks per zone, RAMP_TEXTURE), and the smaller picture is drawn over the larger. Climb
--- paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn here.
+-- Each picture reaches past its zone's map (400 yards; a city's ends at its map), so the pictures of neighbours
+-- overlap: each fades out over that ramp (four masks per zone, RAMP_PATH), and the smaller picture is drawn over the
+-- larger. Climb paths and colored trees follow their settings; fog of war, caves, buildings and pins are not drawn
+-- here.
 local _, addon = ...
 
 local MIN_API_VERSION = 2
--- Every picture fades out over at least this many yards at its edge (a city's picture reaches only 50 past its map,
--- too short to hide the rectangle).
-local MIN_RAMP_YARDS = 400
+-- Every picture fades out over at least this many yards at its edge (a city's picture ends at its map: no fade
+-- otherwise). Not more: a longer one on a city (Ironforge, 660 yards across) puts all four edges on one tile.
+local MIN_RAMP_YARDS = 200
 local MAX_MASKS = 3  -- the game's limit of mask textures on one texture
 -- Zoom of the OpenMap view (1: the whole world fits): the picture fades in from FADE_START_ZOOM to FADE_END_ZOOM.
 local FADE_START_ZOOM, FADE_END_ZOOM = 6, 10
 
-local RAMP_TEXTURE = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\ramp.png"
+-- One ramp file per edge, alpha 0 at the picture's edge to 1 inside: the game ignores a mask's texture
+-- coordinates (no turning or repeating it by SetTexCoord), so each edge needs its own file.
+local RAMP_PATH = "Interface\\AddOns\\VagrantMaps\\Code\\Media\\WalkMap\\ramp_"
+-- The draw layers the zones' pictures take, lowest first, 16 sublevels each: the game draws textures of one layer and
+-- sublevel in no set order, so each zone in view gets its own two (picture, then climb paths), the larger zone lower.
+local DRAW_LAYERS = { "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY" }
 
 local layer
 local zoneMasks = {}  -- zone map ID -> { left, right, top, bottom } mask textures
@@ -27,6 +33,12 @@ local used = 0
 local function OpenMap()
     local api = _G.OpenMapAPI
     if api and api.major == 1 and api.version >= MIN_API_VERSION then return api end
+end
+
+-- Whether OpenMap's stitched map is the world map now (WalkMap.lua's own world map stands aside then).
+function addon.OpenMapStitched()
+    local api = OpenMap()
+    return api ~= nil and api.IsStitched() == true
 end
 
 local function Layer()
@@ -39,17 +51,25 @@ local function Layer()
     return layer
 end
 
-local function Texture(index, sublevel)
+-- A draw slot's layer and sublevel (slot 0: the lowest); past the last, the last.
+local function DrawLayer(slot)
+    slot = math.min(slot, #DRAW_LAYERS * 16 - 1)
+    return DRAW_LAYERS[math.floor(slot / 16) + 1], slot % 16 - 8
+end
+
+-- The texture at index (kind 0: the picture tile, 1: the climb tile), in draw slot (DrawLayer).
+local function Texture(index, kind, slot)
     local list = textures[index]
     if not list then
         list = {}
         textures[index] = list
     end
-    local texture = list[sublevel]
+    local texture = list[kind]
     if not texture then
-        texture = layer:CreateTexture(nil, "ARTWORK", nil, sublevel)
-        list[sublevel] = texture
+        texture = layer:CreateTexture()
+        list[kind] = texture
     end
+    texture:SetDrawLayer(DrawLayer(slot))
     return texture
 end
 
@@ -79,36 +99,37 @@ local function Ramps(zone)
 end
 
 -- The four edge masks of a zone's picture, each a ramp from 0 at the picture's edge to 1 where its map starts,
--- then 1 (the ramp file's last pixel, its texture coordinates running past the file's end).
+-- then 1: past its own rectangle a mask goes on with its file's edge pixel (CLAMP).
 local function MasksOf(mapID)
     local masks = zoneMasks[mapID]
     if not masks then
         masks = {}
         for _, edge in ipairs({ "left", "right", "top", "bottom" }) do
             masks[edge] = layer:CreateMaskTexture()
-            masks[edge]:SetTexture(RAMP_TEXTURE, "CLAMP", "CLAMP")
+            masks[edge]:SetTexture(RAMP_PATH .. edge .. ".png", "CLAMP", "CLAMP")
         end
         zoneMasks[mapID] = masks
     end
     return masks
 end
 
--- Puts the masks over the zone's picture (x, y: its top left on the layer, width, height in pixels); the ramp is
--- ramp cells long, the picture cells long: the texture runs 0 to cells / ramp.
-local function PlaceMasks(masks, zone, ramp, x, y, width, height)
-    for _, mask in pairs(masks) do
+-- Puts each mask over its ramp: a strip along its edge of the zone's picture, ramp cells deep (x, y: the picture's
+-- top left on the layer, width, height in pixels; cellWidth, cellHeight: a cell in pixels).
+local function PlaceMasks(masks, ramp, x, y, width, height, cellWidth, cellHeight)
+    local left, right = ramp.left * cellWidth, ramp.right * cellWidth
+    local top, bottom = ramp.top * cellHeight, ramp.bottom * cellHeight
+    local strips = {
+        left = { x, y, left, height },
+        right = { x + width - right, y, right, height },
+        top = { x, y, width, top },
+        bottom = { x, y + height - bottom, width, bottom },
+    }
+    for edge, mask in pairs(masks) do
+        local strip = strips[edge]
         mask:ClearAllPoints()
-        mask:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
-        mask:SetSize(width, height)
+        mask:SetPoint("TOPLEFT", layer, "TOPLEFT", strip[1], -strip[2])
+        mask:SetSize(strip[3], strip[4])
     end
-    local down = zone.height / math.max(ramp.top, 1)
-    masks.left:SetTexCoord(0, zone.width / math.max(ramp.left, 1), 0, 1)
-    masks.right:SetTexCoord(zone.width / math.max(ramp.right, 1), 0, 0, 1)
-    -- Vertical ramps: the file's left-to-right runs down the picture (the corners: upper left, lower left, upper
-    -- right, lower right).
-    masks.top:SetTexCoord(0, 0, down, 0, 0, 1, down, 1)
-    local up = zone.height / math.max(ramp.bottom, 1)
-    masks.bottom:SetTexCoord(up, 0, 0, 0, up, 1, 0, 1)
 end
 
 -- A tile gives up the masks of the zone it showed before.
@@ -205,8 +226,10 @@ function addon.RefreshOpenMapLayer()
     local climb = addon.Settings().climbPaths
     local climbOpacity = addon.Settings().climbPathsOpacity
     local index = 0
+    local zonesShown = 0  -- the zones with a tile in view so far: each the next draw slots (DrawLayer)
     for _, entry in ipairs(ZonesBySize()) do
         local mapID, zone = entry.mapID, entry.zone
+        local slot
         local continent = addon.ZoneWorldMap(mapID)
         local left, upper, cellWidth, cellHeight
         if continent then left, upper, cellWidth, cellHeight = PictureOnCanvas(api, zone, continent) end
@@ -214,8 +237,9 @@ function addon.RefreshOpenMapLayer()
             local tileWidth = zone.tileSize * cellWidth * canvasWidth
             local tileHeight = zone.tileSize * cellHeight * canvasHeight
             local ramp, masks = Ramps(zone), MasksOf(mapID)
-            PlaceMasks(masks, zone, ramp, left * canvasWidth, upper * canvasHeight,
-                zone.width * cellWidth * canvasWidth, zone.height * cellHeight * canvasHeight)
+            PlaceMasks(masks, ramp, left * canvasWidth, upper * canvasHeight,
+                zone.width * cellWidth * canvasWidth, zone.height * cellHeight * canvasHeight,
+                cellWidth * canvasWidth, cellHeight * canvasHeight)
             for tileRow = 0, zone.tileRows - 1 do
                 for tileColumn = 0, zone.tileColumns - 1 do
                     local key = tileRow .. "_" .. tileColumn
@@ -224,14 +248,18 @@ function addon.RefreshOpenMapLayer()
                     if not (zone.flatTiles and zone.flatTiles[key]) and x < viewRight and x + tileWidth > viewLeft
                         and y < viewBottom and y + tileHeight > viewTop then
                         index = index + 1
-                        local tile = Texture(index, 0)
+                        if not slot then
+                            slot = 2 * zonesShown
+                            zonesShown = zonesShown + 1
+                        end
+                        local tile = Texture(index, 0, slot)
                         addon.ShowPaintedTile(tile, zone, tileRow, tileColumn)
                         tile:ClearAllPoints()
                         tile:SetPoint("TOPLEFT", layer, "TOPLEFT", x, -y)
                         tile:SetSize(tileWidth, tileHeight)
                         tile:Show()
                         MaskTile(tile, masks, zone, ramp, tileRow, tileColumn)
-                        local climbTile = Texture(index, 1)
+                        local climbTile = Texture(index, 1, slot + 1)
                         if climb and zone.climbTiles and zone.climbTiles[key] then
                             climbTile:SetTexture(zone.climbTilePath .. "climb_" .. key)
                             climbTile:SetAlpha(climbOpacity)
@@ -264,7 +292,7 @@ local function Register()
     local api = OpenMap()
     if not api then return end
     api.RegisterCallback(addon, "OpenMap_ViewChanged", addon.RefreshOpenMapLayer)
-    api.RegisterCallback(addon, "OpenMap_StitchedChanged", addon.RefreshOpenMapLayer)
+    api.RegisterCallback(addon, "OpenMap_StitchedChanged", addon.RefreshWalkMap)
     api.RegisterMenuToggle("VagrantMaps", {
         id = "paintedGround",
         label = "Painted ground",
