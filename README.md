@@ -10,7 +10,7 @@ A painted watercolor map of the ground you can walk on, over the minimap and the
 | Vagrant Maps | [project 1863043](https://www.curseforge.com/projects/1863043) | [RNL4yDNo](https://addons.wago.io/addons/RNL4yDNo) | [releases](https://github.com/ArtisanGW/VagrantMaps/releases) |
 | Vagrant Maps Data (needed; zones, climb paths, and the insides of caves, buildings and dungeons in their default look) | [CurseForge](https://www.curseforge.com/projects/1863070) | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 | Vagrant Maps Extras (the caves', buildings' and cities' other looks, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
-| Vagrant Maps Trees (optional; colored trees) | CurseForge (project to create) | none yet | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+| Vagrant Maps Trees (optional; colored trees) | [CurseForge](https://www.curseforge.com/projects/1876591) | none yet | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 | Vagrant Maps Dungeon Looks (optional; the dungeons' other looks) | [CurseForge](https://www.curseforge.com/wow/addons/vagrant-dungeons-looks) | none | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 
 From GitHub: unzip each zip into `Interface/AddOns`.

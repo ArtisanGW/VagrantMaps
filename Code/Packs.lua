@@ -17,7 +17,7 @@ addon.DATA_FORMAT = 2
 addon.BUNDLES = {
     Data = { title = "Vagrant Maps Data", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data" },
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
-    Trees = { title = "Vagrant Maps Trees", link = "https://www.curseforge.com/wow/addons/vagrant-maps-trees" },
+    Trees = { title = "Vagrant Maps Trees", link = "https://www.curseforge.com/projects/1876591" },
     DungeonLooks = { title = "Vagrant Maps Dungeon Looks",
         link = "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks" },
 }

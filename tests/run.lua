@@ -1497,7 +1497,7 @@ do
         and table.concat(bundleFolders.DungeonLooks, ",") == "DungeonLooks"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
         and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
-        and addon.BUNDLES.Trees.link == "https://www.curseforge.com/wow/addons/vagrant-maps-trees"
+        and addon.BUNDLES.Trees.link == "https://www.curseforge.com/projects/1876591"
         and addon.BUNDLES.DungeonLooks.link == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks",
         "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks and Trees each their own, the rest in Extras, each its link")
 
@@ -1620,7 +1620,7 @@ do
     addon.Popup.Show = function(options) shownPopup = options end
     pageRow("Vagrant Maps", "Colored trees").onClick()
     addon.Popup.Show = popupShow
-    check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-maps-trees"
+    check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/projects/1876591"
         and shownPopup.text:find("To get Vagrant Maps Trees:\n• ", 1, true),
         "without Trees: the Colored trees button's popup gives the Trees link")
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
