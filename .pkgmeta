@@ -4,8 +4,6 @@ package-as: VagrantMaps
 
 # Comments only on their own line: the packager reads anything after an item as part of it.
 ignore:
-  # the CurseForge page material: its text, gallery screenshots, icon sources
-  - Data
   - tests
   # offline tools, never run in game
   - tools
