@@ -12,8 +12,9 @@ end
 
 -- A pack's missing line for a tooltip: download missing or another format.
 local function missingPackLine(packName)
-    if addon.PackState(packName) == "outdated" then return "Needs the new Vagrant Maps Extras" end
-    return "Needs Vagrant Maps Extras"
+    local title = addon.BUNDLES[addon.PackBundle(packName)].title
+    if addon.PackState(packName) == "outdated" then return "Needs the new " .. title end
+    return "Needs " .. title
 end
 
 -- A setting's control: slider if row.minimum, else checkbox. row.pack: greyed
@@ -87,7 +88,8 @@ local function addLookRow(category, row, onChange)
     return addControl(category, setting, row)
 end
 
--- A Vagrant Maps page row whose pack ships in Extras: the row when installed,
+-- A Vagrant Maps page row whose pack ships in an optional download (Extras,
+-- Trees, Dungeon Looks): the row when installed,
 -- else "Get the addon" ("Update" if another format) under the same label;
 -- missingTooltip says what shows until then (for looks, the default).
 local function addExtrasRow(category, layout, row, onChange)
@@ -100,7 +102,7 @@ local function addExtrasRow(category, layout, row, onChange)
     end
     local outdated = addon.PackState(row.pack) == "outdated"
     layout:AddInitializer(CreateSettingsButtonInitializer(row.label, outdated and "Update" or "Get the addon",
-        function() addon.ShowBundleLink("Extras") end,
+        function() addon.ShowBundleLink(addon.PackBundle(row.pack)) end,
         row.label .. "\n\n" .. missingPackLine(row.pack) .. ", a separate download.\n\n" .. row.missingTooltip, true))
 end
 

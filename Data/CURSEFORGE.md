@@ -27,10 +27,10 @@ Vagrant Maps paints the ground under your minimap and zone map (Shift+M) in wate
 - Cave and building insides, with building floors, and a smooth entry from outdoors to indoors
 - Climb paths
 - More looks for the insides of caves and buildings, and for the cities (needs [Vagrant Maps Extras](https://www.curseforge.com/projects/1863108))
-- Trees: green by default, or in their own colors with Colored Trees (needs Extras)
+- Trees: green by default, or in their own colors with Colored Trees (needs Vagrant Maps Trees)
 - Wireframe map of the ground you can walk on, Diablo style, baby! Its lines and the walkable ground's fill each as strong as you like (needs Extras)
 
-Strongly recommended: Vagrant Maps Extras. Optional: [Vagrant Maps Dungeon Looks](https://www.curseforge.com/wow/addons/vagrant-dungeons-looks), more looks for dungeon and raid floors. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
+Strongly recommended: Vagrant Maps Extras. Optional: Vagrant Maps Trees (colored trees), [Vagrant Maps Dungeon Looks](https://www.curseforge.com/wow/addons/vagrant-dungeons-looks), more looks for dungeon and raid floors. Each pack is also a separate zip on GitHub (ArtisanGW/VagrantMapsData releases) if you want only some.
 
 **OpenMap: not working at the moment.** Vagrant Maps does not paint over OpenMap's world map yet; turn OpenMap off to use Vagrant Maps on the game's own world map.
 

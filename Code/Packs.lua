@@ -11,11 +11,13 @@ local BATTLEGROUND_MAPS = { [1459] = true, [1460] = true, [1461] = true, [2524] 
 -- the others in the looks packs.
 addon.DATA_FORMAT = 2
 
--- The downloads, each a CurseForge project: Data (needed), Extras, DungeonLooks
--- (optional; DungeonLooks holds city looks: Extras is near the size limit).
+-- The downloads, each a CurseForge project: Data (needed), Extras, Trees and
+-- DungeonLooks (optional; Trees, the colored trees, is its own download:
+-- Extras is near the size limit with them).
 addon.BUNDLES = {
     Data = { title = "Vagrant Maps Data", link = "https://www.curseforge.com/wow/addons/vagrant-maps-data" },
     Extras = { title = "Vagrant Maps Extras", link = "https://www.curseforge.com/wow/addons/vagrant-maps-extras" },
+    Trees = { title = "Vagrant Maps Trees", link = "https://www.curseforge.com/wow/addons/vagrant-maps-trees" },
     DungeonLooks = { title = "Vagrant Maps Dungeon Looks",
         link = "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks" },
 }
@@ -31,10 +33,10 @@ addon.PACKS = {
     { name = "Climb", bundle = "Data", pathField = "climbTilePath" },
     { name = "CaveLooks", bundle = "Extras", pathField = "caveLooksTilePath" },
     { name = "BuildingLooks", bundle = "Extras", pathField = "buildingLooksTilePath" },
-    { name = "CityLooks", bundle = "DungeonLooks", pathField = "cityLooksTilePath" },
+    { name = "CityLooks", bundle = "Extras", pathField = "cityLooksTilePath" },
     -- Own download, not in Extras: Extras counts as installed without it.
     { name = "DungeonLooks", bundle = "DungeonLooks", floorPathField = "looksTilePrefix" },
-    { name = "Trees", bundle = "Extras", pathField = "treeTilePath" },
+    { name = "Trees", bundle = "Trees", pathField = "treeTilePath" },
     { name = "Wireframe", bundle = "Extras", pathField = "outlineTilePath" },
 }
 
@@ -98,6 +100,13 @@ function addon.BundleState(bundleName)
         end
     end
     return state
+end
+
+-- The download a pack comes in: its BUNDLES name.
+function addon.PackBundle(packName)
+    for _, info in ipairs(addon.PACKS) do
+        if info.name == packName then return info.bundle end
+    end
 end
 
 -- The download's link to copy, and a Reload for once installed (Popup.lua).

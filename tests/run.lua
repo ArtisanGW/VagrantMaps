@@ -1487,17 +1487,19 @@ do
         and someFloor.looksTilePrefix == "Interface\\AddOns\\VagrantMaps_DungeonLooks\\Media\\Floor" .. someFloor.id .. "_",
         "packs: a dungeon floor's pictures path in the Dungeons pack and in the DungeonLooks pack")
     -- The downloads as tools/release_bundles.json of VagrantMapsData has them.
-    local bundleFolders = { Data = {}, Extras = {}, DungeonLooks = {} }
+    local bundleFolders = { Data = {}, Extras = {}, Trees = {}, DungeonLooks = {} }
     for _, info in ipairs(addon.PACKS) do
         if info.bundle then table.insert(bundleFolders[info.bundle], info.name) end
     end
     check(table.concat(bundleFolders.Data, ",") == "Data,Dungeons,Caves,Buildings,Climb"
-        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,Trees,Wireframe"
-        and table.concat(bundleFolders.DungeonLooks, ",") == "CityLooks,DungeonLooks"
+        and table.concat(bundleFolders.Extras, ",") == "CaveLooks,BuildingLooks,CityLooks,Wireframe"
+        and table.concat(bundleFolders.Trees, ",") == "Trees"
+        and table.concat(bundleFolders.DungeonLooks, ",") == "DungeonLooks"
         and addon.BUNDLES.Data.link == "https://www.curseforge.com/wow/addons/vagrant-maps-data"
         and addon.BUNDLES.Extras.link == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
+        and addon.BUNDLES.Trees.link == "https://www.curseforge.com/wow/addons/vagrant-maps-trees"
         and addon.BUNDLES.DungeonLooks.link == "https://www.curseforge.com/wow/addons/vagrant-dungeons-looks",
-        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks (with CityLooks) its own, the rest in Extras, each its link")
+        "packs: Data, Dungeons, Caves, Buildings and Climb in Vagrant Maps Data, DungeonLooks and Trees each their own, the rest in Extras, each its link")
 
     -- Settings pages: four, one set of rows for every map; no Minimap page.
     local function pageLabels(pageName)
@@ -1596,14 +1598,16 @@ do
     VagrantMapsDB.buildingInsideLook, VagrantMapsDB.dungeonInsideLook, VagrantMapsDB.caveInsideLook = "plan", "lamplit", "washes"
     registerSettingsAgain(dataPacks)
     local buttonsRight = true
-    for _, label in ipairs({ "Colored trees", "Building looks", "Cave looks" }) do
+    -- (Colored trees come in their own download, Vagrant Maps Trees.)
+    for label, download in pairs({ ["Colored trees"] = "Vagrant Maps Trees", ["Building looks"] = "Vagrant Maps Extras",
+        ["Cave looks"] = "Vagrant Maps Extras" }) do
         local row = pageRow("Vagrant Maps", label)
-        if not (row.kind == "button" and row.buttonText == "Get the addon" and row.tooltip:find("Needs Vagrant Maps Extras", 1, true)) then
+        if not (row.kind == "button" and row.buttonText == "Get the addon" and row.tooltip:find("Needs " .. download, 1, true)) then
             buttonsRight = false
         end
     end
     check(buttonsRight and not pageRow("Vagrant Maps", "Data"),
-        "without Extras: Get the addon in place of Colored trees and the looks sliders")
+        "without Extras and Trees: Get the addon in place of Colored trees and the looks sliders")
     local shownPopup
     local popupShow = addon.Popup.Show
     addon.Popup.Show = function(options) shownPopup = options end
@@ -1612,6 +1616,13 @@ do
     check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-maps-extras"
         and shownPopup.text:find("To get Vagrant Maps Extras:\n• ", 1, true),
         "without Extras: the button's popup gives the Extras link")
+    shownPopup = nil
+    addon.Popup.Show = function(options) shownPopup = options end
+    pageRow("Vagrant Maps", "Colored trees").onClick()
+    addon.Popup.Show = popupShow
+    check(shownPopup and shownPopup.copyText == "https://www.curseforge.com/wow/addons/vagrant-maps-trees"
+        and shownPopup.text:find("To get Vagrant Maps Trees:\n• ", 1, true),
+        "without Trees: the Colored trees button's popup gives the Trees link")
     local zoneMapCaveLook, wireframeRow = pageRow("Insides", "Zone map cave look"), pageRow("Zone map", "Wireframe map")
     check(isGreyed(zoneMapCaveLook) and zoneMapCaveLook.tooltip:find("Needs Vagrant Maps Extras\nWithout it the zone map shows no cave.", 1, true)
         and zoneMapCaveLook.setting.getValue() == 3

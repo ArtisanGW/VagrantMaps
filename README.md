@@ -9,7 +9,8 @@ A painted watercolor map of the ground you can walk on, over the minimap and the
 |---|---|---|---|
 | Vagrant Maps | [project 1863043](https://www.curseforge.com/projects/1863043) | [RNL4yDNo](https://addons.wago.io/addons/RNL4yDNo) | [releases](https://github.com/ArtisanGW/VagrantMaps/releases) |
 | Vagrant Maps Data (needed; zones, climb paths, and the insides of caves, buildings and dungeons in their default look) | [CurseForge](https://www.curseforge.com/projects/1863070) | [v63QmLGb](https://addons.wago.io/addons/v63QmLGb) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
-| Vagrant Maps Extras (the caves' and buildings' other looks, colored trees, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+| Vagrant Maps Extras (the caves', buildings' and cities' other looks, wireframe) | [CurseForge](https://www.curseforge.com/projects/1863108) | [n6VY53Nd](https://addons.wago.io/addons/n6VY53Nd) | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
+| Vagrant Maps Trees (optional; colored trees) | CurseForge (project to create) | none yet | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 | Vagrant Maps Dungeon Looks (optional; the dungeons' other looks) | [CurseForge](https://www.curseforge.com/wow/addons/vagrant-dungeons-looks) | none | [releases](https://github.com/ArtisanGW/VagrantMapsData/releases): one zip per pack |
 
 From GitHub: unzip each zip into `Interface/AddOns`.
@@ -32,7 +33,7 @@ Vagrant Maps page:
   - Show on world map: the painted map over a zone's page of the world map (M) (experimental). Off: the game
     world map.
 - Looks:
-  - Colored trees (Extras): every tree in its own colors: autumn, gold, pine, dead and burnt trees (on by default;
+  - Colored trees (Trees): every tree in its own colors: autumn, gold, pine, dead and burnt trees (on by default;
     off: every tree green)
   - Building looks: how the minimap paints a building while you are in it (the game's own indoor picture, painted):
     Open (default, in Data), Parchment, Timber, Lamplit or Washes (Extras)
@@ -100,7 +101,9 @@ downloading the pictures again. They come in three downloads:
 - Vagrant Maps Extras (optional dependencies, strongly recommended):
   - `VagrantMaps_CaveLooks`, `_BuildingLooks`: the caves' and buildings' other looks, and the zone map's cave and
     building pictures
-  - `VagrantMaps_Trees`, `_Wireframe`: colored trees and the wireframe map's outlines
+  - `VagrantMaps_CityLooks`, `_Wireframe`: the cities' other looks and the wireframe map's outlines
+- Vagrant Maps Trees (optional dependency, its own project):
+  - `VagrantMaps_Trees`: colored trees
 - Vagrant Maps Dungeon Looks (optional dependency, its own project):
   - `VagrantMaps_DungeonLooks`: the dungeons' other looks (no settings row asks for it yet)
 

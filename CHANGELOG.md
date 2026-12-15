@@ -2,10 +2,13 @@
 
 ## 2.2.1
 
-Every map picture and dungeon floor was drawn again with new, faster tools. They look the same as before; the pictures come in Vagrant Maps Data, Extras and Dungeon Looks 2.2.1.
+Every map picture and dungeon floor was drawn again with new, faster tools. They look the same as before; the pictures come in Vagrant Maps Data, Extras, Trees and Dungeon Looks 2.2.1.
 
 - Cities that are open air (Orgrimmar, Stormwind, Thunder Bluff, Darnassus) show their one picture in every City look, instead of looking for a picture that does not exist
 - New pictures for the cave, cave exit, dungeon and raid pins
+- Colored trees come in their own download, Vagrant Maps Trees, no longer in Extras. Without it the Colored trees setting shows a "Get the addon" button for it
+- City looks are back in Vagrant Maps Extras, on CurseForge too (Dungeon Looks holds the dungeon looks only again)
+- The City looks and Colored trees buttons now open the link of the download they are in
 
 ## 2.2.0
 
