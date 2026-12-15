@@ -174,10 +174,10 @@ local function buildMainPage(category, layout)
         tooltip = "How strong the paper grain over the painted map is.",
         minimum = 0, maximum = 100, step = 5, format = function(value) return string.format("%d%%", value) end },
         addon.RefreshVagrantMap)
-    -- Not OpenMap-compatible yet: a button that can't be clicked says why.
-    addDisabledButton(layout, "OpenMap", "Addon not compatible",
-        "OpenMap\n\nA seamless world map. Not working with Vagrant Maps at the moment;"
-            .. " the painted map does not show over it yet.")
+    -- Nothing to set: a button that can't be clicked says OpenMap works.
+    addDisabledButton(layout, "OpenMap", "Addon compatible",
+        "OpenMap\n\nA seamless world map. The painted map shows over it, with"
+            .. " Show on world map on. Zoom in to see it.")
 end
 
 local function buildInsidesPage(category)

@@ -1566,7 +1566,7 @@ do
         and pageRow("Pins and paths", "Dungeons and raids").setting.variableName == "VagrantMaps_dungeonPins",
         "settings pages: with Extras, the looks sliders and Colored trees, nothing greyed, one saved value per setting")
     local openMapRow = pageRow("Vagrant Maps", "OpenMap")
-    check(openMapRow.kind == "button" and openMapRow.buttonText == "Addon not compatible" and isGreyed(openMapRow),
+    check(openMapRow.kind == "button" and openMapRow.buttonText == "Addon compatible" and isGreyed(openMapRow),
         "settings pages: OpenMap last, a button that can't be clicked")
     -- A tooltip's list follows a colon: every colon ends a line, then bullets.
     local colonsRight = true

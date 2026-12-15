@@ -1,5 +1,9 @@
 # Vagrant Maps
 
+## 2.2.2
+
+- OpenMap: Vagrant Maps works with it. The painted map shows over its world map once you zoom in, and the settings row says "Addon compatible"
+
 ## 2.2.1
 
 Every map picture and dungeon floor was drawn again with new, faster tools. They look the same as before; the pictures come in Vagrant Maps Data, Extras, Trees and Dungeon Looks 2.2.1.

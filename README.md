@@ -44,7 +44,7 @@ Vagrant Maps page:
     default; off, the game maps show there)
   - Fog of war: painted fog over the parts of the zone map and world map you have not discovered yet (on by default)
   - Map grain: paper grain over the map, 0-100% (default 45%; not on the wireframe map)
-- OpenMap: "Addon not compatible". Vagrant Maps does not paint over OpenMap's world map yet.
+- OpenMap: "Addon compatible". The painted map shows over OpenMap's world map when you zoom in (Show on world map)
 
 Insides page:
 - Tunnels: in a city's tunnels the game counts as outdoors (the gate of Orgrimmar, the Cleft of Shadow), the minimap
